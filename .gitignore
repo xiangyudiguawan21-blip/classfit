@@ -9,9 +9,8 @@
 
 *.log
 
-application‑*.yml
+application-*.yml
 application-*.yaml
-.env
 .env
 *.properties
 *.local

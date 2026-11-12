@@ -1,0 +1,76 @@
+package com.classfit.aspect;
+
+import com.classfit.annotation.AuditLog;
+import com.classfit.properties.JwtProperties;
+import com.classfit.utils.JwtUtil;
+import com.classfit.entity.OperationLog;
+import com.classfit.mapper.OperationLogMapper;
+import io.jsonwebtoken.Claims;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.aspectj.lang.JoinPoint;
+import org.aspectj.lang.annotation.AfterReturning;
+import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.annotation.Pointcut;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import java.time.LocalDateTime;
+
+@Slf4j
+@Aspect
+@Component
+@RequiredArgsConstructor
+public class OperationLogAspect {
+
+    private final JwtProperties jwtProperties;
+    private final OperationLogMapper operationLogMapper;
+
+    @Pointcut("@annotation(auditLog)")
+    public void auditPointcut(AuditLog auditLog) {}
+
+    @Async
+    @AfterReturning(pointcut = "auditPointcut(auditLog)", returning = "result")
+    public void doAfterReturning(JoinPoint joinPoint, AuditLog auditLog, Object result) {
+        try {
+            ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            if (attributes == null) return;
+
+            HttpServletRequest request = attributes.getRequest();
+            String token = request.getHeader(jwtProperties.getAdminTokenName());
+            if (token != null && token.startsWith("Bearer ")) {
+                token = token.substring(7);
+            }
+
+            Long operatorId = 0L;
+            Integer operatorRole = 0;
+            try {
+                Claims claims = JwtUtil.parseJWT(jwtProperties.getAdminSecretKey(), token);
+                operatorId = Long.valueOf(claims.get("userId", String.class));
+                operatorRole = claims.get("role", Integer.class);
+            } catch (Exception ignored) {}
+
+            OperationLog logEntity = OperationLog.builder()
+                    .operatorId(operatorId)
+                    .operatorRole(operatorRole)
+                    .operatorName("admin")
+                    .action(auditLog.action())
+                    .targetType(auditLog.targetType())
+                    .detail("管理员操作: " + auditLog.action())
+                    .ip(request.getRemoteAddr())
+                    .userAgent(request.getHeader("User-Agent"))
+                    .requestPath(request.getRequestURI())
+                    .requestMethod(request.getMethod())
+                    .resultCode(0)
+                    .createTime(LocalDateTime.now())
+                    .build();
+
+            operationLogMapper.insert(logEntity);
+        } catch (Exception e) {
+            log.error("写入审计日志失败", e);
+        }
+    }
+}
