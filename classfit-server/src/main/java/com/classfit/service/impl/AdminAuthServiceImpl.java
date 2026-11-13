@@ -3,11 +3,13 @@ package com.classfit.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.classfit.constant.MessageConstant;
 import com.classfit.constant.RedisConstant;
+import com.classfit.context.BaseContext;
 import com.classfit.exception.BusinessException;
 import com.classfit.properties.JwtProperties;
 import com.classfit.utils.JwtUtil;
 import com.classfit.dto.AdminLoginDTO;
 import com.classfit.entity.User;
+import com.classfit.vo.AdminInfoVO;
 import com.classfit.vo.AdminLoginVO;
 import com.classfit.mapper.UserMapper;
 import com.classfit.service.AdminAuthService;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -48,8 +51,10 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         // 2. 查库 & 校验
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getPhone, phone));
         if (user == null || !passwordEncoder.matches(password, user.getPassword())) {
-            stringRedisTemplate.opsForValue().increment(failKey);
-            stringRedisTemplate.expire(failKey, 10, TimeUnit.MINUTES);
+            Long newCount = stringRedisTemplate.opsForValue().increment(failKey);
+            if (newCount != null && newCount == 1) {
+                stringRedisTemplate.expire(failKey, 10, TimeUnit.MINUTES);
+            }
             throw new BusinessException(1003, MessageConstant.PASSWORD_ERROR);
         }
 
@@ -63,7 +68,11 @@ public class AdminAuthServiceImpl implements AdminAuthService {
 
         stringRedisTemplate.delete(failKey);
 
-        // 4. 生成 Token 与白名单
+        // 4. 更新最后登录时间
+        user.setLastLoginTime(LocalDateTime.now());
+        userMapper.updateById(user);
+
+        // 5. 生成 Token 与白名单
         String jti = UUID.randomUUID().toString().replace("-", "");
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", String.valueOf(user.getId()));
@@ -79,7 +88,7 @@ public class AdminAuthServiceImpl implements AdminAuthService {
                 TimeUnit.MILLISECONDS
         );
 
-        // 5. 返回
+        // 6. 返回
         String expireTimeStr = LocalDateTime.now()
                 .plusSeconds(jwtProperties.getAdminTtl() / 1000)
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
@@ -93,4 +102,53 @@ public class AdminAuthServiceImpl implements AdminAuthService {
                 .expireTime(expireTimeStr)
                 .build();
     }
+
+    /*
+    获取当前登录的管理员信息
+     */
+    public AdminInfoVO getInfo() {
+        //1.从ThreadLocal中获取当前登录用户ID
+        Long userId = BaseContext.getUserId();
+        User user = userMapper.selectById(userId);
+
+        // 2. 校验
+        if (user == null) {
+            throw new BusinessException(1003, "管理员不存在");
+        }
+        if (user.getStatus() == 0) {
+            throw new BusinessException(1004, "管理员账号已停用");
+        }
+
+        // 3. 根据文档，管理员拥有全量权限（写死返回）
+        List<String> permissions = List.of(
+                "venue", "course", "coach", "schedule", "booking",
+                "review", "coupon", "points", "user", "dashboard",
+                "risk", "knowledge", "cancel-rule"
+        );
+
+        return AdminInfoVO.builder()
+                .id(String.valueOf(user.getId()))
+                .phone(user.getPhone())
+                .nickname(user.getNickname())
+                .avatarUrl(user.getAvatarUrl() == null ? "" : user.getAvatarUrl())
+                .role(user.getRole())
+                .permissions(permissions)
+                .lastLoginTime(user.getLastLoginTime())
+                .build();
+    }
+
+
+   /*
+    登出管理员
+    */
+    public void logout() {
+        //从ThreadLocal中获取当前请求的jti
+        String jti = BaseContext.getJti();
+        if(jti != null){
+            //删除redis中的白名单记录，使token立即失效
+            stringRedisTemplate.delete(RedisConstant.LOGIN_TOKEN_KEY + jti);
+        }
+    }
+
+
 }

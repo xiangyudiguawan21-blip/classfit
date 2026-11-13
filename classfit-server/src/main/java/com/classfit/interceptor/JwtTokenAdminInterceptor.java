@@ -1,6 +1,7 @@
 package com.classfit.interceptor;
 
 import com.classfit.constant.RedisConstant;
+import com.classfit.context.BaseContext;
 import com.classfit.properties.JwtProperties;
 import com.classfit.result.Result;
 import com.classfit.utils.JwtUtil;
@@ -30,17 +31,14 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
         if (token != null && token.startsWith("Bearer ")) {
             token = token.substring(7);
         }
-        if (token == null || token.isBlank()) {
-            writeErrorResponse(response, 1001, "登录已过期，请重新登录");
-            return false;
-        }
         try {
             Claims claims = JwtUtil.parseJWT(jwtProperties.getAdminSecretKey(), token);
             String jti = claims.get("jti", String.class);
             String terminal = claims.get("terminal", String.class);
             Integer role = claims.get("role", Integer.class);
+            String userIdStr = claims.get("userId", String.class);
 
-            if (!"admin".equals(terminal) || role != 2) {
+            if (!"admin".equals(terminal) || !Integer.valueOf(2).equals(role)) {
                 writeErrorResponse(response, 1002, "无权限/角色不符");
                 return false;
             }
@@ -50,11 +48,22 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
                 writeErrorResponse(response, 1001, "登录已过期，请重新登录");
                 return false;
             }
+
+            // ★ 解析成功，存入 ThreadLocal
+            BaseContext.setUserId(Long.valueOf(userIdStr));
+            BaseContext.setJti(jti);
+
             return true;
         } catch (Exception ex) {
             writeErrorResponse(response, 1001, "登录已过期，请重新登录");
             return false;
         }
+    }
+
+    // ★ 请求处理完毕后清理 ThreadLocal
+    @Override
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) throws Exception {
+        BaseContext.clear();
     }
 
     private void writeErrorResponse(HttpServletResponse response, Integer code, String msg) throws Exception {

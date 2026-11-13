@@ -2,9 +2,11 @@ package com.classfit.aspect;
 
 import com.classfit.annotation.AuditLog;
 import com.classfit.properties.JwtProperties;
+import com.classfit.result.Result;
 import com.classfit.utils.JwtUtil;
 import com.classfit.entity.OperationLog;
 import com.classfit.mapper.OperationLogMapper;
+import com.classfit.vo.AdminLoginVO;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -40,18 +42,25 @@ public class OperationLogAspect {
             if (attributes == null) return;
 
             HttpServletRequest request = attributes.getRequest();
-            String token = request.getHeader(jwtProperties.getAdminTokenName());
-            if (token != null && token.startsWith("Bearer ")) {
-                token = token.substring(7);
-            }
 
             Long operatorId = 0L;
             Integer operatorRole = 0;
-            try {
-                Claims claims = JwtUtil.parseJWT(jwtProperties.getAdminSecretKey(), token);
-                operatorId = Long.valueOf(claims.get("userId", String.class));
-                operatorRole = claims.get("role", Integer.class);
-            } catch (Exception ignored) {}
+            Object data = (result instanceof Result<?> r) ? r.getData() : null;
+            if (data instanceof AdminLoginVO vo) {
+                // 登录请求头中无 token，从登录返回值中提取操作人
+                operatorId = Long.valueOf(vo.getAdminId());
+                operatorRole = vo.getRole();
+            } else {
+                String token = request.getHeader(jwtProperties.getAdminTokenName());
+                if (token != null && token.startsWith("Bearer ")) {
+                    token = token.substring(7);
+                }
+                try {
+                    Claims claims = JwtUtil.parseJWT(jwtProperties.getAdminSecretKey(), token);
+                    operatorId = Long.valueOf(claims.get("userId", String.class));
+                    operatorRole = claims.get("role", Integer.class);
+                } catch (Exception ignored) {}
+            }
 
             OperationLog logEntity = OperationLog.builder()
                     .operatorId(operatorId)

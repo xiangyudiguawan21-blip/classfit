@@ -12,8 +12,10 @@ public class User {
     private String phone;
     private String password;
     private String nickname;
+    private String avatarUrl;
     private Integer role;
     private Integer status;
+    private LocalDateTime lastLoginTime;
     @TableLogic
     private Integer deleted;
     private LocalDateTime createTime;
