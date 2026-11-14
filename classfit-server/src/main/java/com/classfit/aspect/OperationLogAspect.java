@@ -3,7 +3,6 @@ package com.classfit.aspect;
 import com.classfit.annotation.AuditLog;
 import com.classfit.properties.JwtProperties;
 import com.classfit.result.Result;
-import com.classfit.utils.JwtUtil;
 import com.classfit.entity.OperationLog;
 import com.classfit.mapper.OperationLogMapper;
 import com.classfit.vo.AdminLoginVO;

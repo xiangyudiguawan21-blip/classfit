@@ -6,7 +6,6 @@ import com.classfit.constant.RedisConstant;
 import com.classfit.context.BaseContext;
 import com.classfit.exception.BusinessException;
 import com.classfit.properties.JwtProperties;
-import com.classfit.utils.JwtUtil;
 import com.classfit.dto.AdminLoginDTO;
 import com.classfit.entity.User;
 import com.classfit.vo.AdminInfoVO;

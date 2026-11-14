@@ -4,7 +4,6 @@ import com.classfit.constant.RedisConstant;
 import com.classfit.context.BaseContext;
 import com.classfit.properties.JwtProperties;
 import com.classfit.result.Result;
-import com.classfit.utils.JwtUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
