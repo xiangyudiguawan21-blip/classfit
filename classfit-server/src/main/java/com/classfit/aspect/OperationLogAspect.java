@@ -5,6 +5,7 @@ import com.classfit.properties.JwtProperties;
 import com.classfit.result.Result;
 import com.classfit.entity.OperationLog;
 import com.classfit.mapper.OperationLogMapper;
+import com.classfit.utils.JwtUtil;
 import com.classfit.vo.AdminLoginVO;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;

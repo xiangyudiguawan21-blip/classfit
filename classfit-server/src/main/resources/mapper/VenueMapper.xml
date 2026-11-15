@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.classfit.mapper.VenueMapper">
+    <select id="selectVenuePage" resultType="com.classfit.vo.VenuePageVO">
+        SELECT
+        v.id, v.name, v.city, v.district, v.address, v.phone,
+        v.business_hours AS businessHours, v.status, v.create_time AS createTime,
+        (SELECT COUNT(DISTINCT cs.course_id) FROM course_schedule cs JOIN course c ON cs.course_id = c.id
+        WHERE cs.venue_id = v.id AND cs.deleted = 0 AND c.status = 1 AND c.audit_status = 2 AND c.deleted = 0) AS courseCount,
+        (SELECT COUNT(1) FROM course_schedule cs WHERE cs.venue_id = v.id AND cs.deleted = 0
+        AND cs.start_time BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 7 DAY)) AS scheduleCount
+        FROM venue v WHERE v.deleted = 0
+        <if test="dto.keyword != null and dto.keyword != ''">
+            AND (v.name LIKE CONCAT('%', #{dto.keyword}, '%') OR v.address LIKE CONCAT('%', #{dto.keyword}, '%'))
+        </if>
+        <if test="dto.city != null and dto.city != ''"> AND v.city = #{dto.city} </if>
+        <if test="dto.status != null"> AND v.status = #{dto.status} </if>
+        ORDER BY v.create_time DESC
+    </select>
+</mapper>

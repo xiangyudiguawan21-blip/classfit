@@ -8,6 +8,7 @@ import com.classfit.exception.BusinessException;
 import com.classfit.properties.JwtProperties;
 import com.classfit.dto.AdminLoginDTO;
 import com.classfit.entity.User;
+import com.classfit.utils.JwtUtil;
 import com.classfit.vo.AdminInfoVO;
 import com.classfit.vo.AdminLoginVO;
 import com.classfit.mapper.UserMapper;
