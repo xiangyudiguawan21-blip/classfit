@@ -24,19 +24,19 @@ public class VenueServiceImpl extends ServiceImpl<VenueMapper, Venue> implements
     private final VenueMapper venueMapper;
 
     @Override
-    public PageResult<VenuePageVO> pageQuery(VenuePageQueryDTO dto) {
-        Page<VenuePageVO> page = new Page<>(dto.getPage(), dto.getPageSize());
-        IPage<VenuePageVO> result = venueMapper.selectVenuePage(page, dto);
+    public PageResult<VenuePageVO> pageQuery(VenuePageQueryDTO venuePageQueryDTO) {
+        Page<VenuePageVO> page = new Page<>(venuePageQueryDTO.getPage(), venuePageQueryDTO.getPageSize());
+        IPage<VenuePageVO> result = venueMapper.selectVenuePage(page, venuePageQueryDTO);
         return PageUtil.toPageResult(result);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveVenue(VenueSaveDTO dto) {
-        checkNameUnique(dto.getName(), null);
+    public void saveVenue(VenueSaveDTO venueSaveDTO) {
+        checkNameUnique(venueSaveDTO.getName(), null);
         Venue venue = new Venue();
-        BeanUtils.copyProperties(dto, venue);
-        venue.setStatus(dto.getStatus() == null ? 1 : dto.getStatus());
+        BeanUtils.copyProperties(venueSaveDTO, venue);
+        venue.setStatus(venueSaveDTO.getStatus() == null ? 1 : venueSaveDTO.getStatus());
         venue.setSort(0);
         this.save(venue);
     }
@@ -56,14 +56,14 @@ public class VenueServiceImpl extends ServiceImpl<VenueMapper, Venue> implements
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Integer changeStatus(VenueStatusDTO dto) {
-        Venue venue = this.getById(dto.getId());
+    public Integer changeStatus(VenueStatusDTO venueStatusDTO) {
+        Venue venue = this.getById(venueStatusDTO.getId());
         if (venue == null) throw new BusinessException(1003, "场馆不存在");
-        if (venue.getStatus().equals(dto.getStatus())) return 0;
+        if (venue.getStatus().equals(venueStatusDTO.getStatus())) return 0;
 
         Venue update = new Venue();
-        update.setId(dto.getId());
-        update.setStatus(dto.getStatus());
+        update.setId(venueStatusDTO.getId());
+        update.setStatus(venueStatusDTO.getStatus());
         this.updateById(update);
 
         // P3 / P4 阶段补全联动的场次修改与退款调用

@@ -10,24 +10,27 @@ import com.classfit.vo.VenuePageVO;
 public interface VenueService extends IService<Venue> {
     /**
      * 分页查询场馆信息
-     * @param dto
+     * @param venuePageQueryDTO
      * @return
      */
-    PageResult<VenuePageVO> pageQuery(VenuePageQueryDTO dto);
+    PageResult<VenuePageVO> pageQuery(VenuePageQueryDTO venuePageQueryDTO);
+
     /**
      * 保存场馆信息
-     * @param dto
+     * @param venueSaveDTO
      */
-    void saveVenue(VenueSaveDTO dto);
+    void saveVenue(VenueSaveDTO venueSaveDTO);
+
     /**
      * 更新场馆信息
      * @param dto
      */
     void updateVenue(VenueSaveDTO dto);
+
     /**
      * 更新场馆状态
-     * @param dto
+     * @param venueStatusDTO
      * @return
      */
-    Integer changeStatus(VenueStatusDTO dto);
+    Integer changeStatus(VenueStatusDTO venueStatusDTO);
 }

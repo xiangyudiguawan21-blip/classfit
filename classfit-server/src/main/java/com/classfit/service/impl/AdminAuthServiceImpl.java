@@ -68,9 +68,11 @@ public class AdminAuthServiceImpl implements AdminAuthService {
 
         stringRedisTemplate.delete(failKey);
 
-        // 4. 更新最后登录时间
-        user.setLastLoginTime(LocalDateTime.now());
-        userMapper.updateById(user);
+        // 4. 更新最后登录时间（只更新需要的字段，避免全字段回写覆盖并发修改）
+        User update = new User();
+        update.setId(user.getId());
+        update.setLastLoginTime(LocalDateTime.now());
+        userMapper.updateById(update);
 
         // 5. 生成 Token 与白名单
         String jti = UUID.randomUUID().toString().replace("-", "");

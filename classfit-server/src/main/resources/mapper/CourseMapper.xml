@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.classfit.mapper.CourseMapper">
+    <select id="selectCoursePage" resultType="com.classfit.vo.CoursePageVO">
+        SELECT
+        c.id, c.name, c.type, c.difficulty, c.duration_minutes AS durationMinutes,
+        (SELECT MIN(price) FROM course_schedule cs2 WHERE cs2.course_id = c.id AND cs2.deleted = 0) AS price,
+        c.avg_rating AS avgRating, c.review_count AS reviewCount,
+        c.status, c.audit_status AS auditStatus, c.audit_remark AS auditRemark,
+        c.coach_id AS coachId, co.real_name AS coachName,
+        c.publish_time AS publishTime, c.create_time AS createTime, c.version,
+        (SELECT COUNT(1) FROM course_schedule cs WHERE cs.course_id = c.id AND cs.deleted = 0
+        AND cs.start_time BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 7 DAY)) AS scheduleCount
+        FROM course c
+        LEFT JOIN coach co ON c.coach_id = co.id AND co.deleted = 0
+        WHERE c.deleted = 0
+        <if test="dto.keyword != null and dto.keyword != ''"> AND c.name LIKE CONCAT('%', #{dto.keyword}, '%') </if>
+        <if test="dto.type != null"> AND c.type = #{dto.type} </if>
+        <if test="dto.difficulty != null"> AND c.difficulty = #{dto.difficulty} </if>
+        <if test="dto.status != null"> AND c.status = #{dto.status} </if>
+        <if test="dto.auditStatus != null"> AND c.audit_status = #{dto.auditStatus} </if>
+        ORDER BY c.create_time DESC
+    </select>
+</mapper>
