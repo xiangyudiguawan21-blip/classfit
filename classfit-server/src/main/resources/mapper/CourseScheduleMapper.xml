@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.classfit.mapper.CourseScheduleMapper">
+    <select id="selectSchedulePage" resultType="com.classfit.vo.SchedulePageVO">
+        SELECT
+        cs.id, cs.venue_id AS venueId, v.name AS venueName,
+        cs.course_id AS courseId, c.name AS courseName,
+        cs.coach_id AS coachId, co.real_name AS coachName,
+        cs.start_time AS startTime, cs.end_time AS endTime, cs.sale_time AS saleTime,
+        cs.capacity, cs.booked_count AS bookedCount, cs.waitlist_count AS waitlistCount,
+        cs.price, cs.status, cs.version, cs.create_time AS createTime
+        FROM course_schedule cs
+        LEFT JOIN venue v ON cs.venue_id = v.id AND v.deleted = 0
+        LEFT JOIN course c ON cs.course_id = c.id AND c.deleted = 0
+        LEFT JOIN coach co ON cs.coach_id = co.id AND co.deleted = 0
+        WHERE cs.deleted = 0
+        <if test="dto.venueId != null"> AND cs.venue_id = #{dto.venueId} </if>
+        <if test="dto.courseId != null"> AND cs.course_id = #{dto.courseId} </if>
+        <if test="dto.coachId != null"> AND cs.coach_id = #{dto.coachId} </if>
+        <if test="dto.date != null">
+            AND DATE(cs.start_time) = #{dto.date}
+        </if>
+        <if test="dto.startDate != null"> AND DATE(cs.start_time) &gt;= #{dto.startDate} </if>
+        <if test="dto.endDate != null"> AND DATE(cs.start_time) &lt;= #{dto.endDate} </if>
+        <if test="dto.status != null"> AND cs.status = #{dto.status} </if>
+        ORDER BY cs.start_time DESC
+    </select>
+</mapper>
