@@ -117,4 +117,6 @@ function bookingResponse({ url, method, data, header, owner, response }) {
   }
 }
 
-module.exports = { bookingResponse, bookings, payments, insertBooking, decodeQuery, expireUnpaid }
+function refundCredit(count) { credits += count }
+
+module.exports = { bookingResponse, bookings, payments, insertBooking, decodeQuery, expireUnpaid, refundCredit }

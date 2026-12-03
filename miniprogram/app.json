@@ -13,7 +13,8 @@
     "pages/member/schedule/index",
     "pages/member/session/index",
     "pages/member/checkout/index",
-    "pages/member/payment/index"
+    "pages/member/payment/index",
+    "pages/member/reservation/index"
   ],
   "window": {
     "navigationBarTitleText": "ClassFit",

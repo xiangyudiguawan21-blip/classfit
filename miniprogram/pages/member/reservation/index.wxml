@@ -1,0 +1,47 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack">
+  <template is="feedback" data="{{loading, error}}" />
+  <button wx:if="{{error}}" class="secondary" disabled="{{loading || cancelling}}" bindtap="refresh">刷新预约</button>
+  <block wx:if="{{detail}}">
+    <view class="title">{{detail.schedule.courseName}}</view>
+    <view class="panel stack">
+      <view class="row-title">{{label}}</view>
+      <view wx:if="{{pendingMakeup}}">常规核销已结束，等待教练补核销</view>
+      <view>{{detail.schedule.startTime}} · {{detail.schedule.venueName}}</view>
+      <view class="muted">预约单号 {{detail.orderNo}}</view>
+      <view>应付 ¥{{detail.payAmount}} <text wx:if="{{detail.deductCredits}}">· 扣次 {{detail.deductCredits}} 次</text></view>
+      <button wx:if="{{detail.status === 0 && detail.payment}}" class="primary" bindtap="resumePayment">继续支付</button>
+      <button wx:if="{{detail.status === 1 && !pendingMakeup && !qrVisible}}" class="primary" bindtap="showQr">出示核销二维码</button>
+    </view>
+    <view class="panel stack" wx:if="{{qrVisible}}">
+      <canvas wx:if="{{qr}}" canvas-id="checkin" style="width:224px;height:224px;max-width:100%;margin:auto" />
+      <view wx:if="{{qr}}">核销码 {{qr.checkinCode}} · 有效至 {{qr.expireTime}}</view>
+      <view wx:elif="{{!qrError}}" class="muted">正在获取核销码…</view>
+      <view wx:if="{{qrError}}" class="error">{{qrError}}</view>
+      <button class="secondary" bindtap="stopQr">关闭核销码</button>
+    </view>
+    <view class="panel stack">
+      <view class="row-title">核销记录</view>
+      <view>核销类型 {{checkinLabel || '—'}}</view>
+      <view>核销时间 {{detail.checkinTime || '—'}}</view>
+      <view class="break-word">核销人 {{detail.checkinBy || '—'}}</view>
+      <view>补核销原因 {{detail.checkinReason || '—'}}</view>
+    </view>
+    <view class="panel stack">
+      <view class="row-title">下单时的取消规则</view>
+      <view>责任类型 {{liability || '—'}}</view>
+      <view class="muted" wx:if="{{!rules.length}}">暂无规则快照</view>
+      <view wx:for="{{rules}}" wx:key="hoursBefore">提前 {{item.hoursBefore}} 小时起 · 扣费 {{item.percent}}% · 规则扣次 {{item.deductCredits}}</view>
+      <view wx:if="{{detail.cancelTime}}">取消时间 {{detail.cancelTime}} · 取消费用 ¥{{detail.cancelPenalty}}</view>
+      <view wx:if="{{detail.refund}}">退款 {{refundLabel}} · ¥{{detail.refund.refundAmount}}</view>
+      <button wx:if="{{detail.canCancel}}" class="secondary" loading="{{cancelling}}" disabled="{{cancelling || loading}}" bindtap="cancel">取消预约</button>
+    </view>
+    <view class="panel stack" wx:if="{{cancelResult}}">
+      <view class="row-title">取消结果 · {{cancelLabel}}</view>
+      <view>{{cancelResult.ruleName}}</view>
+      <view>取消费用 ¥{{cancelResult.cancelPenalty}} · 现金退款 ¥{{cancelResult.refundAmount}}</view>
+      <view>退回卡次 {{cancelResult.refundCredits}} 次</view>
+      <view wx:if="{{cancelResult.refundNo}}">退款单号 {{cancelResult.refundNo}}</view>
+    </view>
+  </block>
+</view>

@@ -1,1 +1,14 @@
-<include src="../tab.wxml" />
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">我的预约</view>
+  <picker range="{{filters}}" value="{{filter}}" disabled="{{loading}}" bindchange="chooseStatus">
+    <view class="input">预约状态 · {{filters[filter]}}</view>
+  </picker>
+  <view class="panel stack" wx:for="{{records}}" wx:key="id" data-url="/pages/member/reservation/index?id={{item.id}}" bindtap="openPage" role="button">
+    <view class="row-title">{{item.courseName}}</view>
+    <view class="muted">{{item.startTime}} · {{item.venueName}}</view>
+    <view>{{item.statusLabel}} · ¥{{item.payAmount}}</view>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+</view>
