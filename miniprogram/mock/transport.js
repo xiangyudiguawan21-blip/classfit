@@ -1,0 +1,60 @@
+const { uuidV4 } = require('../services/uuid')
+
+const DEMO_PASSWORD = 'ClassFit@123'
+const accounts = new Map([
+  ['13800000003', { userId: '1847362910283746305', role: 0, nickname: '演示会员', password: DEMO_PASSWORD }],
+  ['13800000002', { userId: '1847362910283746302', role: 1, nickname: '演示教练', password: DEMO_PASSWORD }],
+  ['13800000001', { userId: '1847362910283746301', role: 2, password: DEMO_PASSWORD }],
+])
+const wechatMember = { userId: '1847362910283746306', role: 0, nickname: '微信会员' }
+let nextAccount = 1000
+let lastWechatCode
+
+function response(code, msg, data = null) {
+  return { statusCode: 200, data: { code, msg, data } }
+}
+
+function loginSuccess({ userId, nickname, role }, extra) {
+  return response(0, 'ok', { userId, nickname, role, token: 'mock-' + uuidV4(), ...extra })
+}
+
+function respond({ url, method, data = {}, header }) {
+  if (method === 'GET' && url === '/common/time') {
+    const timestamp = Date.now()
+    const serverTime = new Date(timestamp + 8 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ')
+    return response(0, 'ok', { timestamp, serverTime, timezone: 'Asia/Shanghai', offsetSeconds: 0 })
+  }
+  if (method === 'POST' && url === '/user/login') {
+    const account = accounts.get(data.phone)
+    if (!account || account.password !== data.password) return response(1003, '手机号或密码错误')
+    if (account.role === 2) return response(1002, '请使用管理端登录入口')
+    return loginSuccess(account, { avatarUrl: '', isNewUser: false })
+  }
+  if (method === 'POST' && url === '/user/register') {
+    if (!/^1[3-9]\d{9}$/.test(data.phone)) return response(1003, '手机号格式不正确')
+    if (!/^(?=.*[a-z])(?=.*\d).{6,32}$/i.test(data.password)) return response(1003, '密码需 6~32 位且包含字母与数字')
+    if (data.nickname && data.nickname.length > 50) return response(1003, '昵称最多 50 字')
+    if (data.code && data.code !== '123456') return response(1003, '验证码不正确')
+    if (accounts.has(data.phone)) return response(1003, '该手机号已注册，请直接登录')
+    const account = {
+      userId: '184736291028374' + String(nextAccount++),
+      role: 0,
+      nickname: data.nickname || '会员' + data.phone.slice(-4),
+      password: data.password,
+    }
+    accounts.set(data.phone, account)
+    return loginSuccess(account)
+  }
+  if (method === 'POST' && url === '/user/wxLogin') {
+    if (typeof data.code !== 'string' || !data.code.startsWith('mock-') || data.code === lastWechatCode) {
+      return response(1003, '登录凭证无效，请重新授权')
+    }
+    const isNewUser = !lastWechatCode
+    lastWechatCode = data.code
+    return loginSuccess(wechatMember, { isNewUser, needBindPhone: true, avatarUrl: '', coachId: null })
+  }
+  if (!header.Authorization) return response(1001, '请先登录')
+  return response(1500, '此接口暂无离线模拟')
+}
+
+module.exports = { respond }
