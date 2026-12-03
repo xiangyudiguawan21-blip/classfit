@@ -51,7 +51,13 @@ Page({
     if (this.operation || this.data.loading) return
     this.setData({ preview: null, duplicate: false })
     return load(this, async () => {
-      const preview = await request({ path: '/booking/preview', method: 'POST', data: this.payload() })
+      let preview
+      try {
+        preview = await request({ path: '/booking/preview', method: 'POST', data: this.payload() })
+      } catch (error) {
+        this.setData({ duplicate: error.code === 1203 })
+        throw error
+      }
       this.setData({
         preview, duplicate: preview.failCode === 1203,
         error: preview.canBook ? '' : preview.failMsg || '该场次暂不可约',

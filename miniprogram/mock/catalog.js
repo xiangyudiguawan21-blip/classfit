@@ -14,7 +14,7 @@ const courses = [
 const started = Math.floor(Date.now() / 1000) * 1000
 const minute = 60000
 const schedules = [
-  { suffix: '6701', course: 0, starts: 18 * 60, sale: -60, price: 49 },
+  { suffix: '6701', course: 0, starts: 18 * 60, sale: -1440, price: 49 },
   { suffix: '6702', course: 1, starts: 30 * 60, sale: -60, price: 59 },
   { suffix: '6703', course: 0, starts: 20 * 60, sale: 1, price: 49 },
   { suffix: '6704', course: 0, starts: 10, sale: -60, price: 49 },

@@ -1,4 +1,4 @@
-const QRCode = require('../vendor/qrcode')
+const QRCode = require('../vendor/qrcode/index')
 const { M } = require('../vendor/qrcode/QRErrorCorrectLevel')
 
 function drawCode(context, content, size) {

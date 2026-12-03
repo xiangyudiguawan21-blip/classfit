@@ -112,8 +112,9 @@ listPage({
         this.setData({ result, makeup: null, reason: '', code: '' })
         await this.refresh()
       } catch (error) {
-        if ([1203, 1207, 1405].includes(error.code) || !error.code) {
-          if ([1203, 1207, 1405].includes(error.code)) this.setData({ makeup: null, reason: '' })
+        const stateChanged = [1203, 1207, 1405].includes(error.code)
+        if (stateChanged || !error.code) {
+          if (stateChanged) this.setData({ makeup: null, reason: '' })
           await this.refresh()
         }
         this.setData({ actionError: error.message })
