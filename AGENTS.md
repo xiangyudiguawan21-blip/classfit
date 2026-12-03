@@ -57,7 +57,9 @@
 1. **小步提交（自动执行）**：每完成一个独立功能点（如请求封装、登录页、单个业务模块）并确认无语法/编译错误后，立即执行：
    - 检查 `git status`，确保不提交 `.env.local`、`node_modules/`、`dist/`、IDE 缓存或任何密钥；
    - 执行 `git add` 与规范提交：`git commit -m "<type>(miniprogram): <简明中文说明>"`（`type` 取 `feat` / `fix` / `chore` / `refactor` / `docs`）。
-2. **推送策略**：默认**只做本地 `commit`**，在每个 Batch 完成并通过自检后提示开发者确认，再执行 `git push`（若开发者明确授权“允许自动 push”，则在每次 `commit` 后自动执行 `git push`）。
+2. **双仓库同步推送策略**：本仓库同时绑定了两个远端：`origin`（Gitee）和 `github`（GitHub）。默认**只做本地 `commit`**，在每个 Batch 完成并通过自检后提示开发者确认，再依次推送两个远端（若开发者明确授权“允许自动 push”，则在每次 `commit` 后自动执行双端推送）：
+   - `git push origin main`
+   - `git push github main`
 3. **拉取与合并规范（防冲突、防误覆盖）**：
    - **先拉后推**：每次 `git push` 前必须先执行 `git pull --rebase origin main`（或 `git pull --no-edit origin main`），严禁在未同步远端的情况下使用 `git push --force` 强推 `main` 分支。
    - **目录隔离免冲突**：前端开发仅修改 `miniprogram/`（及前端相关配置、`STATUS.md`），严禁改动后端队友的目录；若与队友共用同一仓库，各自按功能/Batch 开短分支（如 `feat/mp-batch1`）开发，自测通过后合并回 `main`。
