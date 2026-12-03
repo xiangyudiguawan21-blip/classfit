@@ -1,1 +1,20 @@
-<include src="../tab.wxml" />
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="panel hero">
+    <view class="title">你好，{{nickname || '会员'}}</view>
+    <view class="muted">选一节适合你的团课</view>
+  </view>
+  <view class="inline">
+    <button class="primary" data-url="/pages/member/venues/index" bindtap="openPage">场馆和课表</button>
+    <button class="secondary" data-url="/pages/member/courses/index" bindtap="openPage">课程库</button>
+  </view>
+  <view class="section">即将开售</view>
+  <template is="feedback" data="{{loading, error}}" />
+  <button wx:if="{{error}}" class="secondary" bindtap="refresh">刷新</button>
+  <view class="panel stack" wx:for="{{upcoming}}" wx:key="id" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage" role="button">
+    <view class="row-title">{{item.courseName}}</view>
+    <view class="muted">{{item.venueName}} · {{item.startTime}}</view>
+    <view>{{item.remaining ? '距开售 ' + item.remaining : '查看场次并约课'}}</view>
+  </view>
+  <view class="muted" wx:if="{{!loading && !error && !upcoming.length}}">暂无即将开售的场次</view>
+</view>

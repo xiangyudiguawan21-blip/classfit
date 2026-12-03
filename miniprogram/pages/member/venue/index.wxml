@@ -1,0 +1,20 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack">
+  <template is="feedback" data="{{loading, error}}" />
+  <button wx:if="{{error}}" class="secondary" bindtap="refresh">重试</button>
+  <block wx:if="{{detail}}">
+    <image wx:if="{{detail.coverUrl}}" class="cover" mode="aspectFill" src="{{detail.coverUrl}}" />
+    <view class="title">{{detail.name}}</view>
+    <view class="panel stack">
+      <view>{{detail.city}} {{detail.district}} {{detail.address}}</view>
+      <view>营业时间 {{detail.businessHours}}</view>
+      <view>联系电话 {{detail.phone}}</view>
+      <view class="muted">{{detail.description}}</view>
+    </view>
+    <button class="primary" data-url="/pages/member/schedule/index?venueId={{detail.id}}" bindtap="openPage">查看课表</button>
+    <view class="section">在售课程</view>
+    <view class="panel" wx:for="{{detail.courses}}" wx:key="id" data-url="/pages/member/course/index?id={{item.id}}" bindtap="openPage" role="button">{{item.name}} · {{item.durationMinutes}} 分钟</view>
+    <view class="section" wx:if="{{detail.coaches.length}}">教练</view>
+    <view class="panel" wx:for="{{detail.coaches}}" wx:key="id">{{item.realName}} · {{item.specialties}}</view>
+  </block>
+</view>

@@ -1,0 +1,17 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack">
+  <template is="feedback" data="{{loading, error}}" />
+  <button wx:if="{{error}}" class="secondary" bindtap="refresh">重试</button>
+  <block wx:if="{{detail}}">
+    <view class="title">{{detail.courseName}}</view>
+    <view class="panel stack">
+      <view>{{detail.startTime}} 至 {{detail.endTime}}</view>
+      <view>{{detail.venueName}} · {{detail.venueAddress}}</view>
+      <view class="muted">授课教练 {{detail.coachName}}</view>
+      <view>¥{{detail.price}} · 余 {{availability ? availability.remain : detail.remain}} / {{detail.capacity}}</view>
+    </view>
+    <view wx:if="{{remaining}}">距开售 {{remaining}}</view>
+    <view wx:if="{{blockedReason}}">{{blockedReason}}</view>
+    <view class="muted" wx:if="{{stockError}}">{{stockError}}</view>
+  </block>
+</view>

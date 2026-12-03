@@ -1,0 +1,99 @@
+const { shanghaiTime, timestamp } = require('../services/transaction-time')
+
+const venue = {
+  id: '1847362910283746501', name: 'ClassFit 滨江旗舰店', city: '杭州', district: '滨江区',
+  address: '江南大道 588 号 3 层', businessHours: '09:00–22:00', phone: '0571-88886666',
+  status: 1, courseCount: 2, description: '请提前 10 分钟到店，自带运动鞋。',
+}
+const coach = { id: '1847362910283746401', realName: 'Leo', specialties: '搏击 / 体能', rating: 4.9 }
+const courses = [
+  { id: '1847362910283746601', name: '燃脂搏击', type: 2, difficulty: 2, description: '用基础拳腿组合完成间歇训练。', avgRating: 4.8, reviewCount: 126 },
+  { id: '1847362910283746602', name: '力量入门', type: 4, difficulty: 1, description: '练习基本深蹲、推举与核心稳定。', avgRating: 4.9, reviewCount: 48 },
+].map((course) => ({ ...course, durationMinutes: 60, coachId: coach.id, coachName: coach.realName, status: 1 }))
+
+const started = Math.floor(Date.now() / 1000) * 1000
+const minute = 60000
+const schedules = [
+  { suffix: '6701', course: 0, starts: 18 * 60, sale: -60, price: 49 },
+  { suffix: '6702', course: 1, starts: 30 * 60, sale: -60, price: 59 },
+  { suffix: '6703', course: 0, starts: 20 * 60, sale: 1, price: 49 },
+  { suffix: '6704', course: 0, starts: 10, sale: -60, price: 49 },
+  { suffix: '6705', course: 1, starts: -90, sale: -1440, price: 59 },
+].map(({ suffix, course, starts, sale, price }) => ({
+  id: '184736291028374' + suffix, venueId: venue.id, venueName: venue.name, venueAddress: venue.address,
+  courseId: courses[course].id, courseName: courses[course].name, courseType: courses[course].type,
+  difficulty: courses[course].difficulty, durationMinutes: 60, coachId: coach.id, coachName: coach.realName,
+  startTime: shanghaiTime(started + starts * minute), endTime: shanghaiTime(started + (starts + 60) * minute),
+  saleTime: shanghaiTime(started + sale * minute), capacity: 20, bookedCount: 0, waitlistCount: 0, price,
+}))
+
+function scheduleView(row, now = Date.now()) {
+  const remain = row.capacity - row.bookedCount
+  const status = now < timestamp(row.saleTime) ? 0 : now >= timestamp(row.endTime) ? 3 : remain === 0 ? 2 : 1
+  return { ...row, remain, status }
+}
+
+function paginate(rows, query) {
+  const page = Math.max(1, Number(query.page) || 1)
+  const pageSize = Math.min(100, Math.max(1, Number(query.pageSize) || 10))
+  return { total: rows.length, pages: Math.ceil(rows.length / pageSize), records: rows.slice((page - 1) * pageSize, page * pageSize) }
+}
+
+function catalogResponse({ url, method, response }) {
+  if (method !== 'GET') return
+  const [path, search = ''] = url.split('?')
+  const query = Object.fromEntries(search.split('&').filter(Boolean).map((pair) => pair.split('=').map(decodeURIComponent)))
+  const result = (data) => response(0, 'ok', data)
+  const now = Date.now()
+  const rows = schedules.map((row) => scheduleView(row, now)).sort((a, b) => a.startTime.localeCompare(b.startTime))
+  const [ , resource, id, suffix ] = path.split('/')
+  if (resource === 'venue' && id === 'list') {
+    const keyword = query.keyword || ''
+    return result(paginate([venue].filter((item) => (!query.city || item.city === query.city) &&
+      (item.name + item.address).includes(keyword)), query))
+  }
+  if (resource === 'venue' && /^\d+$/.test(id)) {
+    return id === venue.id ? result({ ...venue, courses, coaches: [coach] }) : response(1003, '场馆不存在')
+  }
+  if (resource === 'course' && id === 'list') {
+    return result(paginate(courses.filter((item) => item.name.includes(query.keyword || '') &&
+      (!query.type || String(item.type) === query.type) &&
+      (!query.difficulty || String(item.difficulty) === query.difficulty) &&
+      (!query.minRating || item.avgRating >= Number(query.minRating))), query))
+  }
+  if (resource === 'course' && /^\d+$/.test(id)) {
+    const item = courses.find((course) => course.id === id)
+    return item ? result({ ...item, recentReviews: [], nextSchedules: rows.filter((row) => row.courseId === id &&
+      timestamp(row.startTime) > now && row.status < 2) }) : response(1003, '课程不存在')
+  }
+  if (resource !== 'schedule') return
+  if (id === 'list') {
+    if (!query.venueId && !query.courseId) return response(1003, '请至少指定场馆或课程')
+    const filtered = rows.filter((row) => (!query.venueId || row.venueId === query.venueId) &&
+      (!query.courseId || row.courseId === query.courseId) && (!query.coachId || row.coachId === query.coachId) &&
+      (!query.date || row.startTime.startsWith(query.date)) &&
+      (!query.startDate || row.startTime.slice(0, 10) >= query.startDate) &&
+      (!query.endDate || row.startTime.slice(0, 10) <= query.endDate) &&
+      (!query.type || String(row.courseType) === query.type) && (!query.status || String(row.status) === query.status))
+    return result(paginate(filtered, query))
+  }
+  if (id === 'onsale') {
+    const list = rows.filter((row) => row.status === 0 && (!query.venueId || row.venueId === query.venueId) &&
+      (!query.type || String(row.courseType) === query.type) && (!query.date || row.saleTime.startsWith(query.date)))
+      .sort((a, b) => a.saleTime.localeCompare(b.saleTime))
+      .map((row) => ({ ...row, countdownSeconds: Math.ceil((timestamp(row.saleTime) - now) / 1000) }))
+    return result({ list: list.slice(0, Number(query.limit) || 10), total: list.length, serverTime: shanghaiTime(now), timestamp: now })
+  }
+  if (!/^\d+$/.test(id)) return
+  const row = rows.find((item) => item.id === id)
+  if (!row) return response(1209, '场次不存在')
+  if (suffix === 'availability') {
+    if (row.status === 3) return response(1207, '该场次已结束')
+    const reason = row.status === 0 ? 'NOT_ONSALE' : row.status === 2 ? 'SOLD_OUT' :
+      timestamp(row.startTime) <= now ? 'ENDED' : null
+    return result({ ...row, scheduleId: row.id, canBook: !reason, reason, serverTime: shanghaiTime(now) })
+  }
+  return result({ ...row, myBookingStatus: null, myWaitlistStatus: null, serverTime: shanghaiTime(now) })
+}
+
+module.exports = { catalogResponse, paginate, schedules, scheduleView }

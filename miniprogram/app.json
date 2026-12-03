@@ -5,7 +5,13 @@
     "pages/member/reservations/index",
     "pages/member/training/index",
     "pages/member/profile/index",
-    "pages/coach/workbench/index"
+    "pages/coach/workbench/index",
+    "pages/member/venues/index",
+    "pages/member/courses/index",
+    "pages/member/venue/index",
+    "pages/member/course/index",
+    "pages/member/schedule/index",
+    "pages/member/session/index"
   ],
   "window": {
     "navigationBarTitleText": "ClassFit",
@@ -19,10 +25,22 @@
     "backgroundColor": "#141414",
     "borderStyle": "black",
     "list": [
-      { "pagePath": "pages/member/booking/index", "text": "约课" },
-      { "pagePath": "pages/member/reservations/index", "text": "我的预约" },
-      { "pagePath": "pages/member/training/index", "text": "训练" },
-      { "pagePath": "pages/member/profile/index", "text": "我的" }
+      {
+        "pagePath": "pages/member/booking/index",
+        "text": "约课"
+      },
+      {
+        "pagePath": "pages/member/reservations/index",
+        "text": "我的预约"
+      },
+      {
+        "pagePath": "pages/member/training/index",
+        "text": "训练"
+      },
+      {
+        "pagePath": "pages/member/profile/index",
+        "text": "我的"
+      }
     ]
   }
 }

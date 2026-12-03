@@ -1,0 +1,14 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">场馆列表</view>
+  <form bindsubmit="search" class="inline">
+    <input class="input" name="keyword" maxlength="50" placeholder="搜索场馆" />
+    <button class="secondary" form-type="submit" disabled="{{loading}}">搜索</button>
+  </form>
+  <view class="panel" wx:for="{{records}}" wx:key="id" data-url="/pages/member/venue/index?id={{item.id}}" bindtap="openPage" role="button">
+    <view class="row-title">{{item.name}}</view>
+    <view class="muted">{{item.city}} {{item.district}} · {{item.address}}</view>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+</view>

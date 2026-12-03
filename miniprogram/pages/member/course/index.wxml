@@ -1,0 +1,23 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack">
+  <template is="feedback" data="{{loading, error}}" />
+  <button wx:if="{{error}}" class="secondary" bindtap="refresh">重试</button>
+  <block wx:if="{{detail}}">
+    <image wx:if="{{detail.coverUrl}}" class="cover" mode="aspectFill" src="{{detail.coverUrl}}" />
+    <view class="title">{{detail.name}}</view>
+    <view class="panel stack">
+      <view>{{detail.durationMinutes}} 分钟 · 评分 {{detail.avgRating}}</view>
+      <view wx:if="{{detail.coachName}}">教练 {{detail.coachName}}</view>
+      <view class="muted">{{detail.description}}</view>
+    </view>
+    <button class="primary" data-url="/pages/member/schedule/index?courseId={{detail.id}}" bindtap="openPage">查看课表</button>
+    <view class="section" wx:if="{{detail.nextSchedules.length}}">近期场次</view>
+    <view class="panel" wx:for="{{detail.nextSchedules}}" wx:key="id" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage" role="button">
+      <view>{{item.startTime}}</view><view class="muted">{{item.venueName}} · ¥{{item.price}} · 余 {{item.remain}}</view>
+    </view>
+    <view class="section" wx:if="{{detail.recentReviews.length}}">近期评价</view>
+    <view class="panel" wx:for="{{detail.recentReviews}}" wx:key="id">
+      <view>{{item.nickname}} · {{item.rating}} 分</view><view class="muted">{{item.content}}</view>
+    </view>
+  </block>
+</view>

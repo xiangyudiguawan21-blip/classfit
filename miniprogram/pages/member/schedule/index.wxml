@@ -1,0 +1,15 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">课表</view>
+  <view class="inline">
+    <picker mode="date" value="{{date}}" bindchange="chooseDate"><view class="input">{{date || '筛选日期'}}</view></picker>
+    <button wx:if="{{date}}" class="secondary" bindtap="clearDate" disabled="{{loading}}">清除</button>
+  </view>
+  <view class="panel stack" wx:for="{{records}}" wx:key="id" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage" role="button">
+    <view class="row-title">{{item.courseName}}</view>
+    <view class="muted">{{item.startTime}} · {{item.venueName}}</view>
+    <view>{{item.statusLabel}} · 余 {{item.remain}} · ¥{{item.price}}</view>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+</view>

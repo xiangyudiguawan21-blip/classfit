@@ -47,3 +47,17 @@ page {
 .secondary::after {
   border: 0;
 }
+
+.stack { display: flex; flex-direction: column; gap: 22rpx; }
+.section { margin-top: 32rpx; font-size: 36rpx; font-weight: 700; }
+.row-title { font-size: 34rpx; font-weight: 700; }
+.muted { color: #565752; font-size: 27rpx; line-height: 1.55; }
+.error { color: #9f2c24; line-height: 1.5; }
+.input { background: #fff; border: 2rpx solid #ddd9d2; border-radius: 16rpx; padding: 20rpx; }
+.inline { display: flex; flex-wrap: wrap; align-items: center; gap: 12rpx; }
+.inline button { margin: 0; }
+.hero { background: #141414; color: #fff; }
+.hero .muted { color: #e0e0d8; }
+.money { font-weight: 700; }
+.cover { width: 100%; border-radius: 22rpx; }
+.break-word { word-break: break-all; }

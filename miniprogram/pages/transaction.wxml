@@ -1,0 +1,9 @@
+<template name="feedback">
+  <view wx:if="{{loading}}" class="muted">加载中…</view>
+  <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+</template>
+<template name="pagination">
+  <view wx:if="{{!loading && !error && !records.length}}" class="muted">暂无记录</view>
+  <button wx:if="{{more}}" class="secondary" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
+  <button wx:if="{{error}}" class="secondary" disabled="{{loading}}" bindtap="refresh">重试</button>
+</template>

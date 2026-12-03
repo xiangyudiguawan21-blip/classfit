@@ -1,0 +1,60 @@
+const { requireRole } = require('../../../services/navigation')
+const { request } = require('../../../services/request')
+const { serverNow } = require('../../../services/clock')
+const { countdown, timestamp } = require('../../../services/transaction-time')
+const { load } = require('../../../services/transaction-page')
+
+const reasons = { SOLD_OUT: '已约满', ENDED: '已结束', CANCELLED: '已取消', FROZEN: '账户暂时无法约课' }
+
+Page({
+  data: { detail: null, availability: null, loading: false, error: '', stockError: '', remaining: '', canContinue: false },
+  onLoad({ id }) { this.path = '/schedule/' + encodeURIComponent(id) },
+  onShow() {
+    if (!requireRole(0)) return
+    this.active = true
+    this.timer = setInterval(() => this.tick(), 1000)
+    this.stockTimer = setInterval(() => this.refreshStock(), 10000)
+    return this.refresh()
+  },
+  onHide() {
+    this.active = false
+    clearInterval(this.timer)
+    clearInterval(this.stockTimer)
+  },
+  onUnload() { this.onHide() },
+  refresh() {
+    return load(this, async () => {
+      const detail = await request({ path: this.path })
+      this.setData({ detail })
+      this.tick()
+      await this.refreshStock()
+    })
+  },
+  async refreshStock() {
+    if (!this.active || !this.data.detail || this.stockLoading) return
+    this.stockLoading = true
+    try {
+      const availability = await request({ path: this.path + '/availability' })
+      this.setData({ availability, stockError: '' })
+    } catch (error) {
+      const availability = error.code === 1207 ? { reason: 'ENDED', remain: this.data.detail.remain } : null
+      this.setData({ availability, stockError: error.message })
+    } finally {
+      this.stockLoading = false
+      this.tick()
+    }
+  },
+  tick() {
+    const { detail, availability } = this.data
+    if (!detail) return
+    const now = serverNow()
+    const remaining = countdown((availability && availability.saleTime) || detail.saleTime, now)
+    const statusReason = { 2: 'SOLD_OUT', 3: 'ENDED', 4: 'CANCELLED' }[detail.status]
+    const reason = availability ? availability.reason : statusReason
+    this.setData({
+      remaining,
+      blockedReason: reasons[reason] || (now >= timestamp(detail.startTime) ? '场次已开课' : ''),
+      canContinue: !remaining && (!reason || reason === 'NOT_ONSALE') && now < timestamp(detail.startTime),
+    })
+  },
+})

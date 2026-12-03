@@ -1,4 +1,5 @@
 const { uuidV4 } = require('../services/uuid')
+const { catalogResponse } = require('./catalog')
 
 const DEMO_PASSWORD = 'ClassFit@123'
 const accounts = new Map([
@@ -53,6 +54,8 @@ function respond({ url, method, data = {}, header }) {
     usedWechatCodes.add(data.code)
     return loginSuccess(wechatMember, { isNewUser, needBindPhone: true, avatarUrl: '', coachId: null })
   }
+  const catalog = catalogResponse({ url, method, response })
+  if (catalog) return catalog
   if (!header.Authorization) return response(1001, '请先登录')
   return response(1500, '此接口暂无离线模拟')
 }
