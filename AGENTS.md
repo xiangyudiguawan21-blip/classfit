@@ -52,18 +52,23 @@
 
 ---
 
-## 四、Git 小步提交与推送规范
+## 四、Git 分支开发、自检合并与双端推送规范
 
-1. **小步提交（自动执行）**：每完成一个独立功能点（如请求封装、登录页、单个业务模块）并确认无语法/编译错误后，立即执行：
-   - 检查 `git status`，确保不提交 `.env.local`、`node_modules/`、`dist/`、IDE 缓存或任何密钥；
-   - 执行 `git add` 与规范提交：`git commit -m "<type>(miniprogram): <简明中文说明>"`（`type` 取 `feat` / `fix` / `chore` / `refactor` / `docs`）。
-2. **双仓库同步推送策略**：本仓库同时绑定了两个远端：`origin`（Gitee）和 `github`（GitHub）。默认**只做本地 `commit`**，在每个 Batch 完成并通过自检后提示开发者确认，再依次推送两个远端（若开发者明确授权“允许自动 push”，则在每次 `commit` 后自动执行双端推送）：
-   - `git push origin main`
-   - `git push github main`
-3. **拉取与合并规范（防冲突、防误覆盖）**：
-   - **先拉后推**：每次 `git push` 前必须先执行 `git pull --rebase origin main`（或 `git pull --no-edit origin main`），严禁在未同步远端的情况下使用 `git push --force` 强推 `main` 分支。
-   - **目录隔离免冲突**：前端开发仅修改 `miniprogram/`（及前端相关配置、`STATUS.md`），严禁改动后端队友的目录；若与队友共用同一仓库，各自按功能/Batch 开短分支（如 `feat/mp-batch1`）开发，自测通过后合并回 `main`。
-   - **遇合并冲突禁止盲选**：若 `git pull` / `merge` 出现冲突，Codex 必须先向开发者汇报冲突文件与差异，由开发者确认保留逻辑后再解决冲突并提交，禁止私自 `--ours` / `--theirs` 整文件覆盖。
+1. **禁止直接在 `main` 上写代码（分支开发）**：
+   - 开始每个 Batch 或独立功能前，先从最新 `main` 切出前端开发分支（如 `feat/mp-batch0`、`feat/mp-batch1`、`feat/mp-booking`），所有开发与小步提交均在该分支进行。
+2. **分支内小步提交（自动执行）**：
+   - 每完成一个独立功能点（如请求封装、登录页、单个业务模块）并确认无语法/编译错误后，立即在当前开发分支执行 `git status`（确认无 `.env.local`、`node_modules/`、`dist/` 或密钥）→ `git add` → `git commit -m "<type>(miniprogram): <简明中文说明>"`（`type` 取 `feat` / `fix` / `chore` / `refactor` / `docs`）。
+3. **合并到 `main` 前强制自检（全过才允许合并）**：
+   - 合并前必须在当前分支完成以下自检：
+     1. 编译/静态检查零报错（无语法、类型、路径引用错误）；
+     2. 核对 `API接口文档.md`，确认路由无 `/api` 前缀、雪花 ID 全为 `string`、强制幂等键与最新口径（课程无 `price` 等）均无偏差；
+     3. 拉取最新 `main`（`git fetch origin`），确保无未处理冲突；若遇冲突必须先汇报开发者确认，禁止私自 `--ours`/`--theirs` 整文件覆盖。
+   - **全部自检通过后**，再切回 `main` 合并分支（`git checkout main && git merge --no-ff <分支名>`），严禁把未通过自检的半成品合入 `main`。
+4. **双仓库同步推送策略**：
+   - 本仓库同时绑定 `origin`（Gitee）和 `github`（GitHub）。合并到 `main` 并经开发者确认（或已授权自动推送）后，依次推送两个远端，严禁强推 `main`：
+     - `git push origin main`
+     - `git push github main`
+5. **目录隔离**：前端开发仅修改 `miniprogram/`（及前端配置、`STATUS.md`），严禁改动后端队友的目录。
 
 
 
