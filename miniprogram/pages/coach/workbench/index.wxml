@@ -1,0 +1,8 @@
+<view wx:if="{{authorized}}" class="screen">
+  <view class="title">教练工作台</view>
+  <view class="panel">
+    <view>{{nickname || '教练'}}</view>
+    <view class="note">课表、学员名单和核销暂未开放。</view>
+    <button class="secondary" bindtap="signOut">退出此设备</button>
+  </view>
+</view>

@@ -1,0 +1,34 @@
+<view class="screen auth">
+  <view class="auth-header">
+    <text class="brand">ClassFit</text>
+    <view class="title">{{registering ? '注册会员账号' : '登录'}}</view>
+    <view wx:if="{{mock}}" class="note">离线演示模式</view>
+  </view>
+
+  <view class="panel">
+    <form bindsubmit="submitPassword">
+      <view class="field">
+        <label for="phone-input">手机号</label>
+        <input id="phone-input" name="phone" type="number" maxlength="11" placeholder="请输入手机号" disabled="{{!!pending}}" bindinput="clearError" />
+      </view>
+      <view class="field">
+        <label for="password-input">密码</label>
+        <input id="password-input" name="password" password maxlength="32" placeholder="{{registering ? '6–32 位，包含字母和数字' : '请输入密码'}}" disabled="{{!!pending}}" bindinput="clearError" />
+      </view>
+      <block wx:if="{{registering}}">
+        <view class="field">
+          <label for="nickname-input">昵称（选填）</label>
+          <input id="nickname-input" name="nickname" maxlength="50" disabled="{{!!pending}}" bindinput="clearError" />
+        </view>
+        <view class="field">
+          <label for="code-input">短信验证码（选填）</label>
+          <input id="code-input" name="code" type="number" maxlength="6" disabled="{{!!pending}}" bindinput="clearError" />
+        </view>
+      </block>
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+      <button class="primary" form-type="submit" loading="{{pending === 'password'}}" disabled="{{!!pending}}">{{registering ? '注册并进入' : '手机号登录'}}</button>
+    </form>
+    <button wx:if="{{!registering}}" class="secondary" bindtap="submitWechat" loading="{{pending === 'wechat'}}" disabled="{{!!pending}}">微信登录</button>
+    <button class="text-action" bindtap="toggleMode" disabled="{{!!pending}}">{{registering ? '返回登录' : '注册会员账号'}}</button>
+  </view>
+</view>

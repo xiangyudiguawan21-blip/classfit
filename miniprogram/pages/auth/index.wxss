@@ -1,0 +1,48 @@
+.auth {
+  padding-top: 64rpx;
+}
+
+.auth-header {
+  margin-bottom: 32rpx;
+}
+
+.brand {
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.auth-header .title {
+  margin: 12rpx 0;
+}
+
+.field {
+  margin-bottom: 20rpx;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 8rpx;
+  font-weight: 600;
+}
+
+.field input {
+  height: 88rpx;
+  padding: 0 20rpx;
+  border: 1rpx solid #d8d7d2;
+  border-radius: 14rpx;
+}
+
+.error {
+  color: #9e251c;
+  line-height: 1.5;
+}
+
+.text-action {
+  margin-top: 20rpx;
+  background: transparent;
+  font-size: 28rpx;
+}
+
+.text-action::after {
+  border: 0;
+}

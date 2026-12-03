@@ -8,7 +8,7 @@ const accounts = new Map([
 ])
 const wechatMember = { userId: '1847362910283746306', role: 0, nickname: '微信会员' }
 let nextAccount = 1000
-let lastWechatCode
+const usedWechatCodes = new Set()
 
 function response(code, msg, data = null) {
   return { statusCode: 200, data: { code, msg, data } }
@@ -46,11 +46,11 @@ function respond({ url, method, data = {}, header }) {
     return loginSuccess(account)
   }
   if (method === 'POST' && url === '/user/wxLogin') {
-    if (typeof data.code !== 'string' || !data.code.startsWith('mock-') || data.code === lastWechatCode) {
+    if (typeof data.code !== 'string' || !data.code.startsWith('mock-') || usedWechatCodes.has(data.code)) {
       return response(1003, '登录凭证无效，请重新授权')
     }
-    const isNewUser = !lastWechatCode
-    lastWechatCode = data.code
+    const isNewUser = usedWechatCodes.size === 0
+    usedWechatCodes.add(data.code)
     return loginSuccess(wechatMember, { isNewUser, needBindPhone: true, avatarUrl: '', coachId: null })
   }
   if (!header.Authorization) return response(1001, '请先登录')
