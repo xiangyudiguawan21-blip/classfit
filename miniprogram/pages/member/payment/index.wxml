@@ -1,0 +1,15 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack">
+  <view class="title">模拟支付</view>
+  <template is="feedback" data="{{loading, error}}" />
+  <view class="panel stack" wx:if="{{order}}">
+    <view>支付单 {{order.orderNo}}</view>
+    <view class="row-title">¥{{order.amount}} · {{label}}</view>
+    <view>预约状态 · {{bookingLabel}}</view>
+    <view wx:if="{{order.status === 0 && deadline}}">支付截止 {{deadline}}</view>
+    <view wx:if="{{order.status === 0 && deadline}}">{{expired ? '支付时间已到，请刷新确认状态' : '剩余 ' + (remaining || '00:00:00')}}</view>
+    <button wx:if="{{order.status === 0 && (!expired || retrying)}}" class="primary" loading="{{paying}}" disabled="{{paying || loading}}" bindtap="pay">{{retrying ? '重试本次模拟支付' : '确认模拟支付'}}</button>
+  </view>
+  <button class="secondary" disabled="{{paying || loading}}" bindtap="refresh">刷新支付单</button>
+  <button class="secondary" disabled="{{paying}}" bindtap="viewBookings">查看我的预约</button>
+</view>

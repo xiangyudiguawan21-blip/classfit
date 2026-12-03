@@ -1,0 +1,27 @@
+const env = require('../config/env')
+const { getSession } = require('./session')
+const { pageUrl } = require('./transaction-page')
+
+const bookingStatuses = ['待支付', '已确认', '已取消', '已完成', '已爽约', '退款中', '已退款']
+const paymentStatuses = ['待支付', '已支付', '已关闭', '已退款']
+
+function deadlineKey(orderNo) {
+  const { userId } = getSession()
+  return ['classfit.paymentExpiry', env.USE_MOCK ? 'mock' : env.BASE_URL, userId, orderNo].join(':')
+}
+
+function cacheDeadline(orderNo, expireTime) {
+  if (orderNo && expireTime) wx.setStorageSync(deadlineKey(orderNo), expireTime)
+}
+
+function quotedDeadline(orderNo) {
+  return wx.getStorageSync(deadlineKey(orderNo))
+}
+
+function openPayment(orderNo, freshOrder = false) {
+  const url = pageUrl('member/payment', { orderNo })
+  if (freshOrder) wx.redirectTo({ url })
+  else wx.navigateTo({ url })
+}
+
+module.exports = { bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment }

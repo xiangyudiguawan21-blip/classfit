@@ -1,5 +1,7 @@
 const { uuidV4 } = require('../services/uuid')
 const { catalogResponse } = require('./catalog')
+const { bookingResponse } = require('./booking')
+const { paymentSubstitute } = require('./payment-substitute')
 
 const DEMO_PASSWORD = 'ClassFit@123'
 const accounts = new Map([
@@ -10,13 +12,18 @@ const accounts = new Map([
 const wechatMember = { userId: '1847362910283746306', role: 0, nickname: '微信会员' }
 let nextAccount = 1000
 const usedWechatCodes = new Set()
+const identities = new Map()
 
 function response(code, msg, data = null) {
   return { statusCode: 200, data: { code, msg, data } }
 }
 
 function loginSuccess({ userId, nickname, role }, extra) {
-  return response(0, 'ok', { userId, nickname, role, token: 'mock-' + uuidV4(), ...extra })
+  const token = 'mock-' + uuidV4()
+  const identity = { userId, nickname, role }
+  wx.setStorageSync('classfit.mock.identity', { token, ...identity })
+  identities.set('Bearer ' + token, identity)
+  return response(0, 'ok', { ...identity, token, ...extra })
 }
 
 function respond({ url, method, data = {}, header }) {
@@ -56,7 +63,13 @@ function respond({ url, method, data = {}, header }) {
   }
   const catalog = catalogResponse({ url, method, response })
   if (catalog) return catalog
-  if (!header.Authorization) return response(1001, '请先登录')
+  const saved = wx.getStorageSync('classfit.mock.identity')
+  const owner = identities.get(header.Authorization) ||
+    (saved && header.Authorization === 'Bearer ' + saved.token ? saved : null)
+  if (!owner) return response(1001, '请先登录')
+  const context = { url, method, response, data, header, owner }
+  const booking = bookingResponse(context) || paymentSubstitute(context)
+  if (booking) return booking
   return response(1500, '此接口暂无离线模拟')
 }
 

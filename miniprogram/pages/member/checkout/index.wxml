@@ -1,0 +1,27 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack">
+  <view class="title">确认约课</view>
+  <block wx:if="{{!result}}">
+    <picker range="{{choices}}" value="{{selected}}" disabled="{{loading || submitting || retrying}}" bindchange="choose">
+      <view class="input">结算方式 · {{choices[selected]}}</view>
+    </picker>
+    <view class="muted" wx:if="{{cardError}}">{{cardError}}</view>
+    <button wx:if="{{cardError && !retrying}}" class="secondary" disabled="{{loading || submitting}}" bindtap="refreshCards">重查可用次卡</button>
+    <view class="panel stack" wx:if="{{preview && preview.canBook}}">
+      <view>场次原价 ¥{{preview.totalAmount}}</view>
+      <view wx:if="{{selected > 0}}">次卡抵扣 ¥{{preview.cardDeduct}}</view>
+      <view class="money">应付 ¥{{preview.payAmount}}</view>
+    </view>
+    <template is="feedback" data="{{loading, error}}" />
+    <button wx:if="{{duplicate}}" class="primary" bindtap="viewBookings">查看我的预约</button>
+    <button wx:elif="{{retrying || (preview && preview.canBook)}}" class="primary" loading="{{submitting}}" disabled="{{loading || submitting}}" bindtap="submit">{{retrying ? '重试本次提交' : '提交预约'}}</button>
+    <button wx:elif="{{error}}" class="secondary" disabled="{{loading}}" bindtap="refresh">重新预结算</button>
+  </block>
+  <view class="panel stack" wx:else>
+    <view class="row-title">{{result.needPay ? '预约待支付' : '预约已确认'}}</view>
+    <view>{{result.orderNo}}</view>
+    <view wx:if="{{result.deductCredits}}">已扣次 {{result.deductCredits}} 次</view>
+    <button wx:if="{{result.needPay}}" class="primary" bindtap="viewPayment">前往收银台</button>
+    <button wx:else class="primary" bindtap="viewBookings">查看我的预约</button>
+  </view>
+</view>

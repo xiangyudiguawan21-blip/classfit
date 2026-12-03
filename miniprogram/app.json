@@ -11,7 +11,9 @@
     "pages/member/venue/index",
     "pages/member/course/index",
     "pages/member/schedule/index",
-    "pages/member/session/index"
+    "pages/member/session/index",
+    "pages/member/checkout/index",
+    "pages/member/payment/index"
   ],
   "window": {
     "navigationBarTitleText": "ClassFit",

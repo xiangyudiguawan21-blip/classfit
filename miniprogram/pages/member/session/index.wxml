@@ -13,5 +13,6 @@
     <view wx:if="{{remaining}}">距开售 {{remaining}}</view>
     <view wx:if="{{blockedReason}}">{{blockedReason}}</view>
     <view class="muted" wx:if="{{stockError}}">{{stockError}}</view>
+    <button class="primary" disabled="{{!canContinue}}" bindtap="book">去约课</button>
   </block>
 </view>

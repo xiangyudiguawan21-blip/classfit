@@ -2,13 +2,16 @@ const { requireRole } = require('../../../services/navigation')
 const { request } = require('../../../services/request')
 const { serverNow } = require('../../../services/clock')
 const { countdown, timestamp } = require('../../../services/transaction-time')
-const { load } = require('../../../services/transaction-page')
+const { load, pageUrl } = require('../../../services/transaction-page')
 
 const reasons = { SOLD_OUT: '已约满', ENDED: '已结束', CANCELLED: '已取消', FROZEN: '账户暂时无法约课' }
 
 Page({
   data: { detail: null, availability: null, loading: false, error: '', stockError: '', remaining: '', canContinue: false },
-  onLoad({ id }) { this.path = '/schedule/' + encodeURIComponent(id) },
+  onLoad({ id }) {
+    this.path = '/schedule/' + encodeURIComponent(id)
+    this.scheduleId = id
+  },
   onShow() {
     if (!requireRole(0)) return
     this.active = true
@@ -56,5 +59,9 @@ Page({
       blockedReason: reasons[reason] || (now >= timestamp(detail.startTime) ? '场次已开课' : ''),
       canContinue: !remaining && (!reason || reason === 'NOT_ONSALE') && now < timestamp(detail.startTime),
     })
+  },
+  book() {
+    if (!this.data.canContinue) return
+    wx.navigateTo({ url: pageUrl('member/checkout', { scheduleId: this.scheduleId }) })
   },
 })
