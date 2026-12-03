@@ -1,6 +1,7 @@
 package com.classfit.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.classfit.constant.MessageConstant;
 import com.classfit.constant.RedisConstant;
 import com.classfit.context.BaseContext;
@@ -13,11 +14,17 @@ import com.classfit.vo.AdminInfoVO;
 import com.classfit.vo.AdminLoginVO;
 import com.classfit.mapper.UserMapper;
 import com.classfit.service.AdminAuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -26,6 +33,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminAuthServiceImpl implements AdminAuthService {
@@ -34,6 +42,8 @@ public class AdminAuthServiceImpl implements AdminAuthService {
     private final StringRedisTemplate stringRedisTemplate;
     private final JwtProperties jwtProperties;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final Clock clock;
+    private final JdbcTemplate jdbcTemplate;
 
     @Override
     public AdminLoginVO login(AdminLoginDTO adminLoginDTO) {
@@ -55,6 +65,10 @@ public class AdminAuthServiceImpl implements AdminAuthService {
             if (newCount != null && newCount == 1) {
                 stringRedisTemplate.expire(failKey, 10, TimeUnit.MINUTES);
             }
+            // 达到锁定阈值时写风控日志（4.1.1：连续 5 次失败锁定并记录）
+            if (newCount != null && newCount >= 5) {
+                recordRiskLog("admin_login_fail_5", 2);
+            }
             throw new BusinessException(1003, MessageConstant.PASSWORD_ERROR);
         }
 
@@ -71,7 +85,7 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         // 4. 更新最后登录时间（只更新需要的字段，避免全字段回写覆盖并发修改）
         User update = new User();
         update.setId(user.getId());
-        update.setLastLoginTime(LocalDateTime.now());
+        update.setLastLoginTime(LocalDateTime.now(clock));
         userMapper.updateById(update);
 
         // 5. 生成 Token 与白名单
@@ -91,7 +105,7 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         );
 
         // 6. 返回
-        String expireTimeStr = LocalDateTime.now()
+        String expireTimeStr = LocalDateTime.now(clock)
                 .plusSeconds(jwtProperties.getAdminTtl() / 1000)
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
 
@@ -149,6 +163,29 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         if(jti != null){
             //删除redis中的白名单记录，使token立即失效
             stringRedisTemplate.delete(RedisConstant.LOGIN_TOKEN_KEY + jti);
+        }
+    }
+
+    /**
+     * 写风控日志（risk_log）：登录防爆破命中限流规则
+     */
+    private void recordRiskLog(String hitRule, int level) {
+        try {
+            String ip = "";
+            String deviceId = "";
+            ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            if (attrs != null) {
+                HttpServletRequest request = attrs.getRequest();
+                ip = request.getRemoteAddr() == null ? "" : request.getRemoteAddr();
+                String headerDeviceId = request.getHeader("X-Device-Id");
+                deviceId = headerDeviceId == null ? "" : headerDeviceId;
+            }
+            jdbcTemplate.update(
+                    "INSERT INTO risk_log (id, device_id, ip, action, hit_rule, level, request_path, handle_result) " +
+                            "VALUES (?, ?, ?, 'login', ?, ?, '/admin/login', ?)",
+                    IdWorker.getId(), deviceId, ip, hitRule, level, level);
+        } catch (Exception e) {
+            log.warn("写入风控日志失败：{}", e.getMessage());
         }
     }
 

@@ -15,11 +15,11 @@ import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterReturning;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -30,11 +30,12 @@ public class OperationLogAspect {
 
     private final JwtProperties jwtProperties;
     private final OperationLogMapper operationLogMapper;
+    private final Clock clock;
 
     @Pointcut("@annotation(auditLog)")
     public void auditPointcut(AuditLog auditLog) {}
 
-    @Async
+    // 注意：不能使用 @Async —— 异步线程取不到 RequestContextHolder，审计日志会全部丢失
     @AfterReturning(pointcut = "auditPointcut(auditLog)", returning = "result")
     public void doAfterReturning(JoinPoint joinPoint, AuditLog auditLog, Object result) {
         try {
@@ -74,7 +75,7 @@ public class OperationLogAspect {
                     .requestPath(request.getRequestURI())
                     .requestMethod(request.getMethod())
                     .resultCode(0)
-                    .createTime(LocalDateTime.now())
+                    .createTime(LocalDateTime.now(clock))
                     .build();
 
             operationLogMapper.insert(logEntity);

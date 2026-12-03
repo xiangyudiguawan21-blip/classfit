@@ -2,6 +2,8 @@ package com.classfit.interceptor;
 
 import com.classfit.constant.RedisConstant;
 import com.classfit.context.BaseContext;
+import com.classfit.entity.User;
+import com.classfit.mapper.UserMapper;
 import com.classfit.properties.JwtProperties;
 import com.classfit.result.Result;
 import com.classfit.utils.JwtUtil;
@@ -22,6 +24,7 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
     private final JwtProperties jwtProperties;
     private final StringRedisTemplate stringRedisTemplate;
     private final ObjectMapper objectMapper;
+    private final UserMapper userMapper;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -46,6 +49,13 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
             Boolean hasKey = stringRedisTemplate.hasKey(RedisConstant.LOGIN_TOKEN_KEY + jti);
             if (Boolean.FALSE.equals(hasKey)) {
                 writeErrorResponse(response, 1001, "登录已过期，请重新登录");
+                return false;
+            }
+
+            // 账号被停用后即时失效（API 文档 2.3：禁用账号全部返回 1004）
+            User user = userMapper.selectById(Long.valueOf(userIdStr));
+            if (user == null || user.getStatus() == null || user.getStatus() == 0) {
+                writeErrorResponse(response, 1004, "管理员账号已停用");
                 return false;
             }
 
