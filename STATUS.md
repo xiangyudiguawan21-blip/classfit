@@ -7,11 +7,15 @@
 ---
 
 ## Batch 0：工程骨架与登录鉴权底座
-- [ ] `miniprogram/config/env.js`（可配置 `BASE_URL` / `WS_URL` / `USE_MOCK` 开关）
-- [ ] 全局请求封装（自动注入 `Authorization`、`X-Device-Id`、`Idempotency-Key`；HTTP 200 + `code === 0 / 1001 / 1002` 拦截）
-- [ ] 服务端时钟校准工具（对接 `GET /common/time`）
-- [ ] 登录/注册/微信登录页与角色分流（`role=0` 会员端 TabBar / `role=1` 教练工作台入口）
+- [M] `miniprogram/config/env.js`（可配置 `BASE_URL` / `WS_URL` / `USE_MOCK` 开关）
+- [M] 全局请求封装（自动注入 `Authorization`、`X-Device-Id`、`Idempotency-Key`；HTTP 200 + `code === 0 / 1001 / 1002` 拦截）
+- [M] 服务端时钟校准工具（对接 `GET /common/time`，小程序前台每 30 秒校准）
+- [M] 登录/注册/微信登录页与角色分流（`role=0` 会员端 TabBar / `role=1` 教练工作台入口）
 - [ ] **Batch 0 跨机联调验证**：成功登录 `13800000003`（会员）与 `13800000002`（教练），确认响应 ID 均为字符串
+
+本地证据包括 10 项 Node.js Batch 0 自测及微信开发者工具的 WXML、WXSS 编译。自测命令为 `node --test miniprogram/tests/batch0.test.js`。
+
+跨机联调待后端提供可达地址。当前 `env.js` 默认使用离线 Mock，微信登录联调还需项目 AppID 与后端微信配置。
 
 ## Batch 1：P0 核心交易闭环
 - [ ] 会员端：首页、场馆列表/详情、课程列表/详情、课表与开售倒计时（`3.2` ~ `3.3`）
