@@ -6,7 +6,10 @@ import com.classfit.result.Result;
 import com.classfit.dto.CoachPageQueryDTO;
 import com.classfit.dto.CoachSaveDTO;
 import com.classfit.dto.CoachStatusDTO;
+import com.classfit.dto.CoachUpdateDTO;
 import com.classfit.vo.CoachPageVO;
+import com.classfit.vo.CoachSaveVO;
+import com.classfit.vo.StatusChangeVO;
 import com.classfit.service.CoachService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,8 +41,7 @@ public class CoachController {
     @AuditLog(action = "COACH_CREATE", targetType = "coach")
     @PostMapping
     @Operation(summary = "添加教练信息")
-    public Result<String> save(@Valid @RequestBody CoachSaveDTO coachSaveDTO) {
-        // 返回初始密码（如果创建了新账号）
+    public Result<CoachSaveVO> save(@Valid @RequestBody CoachSaveDTO coachSaveDTO) {
         return Result.success(coachService.saveCoach(coachSaveDTO));
     }
 
@@ -49,7 +51,7 @@ public class CoachController {
     @AuditLog(action = "COACH_UPDATE", targetType = "coach")
     @PutMapping
     @Operation(summary = "修改教练信息")
-    public Result<Void> update(@Valid @RequestBody CoachSaveDTO dto) {
+    public Result<Void> update(@Valid @RequestBody CoachUpdateDTO dto) {
         coachService.updateCoach(dto);
         return Result.success(null);
     }
@@ -60,7 +62,7 @@ public class CoachController {
     @AuditLog(action = "COACH_STATUS", targetType = "coach")
     @PutMapping("/status")
     @Operation(summary = "修改教练状态")
-    public Result<Integer> changeStatus(@Valid @RequestBody CoachStatusDTO coachStatusDTO) {
+    public Result<StatusChangeVO> changeStatus(@Valid @RequestBody CoachStatusDTO coachStatusDTO) {
         return Result.success(coachService.changeStatus(coachStatusDTO));
     }
 }

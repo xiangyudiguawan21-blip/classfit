@@ -7,21 +7,32 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.classfit.constant.RedisConstant;
 import com.classfit.entity.*;
 import com.classfit.exception.BusinessException;
+import com.classfit.infra.refund.RefundExecutor;
 import com.classfit.result.PageResult;
 import com.classfit.utils.PageUtil;
 import com.classfit.dto.SchedulePageQueryDTO;
 import com.classfit.dto.ScheduleSaveDTO;
 import com.classfit.dto.ScheduleStatusDTO;
+import com.classfit.dto.ScheduleUpdateDTO;
 import com.classfit.mapper.*;
 import com.classfit.service.ScheduleService;
 import com.classfit.vo.SchedulePageVO;
+import com.classfit.vo.ScheduleSaveVO;
+import com.classfit.vo.ScheduleStatusVO;
+import com.classfit.vo.ScheduleUpdateVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -32,23 +43,38 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
     private final CourseMapper courseMapper;
     private final CoachMapper coachMapper;
     private final StringRedisTemplate stringRedisTemplate;
+    private final JdbcTemplate jdbcTemplate;
+    private final RefundExecutor refundExecutor;
+    private final Clock clock;
 
     /**
-     * 分页查询场次列表
+     * 分页查询场次/排课（4.5.1）：日期跨度不得超过 31 天
      */
-    public PageResult<SchedulePageVO> pageQuery(SchedulePageQueryDTO schedulePageQueryDTO) {
-        Page<SchedulePageVO> page = new Page<>(schedulePageQueryDTO.getPage(), schedulePageQueryDTO.getPageSize());
-        IPage<SchedulePageVO> result = scheduleMapper.selectSchedulePage(page, schedulePageQueryDTO);
+    public PageResult<SchedulePageVO> pageQuery(SchedulePageQueryDTO dto) {
+        if (dto.getStartDate() != null && dto.getEndDate() != null) {
+            if (dto.getEndDate().isBefore(dto.getStartDate())) {
+                throw new BusinessException(1003, "结束日期不能早于开始日期");
+            }
+            if (ChronoUnit.DAYS.between(dto.getStartDate(), dto.getEndDate()) > 30) {
+                throw new BusinessException(1003, "查询日期跨度过大（最多31天）");
+            }
+        }
+        Page<SchedulePageVO> page = new Page<>(dto.getPage(), dto.getPageSize());
+        IPage<SchedulePageVO> result = scheduleMapper.selectSchedulePage(page, dto);
         return PageUtil.toPageResult(result);
     }
 
     /**
-     * 新增场次
+     * 新增场次/排课（4.5.2）：
+     * 创建后若 saleTime<=now 或 status=1，立即置可约并预热 Redis 库存
      */
     @Transactional(rollbackFor = Exception.class)
-    public void saveSchedule(ScheduleSaveDTO dto) {
+    public ScheduleSaveVO saveSchedule(ScheduleSaveDTO dto) {
         // 1. 基本校验
-        validateScheduleParams(dto, null);
+        validateScheduleForCreate(dto);
+        if (dto.getStatus() != null && dto.getStatus() != 0 && dto.getStatus() != 1) {
+            throw new BusinessException(1003, "初始状态仅支持 0 未开售或 1 可约");
+        }
 
         CourseSchedule schedule = new CourseSchedule();
         BeanUtils.copyProperties(dto, schedule);
@@ -59,126 +85,280 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
 
         this.save(schedule);
 
-        // 2. 如果状态为立即开售，初始化 Redis 库存
-        if (schedule.getStatus() == 1 || schedule.getSaleTime().isBefore(LocalDateTime.now())) {
+        // 2. 立即开售：初始化 Redis 库存为 capacity（新场次无预约）
+        boolean redisStockInit = false;
+        if (schedule.getStatus() == 1 || !schedule.getSaleTime().isAfter(LocalDateTime.now(clock))) {
             schedule.setStatus(1);
-            this.updateById(schedule);
+            CourseSchedule update = new CourseSchedule();
+            update.setId(schedule.getId());
+            update.setStatus(1);
+            this.updateById(update);
             stringRedisTemplate.opsForValue().set(
                     RedisConstant.SCHEDULE_STOCK_KEY + schedule.getId(),
                     String.valueOf(schedule.getCapacity())
             );
+            redisStockInit = true;
         }
+
+        ScheduleSaveVO vo = new ScheduleSaveVO();
+        vo.setId(String.valueOf(schedule.getId()));
+        vo.setStatus(schedule.getStatus()); // 返回最终生效状态
+        vo.setSaleTime(schedule.getSaleTime());
+        vo.setCapacity(schedule.getCapacity());
+        vo.setPrice(schedule.getPrice());
+        vo.setRedisStockInit(redisStockInit);
+        return vo;
     }
 
     /**
-     * 修改场次
+     * 修改场次/排课（4.5.3）：字段可选、未传保持原值；版本乐观锁；
+     * 不允许通过编辑变更 status / venueId / courseId；容量不得小于已约人数；容量变更后同步 Redis 库存
      */
     @Transactional(rollbackFor = Exception.class)
-    public void updateSchedule(ScheduleSaveDTO dto) {
-        if (dto.getId() == null || dto.getVersion() == null) throw new BusinessException(1003, "缺少ID或版本号");
+    public ScheduleUpdateVO updateSchedule(ScheduleUpdateDTO dto) {
         CourseSchedule exist = this.getById(dto.getId());
         if (exist == null) throw new BusinessException(1003, "场次不存在");
         if (exist.getStatus() == 3 || exist.getStatus() == 4) throw new BusinessException(1405, "场次已结束或取消，不可修改");
 
-        validateScheduleParams(dto, dto.getId());
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (!exist.getStartTime().isAfter(now)) throw new BusinessException(1405, "场次已开始，不可修改");
 
-        CourseSchedule update = new CourseSchedule();
-        BeanUtils.copyProperties(dto, update);
+        // 合并"未传保持原值"
+        LocalDateTime startTime = dto.getStartTime() != null ? dto.getStartTime() : exist.getStartTime();
+        LocalDateTime endTime = dto.getEndTime() != null ? dto.getEndTime() : exist.getEndTime();
+        LocalDateTime saleTime = dto.getSaleTime() != null ? dto.getSaleTime() : exist.getSaleTime();
+        Long coachId = dto.getCoachId() != null ? dto.getCoachId() : exist.getCoachId();
+        Integer capacity = dto.getCapacity() != null ? dto.getCapacity() : exist.getCapacity();
+        BigDecimal price = dto.getPrice() != null ? dto.getPrice() : exist.getPrice();
 
-        // 如果修改了容量，同步修改 Redis 库存
-        if (dto.getCapacity() != null && !dto.getCapacity().equals(exist.getCapacity())) {
-            if (dto.getCapacity() < exist.getBookedCount()) {
-                throw new BusinessException(1003, "容量不能小于已预约人数 " + exist.getBookedCount());
-            }
-            // 同步 Redis 库存
-            if (exist.getStatus() == 1 || exist.getStatus() == 2) {
-                int diff = dto.getCapacity() - exist.getCapacity();
-                stringRedisTemplate.opsForValue().increment(RedisConstant.SCHEDULE_STOCK_KEY + dto.getId(), diff);
-            }
+        // 校验
+        validateTimeOrder(startTime, endTime, saleTime, now);
+        validateCapacityPrice(capacity, price);
+        if (capacity < exist.getBookedCount()) {
+            throw new BusinessException(1003, "容量不能小于已预约人数 " + exist.getBookedCount());
         }
+
+        boolean coachChanged = dto.getCoachId() != null && !dto.getCoachId().equals(exist.getCoachId());
+        boolean timeChanged = !startTime.equals(exist.getStartTime()) || !endTime.equals(exist.getEndTime());
+        if (coachChanged) {
+            Coach coach = coachMapper.selectById(coachId);
+            if (coach == null || coach.getStatus() == 0) throw new BusinessException(1003, "教练不存在或已停用");
+        }
+        if (coachChanged || timeChanged) {
+            checkCoachConflict(coachId, startTime, endTime, dto.getId());
+        }
+
+        // 仅复制允许编辑的字段（严禁 status / venueId / courseId 旁路变更）
+        CourseSchedule update = new CourseSchedule();
+        update.setId(dto.getId());
+        update.setVersion(dto.getVersion());
+        if (dto.getCapacity() != null) update.setCapacity(dto.getCapacity());
+        if (dto.getPrice() != null) update.setPrice(dto.getPrice());
+        if (dto.getStartTime() != null) update.setStartTime(dto.getStartTime());
+        if (dto.getEndTime() != null) update.setEndTime(dto.getEndTime());
+        if (dto.getSaleTime() != null) update.setSaleTime(dto.getSaleTime());
+        if (dto.getCoachId() != null) update.setCoachId(dto.getCoachId());
 
         boolean success = this.updateById(update);
         if (!success) throw new BusinessException(1208, "场次已被其他管理员修改，请刷新后重试");
+
+        // 容量变更时同步 Redis 库存：newCapacity - bookedCount
+        boolean capacityChanged = dto.getCapacity() != null && !dto.getCapacity().equals(exist.getCapacity());
+        int remain = Math.max(capacity - exist.getBookedCount(), 0);
+        boolean synced = false;
+        if (capacityChanged && (exist.getStatus() == 1 || exist.getStatus() == 2)) {
+            stringRedisTemplate.opsForValue().set(
+                    RedisConstant.SCHEDULE_STOCK_KEY + dto.getId(), String.valueOf(remain));
+            synced = true;
+        }
+
+        ScheduleUpdateVO vo = new ScheduleUpdateVO();
+        vo.setId(String.valueOf(exist.getId()));
+        vo.setVersion(exist.getVersion() + 1);
+        vo.setCapacity(capacity);
+        vo.setRemain(remain);
+        vo.setRedisStockSynced(synced);
+        return vo;
     }
 
     /**
-     * 修改场次状态
+     * 修改场次状态（4.5.4）：仅支持 1 恢复可约 / 4 取消；
+     * 取消时清空 Redis 库存、候补置 3 已过期、预约按系统取消处理（有实付的置 5 退款中并触发退款）；
+     * 恢复可约仅允许原状态 4 且未到开课时间
      */
     @Transactional(rollbackFor = Exception.class)
-    public Integer changeStatus(ScheduleStatusDTO dto) {
+    public ScheduleStatusVO changeStatus(ScheduleStatusDTO dto) {
+        if (dto.getStatus() != 1 && dto.getStatus() != 4) {
+            throw new BusinessException(1003, "仅支持恢复可约或取消场次");
+        }
         CourseSchedule schedule = this.getById(dto.getId());
         if (schedule == null) throw new BusinessException(1003, "场次不存在");
-        if (schedule.getStatus().equals(dto.getStatus())) return 0;
-        if (schedule.getStatus() == 3) throw new BusinessException(1405, "场次已结束，不可变更");
+
+        ScheduleStatusVO vo = new ScheduleStatusVO();
+        vo.setId(String.valueOf(schedule.getId()));
+        vo.setStatus(schedule.getStatus());
+        vo.setVersion(schedule.getVersion());
+        vo.setAffectedBookings(0);
+        vo.setAffectedWaitlists(0);
+        vo.setRefundAmount(BigDecimal.ZERO);
+
+        // 幂等：目标状态与当前一致直接返回
+        if (schedule.getStatus().equals(dto.getStatus())) {
+            return vo;
+        }
+
+        LocalDateTime now = LocalDateTime.now(clock);
+
+        if (dto.getStatus() == 4) {
+            // ---- 取消场次 ----
+            if (schedule.getStatus() == 3) throw new BusinessException(1405, "场次已结束，不可变更");
+            if (dto.getReason() == null || dto.getReason().trim().isEmpty()) {
+                throw new BusinessException(1003, "取消场次必须填写原因");
+            }
+            String reason = dto.getReason().trim();
+
+            CourseSchedule update = new CourseSchedule();
+            update.setId(dto.getId());
+            update.setVersion(dto.getVersion());
+            update.setStatus(4);
+            boolean success = this.updateById(update);
+            if (!success) throw new BusinessException(1208, "场次已被其他管理员修改，请刷新后重试");
+
+            // 清空库存
+            stringRedisTemplate.delete(RedisConstant.SCHEDULE_STOCK_KEY + dto.getId());
+
+            // 候补全部置 3 已过期
+            int affectedWaitlists = jdbcTemplate.update(
+                    "UPDATE waitlist SET status = 3, cancel_time = ? WHERE schedule_id = ? AND status IN (0,1) AND deleted = 0",
+                    now, dto.getId());
+            jdbcTemplate.update(
+                    "UPDATE course_schedule SET waitlist_count = 0 WHERE id = ?", dto.getId());
+
+            // 预约按系统取消处理（平台责任免责，违约金 0）
+            BigDecimal refundAmount = BigDecimal.ZERO;
+            int affectedBookings = 0;
+            List<Map<String, Object>> bookings = jdbcTemplate.queryForList(
+                    "SELECT id, status, pay_amount FROM booking WHERE schedule_id = ? AND status IN (0,1) AND deleted = 0",
+                    dto.getId());
+            for (Map<String, Object> row : bookings) {
+                long bookingId = ((Number) row.get("id")).longValue();
+                int bookingStatus = ((Number) row.get("status")).intValue();
+                BigDecimal payAmount = (BigDecimal) row.get("pay_amount");
+                if (payAmount == null) payAmount = BigDecimal.ZERO;
+                affectedBookings++;
+
+                if (bookingStatus == 0 || payAmount.signum() == 0) {
+                    // 待支付或无需现金退款：直接置 2 已取消并关闭支付单
+                    jdbcTemplate.update(
+                            "UPDATE booking SET status = 2, cancel_time = ?, cancel_source = 2, cancel_penalty = 0, " +
+                                    "liability_type = 3, cancel_reason = ? WHERE id = ? AND status = ?",
+                            now, reason, bookingId, bookingStatus);
+                    jdbcTemplate.update(
+                            "UPDATE payment_order SET status = 2, close_time = ? WHERE biz_type = 2 AND biz_id = ? AND status = 0",
+                            now, bookingId);
+                    // TODO: 次卡订单退整次（deduction_record.type=2）待 booking 模块接入
+                } else {
+                    // 有实付现金：置 5 退款中并触发原路退款
+                    jdbcTemplate.update(
+                            "UPDATE booking SET status = 5, cancel_time = ?, cancel_source = 2, cancel_penalty = 0, " +
+                                    "liability_type = 3, cancel_reason = ? WHERE id = ? AND status = 1",
+                            now, reason, bookingId);
+                    refundExecutor.executeRefund(bookingId, payAmount);
+                    refundAmount = refundAmount.add(payAmount);
+                }
+            }
+
+            // 已取消预约不再计入有效占座，维护 booked_count 与 5.2 容量口径一致
+            if (affectedBookings > 0) {
+                jdbcTemplate.update(
+                        "UPDATE course_schedule SET booked_count = GREATEST(booked_count - ?, 0) WHERE id = ?",
+                        affectedBookings, dto.getId());
+            }
+
+            vo.setStatus(4);
+            vo.setVersion(schedule.getVersion() + 1);
+            vo.setAffectedBookings(affectedBookings);
+            vo.setAffectedWaitlists(affectedWaitlists);
+            vo.setRefundAmount(refundAmount);
+            return vo;
+        }
+
+        // ---- 恢复可约 ----
+        if (schedule.getStatus() != 4) {
+            throw new BusinessException(1003, "仅已取消场次可恢复可约");
+        }
+        if (!schedule.getStartTime().isAfter(now)) {
+            throw new BusinessException(1405, "场次已开始，不可恢复");
+        }
 
         CourseSchedule update = new CourseSchedule();
         update.setId(dto.getId());
         update.setVersion(dto.getVersion());
-        update.setStatus(dto.getStatus());
+        update.setStatus(1);
+        boolean success = this.updateById(update);
+        if (!success) throw new BusinessException(1208, "场次已被其他管理员修改，请刷新后重试");
 
-        if (dto.getStatus() == 4) {
-            // 取消场次
-            boolean success = this.updateById(update);
-            if (!success) throw new BusinessException(1208, "场次已被其他管理员修改");
+        int remain = Math.max(schedule.getCapacity() - schedule.getBookedCount(), 0);
+        stringRedisTemplate.opsForValue().set(
+                RedisConstant.SCHEDULE_STOCK_KEY + dto.getId(), String.valueOf(remain));
 
-            // 清空 Redis 库存
-            stringRedisTemplate.delete(RedisConstant.SCHEDULE_STOCK_KEY + dto.getId());
-
-            // TODO: 联动预约退款和候补失效 (B批完成)
-            // 返回受影响人数（这里先查一下，虽然 P3 还没做真实的退款）
-            int affectedBookings = Math.toIntExact(((ScheduleServiceImpl) this).getBaseMapper().selectCount(
-                    new LambdaQueryWrapper<CourseSchedule>().eq(CourseSchedule::getId, dto.getId())
-            )); // 占位，真实应为查booking表
-            return affectedBookings;
-
-        } else if (dto.getStatus() == 1) {
-            // 恢复可约
-            boolean success = this.updateById(update);
-            if (!success) throw new BusinessException(1208, "场次已被其他管理员修改");
-            // 恢复库存
-            stringRedisTemplate.opsForValue().set(
-                    RedisConstant.SCHEDULE_STOCK_KEY + dto.getId(),
-                    String.valueOf(schedule.getCapacity() - schedule.getBookedCount())
-            );
-            return 0;
-        }
-        throw new BusinessException(1003, "仅支持恢复可约或取消场次");
+        vo.setStatus(1);
+        vo.setVersion(schedule.getVersion() + 1);
+        return vo;
     }
 
-    private void validateScheduleParams(ScheduleSaveDTO dto, Long excludeId) {
-        // 1. 时间校验
-        if (dto.getEndTime().isBefore(dto.getStartTime())) throw new BusinessException(1003, "下课时间必须晚于开课时间");
-        if (dto.getSaleTime().isAfter(dto.getStartTime())) throw new BusinessException(1003, "开售时间必须早于开课时间");
-        if (dto.getStartTime().isBefore(LocalDateTime.now())) throw new BusinessException(1003, "开课时间必须晚于当前时间");
+    /**
+     * 新增校验：时间关系 + 场馆营业 + 课程上架且过审 + 教练在岗与冲突 + 容量价格
+     */
+    private void validateScheduleForCreate(ScheduleSaveDTO dto) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        validateTimeOrder(dto.getStartTime(), dto.getEndTime(), dto.getSaleTime(), now);
+        validateCapacityPrice(dto.getCapacity(), dto.getPrice());
 
-        // 2. 场馆校验
         Venue venue = venueMapper.selectById(dto.getVenueId());
         if (venue == null || venue.getStatus() == 0) throw new BusinessException(1003, "场馆不存在或已停业");
 
-        // 3. 课程校验
         Course course = courseMapper.selectById(dto.getCourseId());
         if (course == null || course.getStatus() == 0 || course.getAuditStatus() != 2) {
             throw new BusinessException(1602, "课程未通过审核或已下架，无法排期");
         }
 
-        // 4. 教练校验
         Coach coach = coachMapper.selectById(dto.getCoachId());
         if (coach == null || coach.getStatus() == 0) throw new BusinessException(1003, "教练不存在或已停用");
 
-        // 5. 教练时间冲突校验（核心）
+        checkCoachConflict(dto.getCoachId(), dto.getStartTime(), dto.getEndTime(), null);
+    }
+
+    private void validateTimeOrder(LocalDateTime startTime, LocalDateTime endTime,
+                                   LocalDateTime saleTime, LocalDateTime now) {
+        if (!endTime.isAfter(startTime)) throw new BusinessException(1003, "下课时间必须晚于开课时间");
+        if (saleTime.isAfter(startTime)) throw new BusinessException(1003, "开售时间必须早于开课时间");
+        if (!startTime.isAfter(now)) throw new BusinessException(1003, "开课时间必须晚于当前时间");
+    }
+
+    private void validateCapacityPrice(Integer capacity, BigDecimal price) {
+        if (capacity == null || capacity < 1 || capacity > 200) {
+            throw new BusinessException(1003, "容量需在1~200之间");
+        }
+        if (price == null || price.signum() < 0) {
+            throw new BusinessException(1003, "价格不能为负");
+        }
+    }
+
+    /**
+     * 教练时间冲突校验：未开售、可约、已约满场次占用时间
+     */
+    private void checkCoachConflict(Long coachId, LocalDateTime startTime, LocalDateTime endTime, Long excludeId) {
         LambdaQueryWrapper<CourseSchedule> wrapper = new LambdaQueryWrapper<CourseSchedule>()
-                .eq(CourseSchedule::getCoachId, dto.getCoachId())
-                .in(CourseSchedule::getStatus, 0, 1, 2) // 未开售、可约、已约满占用时间
-                .and(w -> w.lt(CourseSchedule::getStartTime, dto.getEndTime())
-                        .gt(CourseSchedule::getEndTime, dto.getStartTime()));
+                .eq(CourseSchedule::getCoachId, coachId)
+                .in(CourseSchedule::getStatus, 0, 1, 2)
+                .and(w -> w.lt(CourseSchedule::getStartTime, endTime)
+                        .gt(CourseSchedule::getEndTime, startTime));
         if (excludeId != null) {
             wrapper.ne(CourseSchedule::getId, excludeId);
         }
         if (this.count(wrapper) > 0) {
             throw new BusinessException(1003, "该教练在此时间段已有排课");
         }
-
-        // 6. 容量校验
-        if (dto.getCapacity() < 1 || dto.getCapacity() > 200) throw new BusinessException(1003, "容量需在1~200之间");
     }
 }

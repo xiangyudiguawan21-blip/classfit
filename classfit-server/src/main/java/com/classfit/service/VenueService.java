@@ -4,8 +4,11 @@ import com.classfit.result.PageResult;
 import com.classfit.dto.VenuePageQueryDTO;
 import com.classfit.dto.VenueSaveDTO;
 import com.classfit.dto.VenueStatusDTO;
+import com.classfit.dto.VenueUpdateDTO;
 import com.classfit.entity.Venue;
+import com.classfit.vo.StatusChangeVO;
 import com.classfit.vo.VenuePageVO;
+import com.classfit.vo.VenueSaveVO;
 
 public interface VenueService extends IService<Venue> {
     /**
@@ -19,18 +22,18 @@ public interface VenueService extends IService<Venue> {
      * 保存场馆信息
      * @param venueSaveDTO
      */
-    void saveVenue(VenueSaveDTO venueSaveDTO);
+    VenueSaveVO saveVenue(VenueSaveDTO venueSaveDTO);
 
     /**
      * 更新场馆信息
      * @param dto
      */
-    void updateVenue(VenueSaveDTO dto);
+    void updateVenue(VenueUpdateDTO dto);
 
     /**
      * 更新场馆状态
      * @param venueStatusDTO
      * @return
      */
-    Integer changeStatus(VenueStatusDTO venueStatusDTO);
+    StatusChangeVO changeStatus(VenueStatusDTO venueStatusDTO);
 }
