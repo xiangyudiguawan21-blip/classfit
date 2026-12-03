@@ -58,4 +58,10 @@
    - 检查 `git status`，确保不提交 `.env.local`、`node_modules/`、`dist/`、IDE 缓存或任何密钥；
    - 执行 `git add` 与规范提交：`git commit -m "<type>(miniprogram): <简明中文说明>"`（`type` 取 `feat` / `fix` / `chore` / `refactor` / `docs`）。
 2. **推送策略**：默认**只做本地 `commit`**，在每个 Batch 完成并通过自检后提示开发者确认，再执行 `git push`（若开发者明确授权“允许自动 push”，则在每次 `commit` 后自动执行 `git push`）。
+3. **拉取与合并规范（防冲突、防误覆盖）**：
+   - **先拉后推**：每次 `git push` 前必须先执行 `git pull --rebase origin main`（或 `git pull --no-edit origin main`），严禁在未同步远端的情况下使用 `git push --force` 强推 `main` 分支。
+   - **目录隔离免冲突**：前端开发仅修改 `miniprogram/`（及前端相关配置、`STATUS.md`），严禁改动后端队友的目录；若与队友共用同一仓库，各自按功能/Batch 开短分支（如 `feat/mp-batch1`）开发，自测通过后合并回 `main`。
+   - **遇合并冲突禁止盲选**：若 `git pull` / `merge` 出现冲突，Codex 必须先向开发者汇报冲突文件与差异，由开发者确认保留逻辑后再解决冲突并提交，禁止私自 `--ours` / `--theirs` 整文件覆盖。
+
+
 
