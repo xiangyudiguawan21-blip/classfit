@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.classfit.mapper.CourseMapper">
+
+    <!-- 原有的课程分页 -->
     <select id="selectCoursePage" resultType="com.classfit.vo.CoursePageVO">
         SELECT
         c.id, c.name, c.type, c.difficulty, c.duration_minutes AS durationMinutes,
-        (SELECT MIN(price) FROM course_schedule cs2 WHERE cs2.course_id = c.id AND cs2.deleted = 0) AS price,
         c.avg_rating AS avgRating, c.review_count AS reviewCount,
         c.status, c.audit_status AS auditStatus, c.audit_remark AS auditRemark,
         c.coach_id AS coachId, co.real_name AS coachName,
@@ -21,4 +22,26 @@
         <if test="dto.auditStatus != null"> AND c.audit_status = #{dto.auditStatus} </if>
         ORDER BY c.create_time DESC
     </select>
+
+    <!-- 新增的审核分页 -->
+    <select id="selectCourseAuditPage" resultType="com.classfit.vo.CourseAuditPageVO">
+        SELECT
+        c.id, c.name, c.type, c.difficulty, c.duration_minutes AS durationMinutes,
+        c.calories, c.cover_url AS coverUrl, c.description,
+        c.coach_id AS coachId, co.real_name AS coachName,
+        c.status, c.audit_status AS auditStatus, c.audit_remark AS auditRemark,
+        c.submit_time AS submitTime, c.audit_time AS auditTime, c.publish_time AS publishTime,
+        c.version, c.create_time AS createTime
+        FROM course c
+        LEFT JOIN coach co ON c.coach_id = co.id AND co.deleted = 0
+        WHERE c.deleted = 0
+        <if test="dto.auditStatus != null"> AND c.audit_status = #{dto.auditStatus} </if>
+        <if test="dto.coachId != null"> AND c.coach_id = #{dto.coachId} </if>
+        <if test="dto.type != null"> AND c.type = #{dto.type} </if>
+        <if test="dto.keyword != null and dto.keyword != ''">
+            AND c.name LIKE CONCAT('%', #{dto.keyword}, '%')
+        </if>
+        ORDER BY c.submit_time ASC, c.create_time DESC
+    </select>
+
 </mapper>

@@ -11,7 +11,6 @@ public class CoursePageVO {
     private Integer type;
     private Integer difficulty;
     private Integer durationMinutes;
-    private BigDecimal price;
     private BigDecimal avgRating;
     private Integer reviewCount;
     private Integer status;

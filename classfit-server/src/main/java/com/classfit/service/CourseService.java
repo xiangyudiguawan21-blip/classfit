@@ -5,8 +5,12 @@ import com.classfit.result.PageResult;
 import com.classfit.dto.CoursePageQueryDTO;
 import com.classfit.dto.CourseSaveDTO;
 import com.classfit.dto.CourseStatusDTO;
+import com.classfit.dto.CourseUpdateDTO;
 import com.classfit.entity.Course;
 import com.classfit.vo.CoursePageVO;
+import com.classfit.vo.CourseSaveVO;
+import com.classfit.vo.CourseUpdateVO;
+import com.classfit.vo.StatusChangeVO;
 
 public interface CourseService extends IService<Course> {
 
@@ -17,13 +21,13 @@ public interface CourseService extends IService<Course> {
     /**
      * 添加课程
      */
-    void saveCourse(CourseSaveDTO courseSaveDTO);
+    CourseSaveVO saveCourse(CourseSaveDTO courseSaveDTO);
     /**
      * 修改课程
      */
-    void updateCourse(CourseSaveDTO dto);
+    CourseUpdateVO updateCourse(CourseUpdateDTO dto);
     /**
-     * 修改课程状态
+     * 修改课程上下架状态
      */
-    Integer changeStatus(CourseStatusDTO courseStatusDTO);
+    StatusChangeVO changeStatus(CourseStatusDTO courseStatusDTO);
 }

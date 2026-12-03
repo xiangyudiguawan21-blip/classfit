@@ -6,7 +6,11 @@ import com.classfit.result.Result;
 import com.classfit.dto.CoursePageQueryDTO;
 import com.classfit.dto.CourseSaveDTO;
 import com.classfit.dto.CourseStatusDTO;
+import com.classfit.dto.CourseUpdateDTO;
 import com.classfit.vo.CoursePageVO;
+import com.classfit.vo.CourseSaveVO;
+import com.classfit.vo.CourseUpdateVO;
+import com.classfit.vo.StatusChangeVO;
 import com.classfit.service.CourseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,9 +42,8 @@ public class CourseController {
     @AuditLog(action = "COURSE_CREATE", targetType = "course")
     @PostMapping
     @Operation(summary = "添加课程")
-    public Result<Void> save(@Valid @RequestBody CourseSaveDTO courseSaveDTO) {
-        courseService.saveCourse(courseSaveDTO);
-        return Result.success(null);
+    public Result<CourseSaveVO> save(@Valid @RequestBody CourseSaveDTO courseSaveDTO) {
+        return Result.success(courseService.saveCourse(courseSaveDTO));
     }
 
     /**
@@ -49,9 +52,8 @@ public class CourseController {
     @AuditLog(action = "COURSE_UPDATE", targetType = "course")
     @PutMapping
     @Operation(summary = "修改课程")
-    public Result<Void> update(@Valid @RequestBody CourseSaveDTO dto) {
-        courseService.updateCourse(dto);
-        return Result.success(null);
+    public Result<CourseUpdateVO> update(@Valid @RequestBody CourseUpdateDTO dto) {
+        return Result.success(courseService.updateCourse(dto));
     }
 
     /**
@@ -60,7 +62,7 @@ public class CourseController {
     @AuditLog(action = "COURSE_STATUS", targetType = "course")
     @PutMapping("/status")
     @Operation(summary = "修改课程状态")
-    public Result<Integer> changeStatus(@Valid @RequestBody CourseStatusDTO courseStatusDTO) {
+    public Result<StatusChangeVO> changeStatus(@Valid @RequestBody CourseStatusDTO courseStatusDTO) {
         return Result.success(courseService.changeStatus(courseStatusDTO));
     }
 }
