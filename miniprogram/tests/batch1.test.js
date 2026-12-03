@@ -7,6 +7,7 @@ const { clearSession, saveSession } = require('../services/session')
 const { syncClock } = require('../services/clock')
 const { timestamp, shanghaiTime } = require('../services/transaction-time')
 const { checkinType, scannedCode } = require('../services/checkin-window')
+const { cacheDeadline } = require('../services/booking-state')
 
 const realNow = Date.now
 const baseline = timestamp('2026-12-03 12:00:00')
@@ -86,13 +87,16 @@ function tap(url) {
   return { currentTarget: { dataset: { url } } }
 }
 
-function liveStub(reply) {
+function liveStub(reply, serverClockOffset = 0) {
   env.USE_MOCK = false
   env.BASE_URL = 'https://classfit.test'
   saveSession({ userId: memberId, role: 0, token: 'test-token' }, 'password')
   const calls = []
   wx.request = (options) => {
     const path = options.url.slice(env.BASE_URL.length)
+    if (path === '/common/time' && serverClockOffset !== null) {
+      return respond(options, { timestamp: now + serverClockOffset })
+    }
     calls.push({ ...options, path })
     reply({ ...options, path })
   }
@@ -336,7 +340,8 @@ test('模拟支付 1404 后按查询结果更新收银台，关单后禁止再�
       closed = true
       return respond(options, null, 1404, '支付单已关闭')
     }
-    respond(options, { orderNo, status: closed ? 2 : 0, amount: 49, bookingStatus: closed ? 2 : 0 })
+    respond(options, { orderNo, status: closed ? 2 : 0, amount: 49, bookingStatus: closed ? 2 : 0,
+      expireTime: closed ? null : shanghaiTime(baseline + 900000) })
   })
   const payment = await mount('member/payment', { orderNo })
   await payment.pay()
@@ -345,6 +350,127 @@ test('模拟支付 1404 后按查询结果更新收银台，关单后禁止再�
   assert.match(payment.data.error, /已关闭/)
   await payment.pay()
   assert.deepEqual(calls.map((call) => call.path), ['/payment/' + orderNo, '/payment/mock-pay', '/payment/' + orderNo])
+})
+
+const resumedBookingId = '1847362910283746801'
+const resumedOrderNo = 'P20261203120000000001'
+const futureDeadline = shanghaiTime(baseline + 900000)
+
+function resumeResponse(options, fields) {
+  const row = { id: resumedBookingId, status: 0, startTime: shanghaiTime(baseline + 3600000) }
+  if (options.path.startsWith('/booking/my?')) return respond(options, { records: [row], pages: 1 })
+  if (options.path === '/booking/' + resumedBookingId) {
+    return respond(options, { ...row, schedule: { startTime: row.startTime },
+      createTime: shanghaiTime(baseline), payment: { orderNo: resumedOrderNo, status: 0 } })
+  }
+  assert.equal(options.path, '/payment/' + resumedOrderNo)
+  return respond(options, { orderNo: resumedOrderNo, status: 0, amount: 49, bookingStatus: 0, ...fields })
+}
+
+async function resumeFromBookings() {
+  const bookings = await mount('member/reservations')
+  assert.equal(bookings.data.records[0].id, resumedBookingId)
+  bookings.openPage(tap('/pages/member/reservation/index?id=' + bookings.data.records[0].id))
+  const detailUrl = new URL(navigation.pop(), 'https://classfit.test')
+  const detail = await mount('member/reservation', { id: detailUrl.searchParams.get('id') })
+  detail.resumePayment()
+  const paymentUrl = new URL(navigation.pop(), 'https://classfit.test')
+  return mount('member/payment', { orderNo: paymentUrl.searchParams.get('orderNo') })
+}
+
+test('从我的预约继续支付时沿用同一支付单已缓存的服务端截止时间', async () => {
+  liveStub((options) => resumeResponse(options, {}))
+  cacheDeadline(resumedOrderNo, futureDeadline)
+  const payment = await resumeFromBookings()
+  assert.equal(payment.data.deadline, futureDeadline)
+  assert.equal(payment.data.remaining, '00:15:00')
+  assert.equal(payment.data.canSubmit, true)
+})
+
+test('无缓存时刷新可用支付查询返回的截止时间恢复倒计时，使用校准后的时钟', async () => {
+  let expireTime
+  let writes = 0
+  liveStub((options) => {
+    if (options.path === '/payment/mock-pay') {
+      writes++
+      return respond(options, { status: 1, bookingStatus: 1 })
+    }
+    return resumeResponse(options, expireTime === undefined ? {} : { expireTime })
+  }, 120000)
+  const payment = await resumeFromBookings()
+  await payment.pay()
+  assert.equal(writes, 0)
+  assert.equal(payment.data.deadline, '')
+  assert.equal(payment.data.canSubmit, false)
+  expireTime = futureDeadline
+  await payment.refresh()
+  assert.equal(payment.data.deadline, futureDeadline)
+  assert.equal(payment.data.remaining, '00:13:00')
+  assert.equal(payment.data.canSubmit, true)
+  await payment.pay()
+  assert.equal(writes, 1)
+})
+
+test('无缓存直接使用支付查询提供的有效截止时间', async () => {
+  liveStub((options) => resumeResponse(options, { expireTime: futureDeadline }))
+  const payment = await resumeFromBookings()
+  assert.equal(payment.data.deadline, futureDeadline)
+  assert.equal(payment.data.remaining, '00:15:00')
+  assert.equal(payment.data.canSubmit, true)
+})
+
+test('截止缺失、无效、到期或关单时禁用支付且不发请求', async () => {
+  let fields = {}
+  let writes = 0
+  liveStub((options) => {
+    if (options.path === '/payment/mock-pay') {
+      writes++
+      return respond(options, {})
+    }
+    return resumeResponse(options, fields)
+  })
+  const payment = await resumeFromBookings()
+  for (const scenario of [
+    {}, { expireTime: '2026-02-30 12:00:00' }, { expireTime: 123 },
+    { expireTime: shanghaiTime(baseline - 1000) }, { expireTime: shanghaiTime(baseline) },
+    { status: 2, bookingStatus: 2, expireTime: futureDeadline },
+  ]) {
+    fields = scenario
+    await payment.refresh()
+    await payment.pay()
+    assert.equal(writes, 0, JSON.stringify(scenario))
+    assert.equal(payment.data.canSubmit, false, JSON.stringify(scenario))
+  }
+})
+
+test('服务端对时失败时即使有截止时间也不发出支付请求', async () => {
+  const calls = liveStub((options) => {
+    if (options.path === '/common/time') return respond(options, null, 1500, '服务端对时失败')
+    return resumeResponse(options, { expireTime: futureDeadline })
+  }, null)
+  const payment = await resumeFromBookings()
+  assert.equal(payment.data.deadline, futureDeadline)
+  assert.equal(payment.data.clockReady, false)
+  assert.equal(payment.data.canSubmit, false)
+  await payment.pay()
+  assert.equal(calls.some(({ method }) => method === 'POST'), false)
+})
+
+test('支付提交在等待响应期间到期时拦截自动和手动重试', async () => {
+  let writes = 0
+  liveStub((options) => {
+    if (options.path === '/payment/mock-pay') {
+      writes++
+      now = baseline + 900000
+      return options.fail({ errMsg: 'request:fail timeout' })
+    }
+    return resumeResponse(options, { expireTime: futureDeadline })
+  })
+  const payment = await resumeFromBookings()
+  await payment.pay()
+  await payment.pay()
+  assert.equal(writes, 1)
+  assert.equal(payment.data.canSubmit, false)
 })
 
 test('请求替身核对支付失败与待支付超时关单', async () => {

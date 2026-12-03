@@ -73,7 +73,7 @@ function send(options) {
 }
 
 // 每次用户发起操作创建一次；手动重试调用同一个 execute。
-function createRequest({ path, method = 'GET', data, query, auth = true }) {
+function createRequest({ path, method = 'GET', data, query, auth = true, canSend }) {
   method = method.toUpperCase()
   if (!/^\/(?!\/|api(?:\/|$))[^?#]*$/.test(path)) throw new Error('请求路径格式无效')
   if (method === 'GET' && data !== undefined) throw new Error('GET 参数应放在 query')
@@ -87,6 +87,7 @@ function createRequest({ path, method = 'GET', data, query, auth = true }) {
   let inFlight
 
   async function run(session, canRecover, canRetryTimeout) {
+    if (canSend && !canSend()) throw new Error('当前无法提交，请刷新后确认状态')
     const header = { 'X-Device-Id': getDeviceId() }
     if (payload !== undefined) header['Content-Type'] = 'application/json'
     if (session) header.Authorization = 'Bearer ' + session.token

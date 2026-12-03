@@ -26,9 +26,13 @@
 
 开发分支 `feat/mp-batch1` 基于 `feat/mp-batch0` 的 `b57b29f`。次卡预结算通过 `GET /card/list?status=1` 读取可用次卡。
 
-`node --test miniprogram/tests/batch0.test.js miniprogram/tests/batch1.test.js` 共 20 项通过，其中 Batch 0 与 Batch 1 各 10 项。48 个 JS 文件通过 `node --check`。微信开发者工具的 `wcc` 和 `wcsc -lc -js` 分别编译了 18 个 WXML 和 3 个 WXSS 文件，生成产物通过语法检查。IDE 服务端口关闭，模拟器交互与真机相机体验待验。
+`node --test miniprogram/tests/*.test.js` 共 26 项通过，其中 Batch 0 为 10 项、Batch 1 为 16 项。`git diff --check` 与 48 个 JS 文件的 `node --check` 通过。微信开发者工具的 `wcc` 和 `wcsc -lc -js` 分别编译了 18 个 WXML 和 3 个 WXSS 文件，生成产物通过语法检查。模拟器交互与真机相机体验待验。
 
 离线自测覆盖浏览至下单、现金与次卡两条路径、预约详情与二维码、取消三档及 `status=5`、常规与补核销边界。支付请求替身覆盖成功、1404、超时关单及原幂等键重试，服务端实际支付与退款流转留待跨机联调。
+
+继续支付回归覆盖已缓存的服务端截止时间、无缓存时从支付单查询恢复倒计时、截止时间缺失或无效、对时失败、到期和关单。缺失或无效时提示刷新，到期或关单时拦截支付，允许提交的超时重试沿用原幂等键及请求体。
+
+Batch 1 暂停发布，等待总控与后端确认无缓存恢复所需的响应契约。现有 `POST /booking`（§3.4.2）明确返回 `expireTime`，`GET /booking/{id}`（§3.4.4）和 `GET /payment/{orderNo}`（§3.5.2）未约定该字段，`GET /common/time`（§3.1.9）提供对时。提议由 §3.5.2 在普通约课支付单 `bizType=2`、支付单与预约均待支付时必返 `data.expireTime`，使用 `Asia/Shanghai` 的 `yyyy-MM-dd HH:mm:ss` 字符串，沿用 §3.4.2 的服务端截止规则。其他状态或业务类型可返回 `null`。有效字段的恢复路径已用请求替身验证，实际响应与跨机支付、关单流程待验证。
 
 ## Batch 2：P1 候补流转、教练课程管理与卡券评价
 - [ ] 会员端：满额加入候补、我的候补列表、10 分钟递补确认弹窗、锁位期主动退出（`3.6`）

@@ -1,6 +1,6 @@
 const { requireRole } = require('../../../services/navigation')
 const { request } = require('../../../services/request')
-const { bookingStatuses, cacheDeadline, openPayment } = require('../../../services/booking-state')
+const { bookingStatuses, openPayment } = require('../../../services/booking-state')
 const { serverNow } = require('../../../services/clock')
 const { timestamp } = require('../../../services/transaction-time')
 const { load } = require('../../../services/transaction-page')
@@ -50,7 +50,6 @@ Page({
   resumePayment() {
     const { detail } = this.data
     if (detail.status !== 0 || !detail.payment) return
-    cacheDeadline(detail.payment.orderNo, detail.expireTime || detail.payment.expireTime)
     openPayment(detail.payment.orderNo)
   },
   showQr() {

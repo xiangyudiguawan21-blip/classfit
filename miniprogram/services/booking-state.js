@@ -11,7 +11,10 @@ function deadlineKey(orderNo) {
 }
 
 function cacheDeadline(orderNo, expireTime) {
-  if (orderNo && expireTime) wx.setStorageSync(deadlineKey(orderNo), expireTime)
+  if (!orderNo) return
+  const key = deadlineKey(orderNo)
+  if (expireTime) wx.setStorageSync(key, expireTime)
+  else wx.removeStorageSync(key)
 }
 
 function quotedDeadline(orderNo) {
