@@ -1,0 +1,44 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <template is="feedback" data="{{loading, error}}" />
+  <block wx:if="{{session}}">
+    <view class="title">{{session.courseName}}</view>
+    <view class="panel stack">
+      <view>{{session.startTime}} · {{session.venueName}}</view>
+      <view class="muted">常规核销 {{opening}} 至 {{regularEnd}}</view>
+      <view class="muted">异常补核销截止 {{makeupEnd}}</view>
+      <view>{{mode === 1 ? '可常规核销' : mode === 2 ? '可异常补核销' : '当前不在核销窗口内'}}</view>
+      <block wx:if="{{mode === 1}}">
+        <button class="primary" disabled="{{submitting}}" bindtap="scan">扫描会员二维码</button>
+        <input class="input" value="{{code}}" maxlength="8" placeholder="输入 8 位核销码" bindinput="setCode" />
+        <button class="secondary" disabled="{{submitting}}" bindtap="submitCode">提交核销码</button>
+      </block>
+    </view>
+    <view wx:if="{{!makeup && actionError}}" class="error" role="alert">{{actionError}}</view>
+    <view wx:if="{{result}}" class="panel stack" role="status">
+      <view class="row-title">{{result.checkinType === 1 ? '常规核销成功' : '补核销成功'}}</view>
+      <view>{{result.nickname}} · {{result.checkinTime}}</view>
+      <view wx:if="{{result.checkinReason}}">{{result.checkinReason}}</view>
+    </view>
+    <view class="section">学员名单</view>
+    <picker range="{{filters}}" value="{{filter}}" disabled="{{loading || submitting}}" bindchange="chooseStatus">
+      <view class="input">{{filters[filter]}}</view>
+    </picker>
+    <view class="panel stack" wx:for="{{records}}" wx:key="bookingId">
+      <view class="row-title">{{item.nickname}} · {{item.label}}</view>
+      <view class="muted">{{item.phone}} <text wx:if="{{item.isNewUser}}">· 首次到店</text></view>
+      <view wx:if="{{item.checkinTime}}">核销时间 {{item.checkinTime}}</view>
+      <button wx:if="{{mode === 2 && item.status === 1}}" class="secondary" data-id="{{item.bookingId}}" disabled="{{submitting}}" bindtap="openMakeup">补核销</button>
+    </view>
+  </block>
+  <template is="pagination" data="{{records, more, loading, error}}" />
+  <view class="dialog-shade" wx:if="{{makeup}}">
+    <view class="panel stack dialog" role="dialog">
+      <view class="section">为 {{makeup.nickname}} 补核销</view>
+      <textarea class="input" value="{{reason}}" maxlength="255" placeholder="填写补核销原因" bindinput="setReason" />
+      <view wx:if="{{actionError}}" class="error" role="alert">{{actionError}}</view>
+      <button class="primary" disabled="{{submitting || mode !== 2}}" loading="{{submitting}}" bindtap="submitMakeup">确认补核销</button>
+      <button class="secondary" disabled="{{submitting}}" bindtap="closeMakeup">返回</button>
+    </view>
+  </view>
+</view>

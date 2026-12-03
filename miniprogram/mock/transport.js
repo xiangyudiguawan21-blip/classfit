@@ -3,6 +3,7 @@ const { catalogResponse } = require('./catalog')
 const { bookingResponse } = require('./booking')
 const { paymentSubstitute } = require('./payment-substitute')
 const { reservationsResponse } = require('./reservations')
+const { coachResponse } = require('./coach')
 
 const DEMO_PASSWORD = 'ClassFit@123'
 const accounts = new Map([
@@ -69,7 +70,7 @@ function respond({ url, method, data = {}, header }) {
     (saved && header.Authorization === 'Bearer ' + saved.token ? saved : null)
   if (!owner) return response(1001, '请先登录')
   const context = { url, method, response, data, header, owner }
-  const booking = bookingResponse(context) || paymentSubstitute(context) || reservationsResponse(context)
+  const booking = bookingResponse(context) || paymentSubstitute(context) || reservationsResponse(context) || coachResponse(context)
   if (booking) return booking
   return response(1500, '此接口暂无离线模拟')
 }

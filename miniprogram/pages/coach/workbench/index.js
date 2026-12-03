@@ -1,12 +1,21 @@
-const { requireRole, signOutLocally } = require('../../../services/navigation')
+const { signOutLocally } = require('../../../services/navigation')
+const { serverNow } = require('../../../services/clock')
+const { shanghaiTime } = require('../../../services/transaction-time')
+const { pageUrl, listPage } = require('../../../services/transaction-page')
 
-Page({
-  data: { authorized: false, nickname: '' },
-
-  onShow() {
-    const session = requireRole(1)
-    this.setData({ authorized: Boolean(session), nickname: session ? session.nickname : '' })
+listPage({
+  role: 1,
+  path: '/coach/schedule/today',
+  data: { date: '' },
+  query: (page) => ({ date: page.data.date }),
+  decorate: (row) => ({ ...row, studentsUrl: pageUrl('coach/students', { id: row.scheduleId }) }),
+  methods: {
+    chooseDate(event) {
+      if (this.data.loading) return
+      this.setData({ date: event.detail.value, records: [], more: false })
+      return this.refresh()
+    },
+    today() { return this.chooseDate({ detail: { value: shanghaiTime(serverNow()).slice(0, 10) } }) },
+    signOut: signOutLocally,
   },
-
-  signOut: signOutLocally,
 })

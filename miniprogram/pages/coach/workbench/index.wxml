@@ -1,8 +1,18 @@
-<view wx:if="{{authorized}}" class="screen">
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
   <view class="title">教练工作台</view>
-  <view class="panel">
-    <view>{{nickname || '教练'}}</view>
-    <view class="note">课表、学员名单和核销暂未开放。</view>
-    <button class="secondary" bindtap="signOut">退出此设备</button>
+  <view class="section">{{date || '今日'}}课表</view>
+  <view class="inline">
+    <picker mode="date" value="{{date}}" bindchange="chooseDate"><view class="input">选择日期</view></picker>
+    <button class="secondary" disabled="{{loading}}" bindtap="today">回到今天</button>
   </view>
+  <view class="panel stack" wx:for="{{records}}" wx:key="scheduleId" data-url="{{item.studentsUrl}}" bindtap="openPage" role="button">
+    <view class="row-title">{{item.courseName}}</view>
+    <view>{{item.startTime}} · {{item.venueName}}</view>
+    <view class="muted">已预约 {{item.bookedCount}} / {{item.capacity}} · 已核销 {{item.checkedInCount}}</view>
+    <view class="muted">补核销截止 {{item.makeupDeadline}}</view>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+  <button class="secondary" bindtap="signOut">退出登录</button>
 </view>
