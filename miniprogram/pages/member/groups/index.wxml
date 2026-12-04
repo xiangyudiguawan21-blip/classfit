@@ -1,0 +1,17 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">{{forSchedule ? '场次拼团' : '我的拼团'}}</view>
+  <view wx:if="{{forSchedule}}" class="panel stack">
+    <picker range="{{sizes}}" value="{{size}}" disabled="{{submitting || retry}}" data-field="size" bindchange="pick"><view class="input">成团人数 · {{sizes[size]}} 人</view></picker>
+    <button class="primary" disabled="{{submitting}}" bindtap="create">{{retry ? '重试本次开团' : '发起拼团'}}</button>
+    <view class="error" wx:if="{{actionError}}">{{actionError}}</view>
+  </view>
+  <picker wx:else range="{{options}}" value="{{filter}}" disabled="{{loading}}" data-field="filter" bindchange="pick"><view class="input">{{options[filter]}}</view></picker>
+  <view class="panel stack" wx:for="{{records}}" wx:key="groupBuyId" data-url="/pages/member/group/index?id={{item.groupBuyId}}" bindtap="openPage">
+    <view class="row-title">{{item.courseName || item.creatorNickname}} · ¥{{item.groupPrice}}</view>
+    <view>{{item.label}} · {{item.joinedCount}} / {{item.minMembers}} 人</view>
+    <view class="muted">活动截止 {{item.expireTime}}</view>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+</view>

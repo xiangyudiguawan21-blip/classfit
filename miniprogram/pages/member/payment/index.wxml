@@ -18,6 +18,7 @@
     </block>
   </view>
   <button class="secondary" disabled="{{paying || loading}}" bindtap="refresh">刷新支付单</button>
-  <button wx:if="{{cardPurchase}}" class="secondary" disabled="{{paying}}" bindtap="viewCard">查看会员卡</button>
+  <button wx:if="{{groupPurchase}}" class="secondary" disabled="{{paying}}" bindtap="viewGroup">返回拼团详情</button>
+  <button wx:elif="{{cardPurchase}}" class="secondary" disabled="{{paying}}" bindtap="viewCard">查看会员卡</button>
   <button wx:else class="secondary" disabled="{{paying}}" bindtap="viewBookings">查看我的预约</button>
 </view>

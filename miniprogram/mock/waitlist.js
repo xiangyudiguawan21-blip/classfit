@@ -21,7 +21,7 @@ function advanceWaitlist(schedule, now = Date.now()) {
     if (row.status !== 0) continue
     const start = timestamp(schedule.startTime)
     if (now >= start) row.status = 3
-    else if (schedule.bookedCount < schedule.capacity) {
+    else if (schedule.bookedCount + (schedule.groupLocked || 0) < schedule.capacity) {
       row.status = 1
       row.expireAt = shanghaiTime(Math.min(now + 600000, start))
       schedule.bookedCount += 1
@@ -55,11 +55,11 @@ function waitlistResponse({ path, method, query, data, owner, header, now, respo
     const current = mine.slice().reverse().find((row) => row.scheduleId === schedule.id && active(row))
     if (position) {
       const row = current || mine.slice().reverse().find((item) => item.scheduleId === schedule.id)
-      return row ? ok({ ...view(row), waitlistId: row.id, remain: schedule.capacity - schedule.bookedCount,
+      return row ? ok({ ...view(row), waitlistId: row.id, remain: schedule.capacity - schedule.bookedCount - (schedule.groupLocked || 0),
         serverTime: shanghaiTime(now), updatedAt: shanghaiTime(now) }) : response(1302, '您尚未加入该场次候补')
     }
     if (current) return response(1301, '您已在该场次候补队列中')
-    if (schedule.bookedCount < schedule.capacity || now >= timestamp(schedule.startTime) || now < timestamp(schedule.saleTime)) {
+    if (schedule.bookedCount + (schedule.groupLocked || 0) < schedule.capacity || now >= timestamp(schedule.startTime) || now < timestamp(schedule.saleTime)) {
       return response(1207, '当前场次不接受候补，请刷新')
     }
     const { id: scheduleId, courseName, coachName, venueName, startTime } = schedule
@@ -102,7 +102,7 @@ function waitlistResponse({ path, method, query, data, owner, header, now, respo
     row.convertedBookingId = booking.id
     const result = { waitlistId: row.id, waitlistStatus: row.status, bookingId: booking.id, orderNo: booking.orderNo,
       bookingStatus: booking.status, payAmount: booking.payAmount, needPay: booking.status === 0,
-      paymentOrderNo: booking.payment && booking.payment.orderNo, remain: schedule.capacity - schedule.bookedCount,
+      paymentOrderNo: booking.payment && booking.payment.orderNo, remain: schedule.capacity - schedule.bookedCount - (schedule.groupLocked || 0),
       expireAt: row.expireAt, convertedAt: shanghaiTime(now) }
     confirmed.set(operation, result)
     return ok(result)

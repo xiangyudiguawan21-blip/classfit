@@ -11,14 +11,19 @@ function paymentSubstitute({ url, method, data, owner, header, response }) {
   const orderNo = submit ? data.orderNo : url.slice('/payment/'.length)
   const booking = payments.get(orderNo)
   const purchase = cardOrders.get(orderNo)
-  const order = booking || purchase
+  const groups = require('./groups')
+  const groupOrder = groups.orders.get(orderNo)
+  const order = booking || purchase || groupOrder
   if (!order) return response(1003, '支付单不存在')
   if (order.userId !== owner.userId) return response(1002, '无权查看该支付单')
   const now = Date.now()
   expireUnpaid(now)
+  groups.sweep(now)
   const { payment } = order
   if (purchase && payment.status === 0 && now > timestamp(purchase.payExpireTime)) payment.status = 2
-  const fields = () => ({ ...payment, amount: booking ? booking.payAmount : purchase.card.price,
+  const fields = () => groupOrder ?
+    { ...payment, amount: groupOrder.member.quote.payAmount, bizType: 3, bizId: groupOrder.target.id } :
+    ({ ...payment, amount: booking ? booking.payAmount : purchase.card.price,
     bizType: booking ? 2 : 1, bizId: booking ? booking.id : purchase.card.id,
     bookingStatus: booking ? booking.status : null, cardStatus: purchase ? purchase.card.status : null })
   if (!submit) {
@@ -39,10 +44,12 @@ function paymentSubstitute({ url, method, data, owner, header, response }) {
   if (booking) {
     booking.status = 1
     notifyBooked(booking)
-  } else {
+  } else if (purchase) {
     activateCard(purchase, now)
+  } else {
+    groups.paidGroupOrder(groupOrder, now)
   }
-  const result = { ...fields(), ...(booking ? { bookingId: booking.id } : { cardId: purchase.card.id }), pointsEarned: 0 }
+  const result = { ...fields(), ...(booking ? { bookingId: booking.id } : purchase ? { cardId: purchase.card.id } : {}), pointsEarned: 0 }
   results.set(operation, result)
   return response(0, 'ok', result)
 }

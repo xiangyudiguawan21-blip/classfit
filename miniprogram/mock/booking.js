@@ -21,7 +21,7 @@ function insertBooking(owner, row, quote, now, fixture = false) {
     schedule: row,
     orderNo: 'B' + orderTail,
     status: quote.needPay ? 0 : 1,
-    totalAmount: row.price,
+    totalAmount: quote.totalAmount ?? row.price,
     discountAmount: quote.couponDiscount,
     payAmount: quote.payAmount,
     cardId: quote.cardId,
@@ -113,7 +113,7 @@ function bookingResponse({ url, method, data, header, owner, response }) {
       bookingId: booking.id, orderNo: booking.orderNo, status: booking.status, payAmount: booking.payAmount,
       totalAmount: booking.totalAmount, discountAmount: quote.couponDiscount, couponDiscount: quote.couponDiscount,
       deductCredits: booking.deductCredits, needPay: booking.status === 0, paymentOrderNo: booking.payment && booking.payment.orderNo,
-      expireTime: booking.expireTime, remain: row.capacity - row.bookedCount, scheduleId: row.id,
+      expireTime: booking.expireTime, remain: scheduleView(row, now).remain, scheduleId: row.id,
     }
     submitted.set(idempotency, result)
     return ok(result)

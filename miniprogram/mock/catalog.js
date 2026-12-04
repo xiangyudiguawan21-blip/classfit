@@ -29,7 +29,7 @@ const schedules = [
 }))
 
 function scheduleView(row, now = Date.now()) {
-  const remain = row.capacity - row.bookedCount
+  const remain = row.capacity - row.bookedCount - (row.groupLocked || 0)
   const status = now < timestamp(row.saleTime) ? 0 : now >= timestamp(row.endTime) ? 3 : remain === 0 ? 2 : 1
   return { ...row, remain, status }
 }

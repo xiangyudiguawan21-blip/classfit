@@ -1,20 +1,17 @@
 const { requireRole } = require('../../../services/navigation')
 const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
-const { countdown, shanghaiTime, timestamp } = require('../../../services/transaction-time')
+const { countdown, timestamp, validDeadline } = require('../../../services/transaction-time')
 const { bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, cacheCardOrder } = require('../../../services/booking-state')
 const { load, pageUrl } = require('../../../services/transaction-page')
 
-function validDeadline(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return ''
-  const time = timestamp(value)
-  return Number.isFinite(time) && shanghaiTime(time) === value ? value : ''
-}
 
 Page({
   data: { order: null, label: '', pending: false, deadline: '', remaining: '', expired: false, clockReady: false,
     canSubmit: false, loading: false, error: '', paying: false, retrying: false },
-  onLoad({ orderNo }) { this.orderNo = orderNo },
+  onLoad({ orderNo, groupBuyId, paymentOrderId }) {
+    Object.assign(this, { orderNo, groupBuyId, paymentOrderId })
+  },
   onShow() {
     if (!requireRole(0)) return
     this.timer = setInterval(() => this.tick(), 1000)
@@ -22,26 +19,32 @@ Page({
   },
   onHide() { clearInterval(this.timer) },
   onUnload() { this.onHide() },
-  showOrder(order) {
+  showOrder(order, group = this.group) {
     const cardPurchase = order.bizType === 1
-    const pending = order.status === 0 && (cardPurchase ? order.cardStatus === 0 :
+    const groupPurchase = order.bizType === 3
+    const member = group?.members.find((item) => item.paymentOrderId === this.paymentOrderId &&
+      item.paymentOrderNo === this.orderNo && item.userId === requireRole(0)?.userId)
+    const groupActive = groupPurchase && group?.status === 0 && member?.status === 0 && !member.paid
+    const pending = order.status === 0 && (groupPurchase ? Boolean(groupActive) : cardPurchase ? order.cardStatus === 0 :
       order.bizType === 2 && order.bookingStatus === 0)
     // 购卡截止取 3.7.3 的 payExpireTime。3.5.2 的 expireTime 专用于普通约课。
-    const deadline = pending ? validDeadline(cardPurchase ? quotedDeadline(this.orderNo) : order.expireTime) : ''
+    const deadline = pending ? validDeadline(groupPurchase ? member?.payExpireTime : cardPurchase ? quotedDeadline(this.orderNo) : order.expireTime) : ''
     cacheDeadline(this.orderNo, deadline)
     if (cardPurchase && !pending && order.bizId) cacheCardOrder(order.bizId, null)
     if (!pending) {
       this.operation = null
       this.setData({ retrying: false })
     }
-    this.setData({ order, pending, deadline, cardPurchase, label: paymentStatuses[order.status],
+    this.setData({ order, pending, deadline, cardPurchase, groupPurchase, groupDeadline: groupPurchase ? validDeadline(group?.expireTime) : null, label: paymentStatuses[order.status],
       cardLabel: ['未生效', '可用', '已用完', '已过期', '已退款'][order.cardStatus] || '',
       bookingLabel: bookingStatuses[order.bookingStatus] || '' })
     this.tick()
   },
   canPayAt(now) {
     const { pending, deadline, clockReady } = this.data
-    return Boolean(pending && clockReady && deadline && now < timestamp(deadline))
+    const { groupPurchase, groupDeadline } = this.data
+    return Boolean(pending && clockReady && deadline && now < timestamp(deadline) &&
+      (!groupPurchase || (groupDeadline && now < timestamp(groupDeadline))))
   },
   tick() {
     const now = serverNow()
@@ -61,6 +64,8 @@ Page({
         syncClock().then(() => true, () => false),
       ])
       this.setData({ clockReady })
+      this.group = order.bizType === 3 && this.groupBuyId ?
+        await request({ path: '/group-buy/' + encodeURIComponent(this.groupBuyId) }) : null
       this.showOrder(order)
     })
   },
@@ -85,6 +90,10 @@ Page({
       this.setData({ paying: false })
       this.tick()
     }
+  },
+  viewGroup() {
+    if (wx.navigateBack && getCurrentPages().length > 1) return wx.navigateBack()
+    wx.redirectTo({ url: this.groupBuyId ? pageUrl('member/group', { id: this.groupBuyId }) : pageUrl('member/groups', {}) })
   },
   viewCard() {
     const cardId = this.data.order && this.data.order.bizId

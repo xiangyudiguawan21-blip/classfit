@@ -63,6 +63,7 @@ function respond({ url, method, data = {}, header }) {
     usedWechatCodes.add(data.code)
     return loginSuccess(wechatMember, { isNewUser, needBindPhone: true, avatarUrl: '', coachId: null })
   }
+  require('./groups').sweep(Date.now())
   const catalog = catalogResponse({ url, method, response })
   if (catalog) return catalog
   const saved = wx.getStorageSync('classfit.mock.identity')
@@ -83,7 +84,7 @@ function respond({ url, method, data = {}, header }) {
   const courses = require('./coach-courses').coachCourses(scoped)
   if (courses) return courses
   const batch2 = require('./waitlist').waitlistResponse(scoped) || require('./notifications').notificationsResponse(scoped) ||
-    require('./assets').assetResponse(scoped) || require('./reviews').reviewsResponse(scoped)
+    require('./assets').assetResponse(scoped) || require('./reviews').reviewsResponse(scoped) || require('./groups').groupsResponse(scoped)
   if (batch2) return batch2
   return response(1500, '此接口暂无离线模拟')
 }

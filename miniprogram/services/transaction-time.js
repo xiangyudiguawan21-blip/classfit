@@ -14,4 +14,10 @@ function countdown(deadline, now) {
     .map((part) => String(part).padStart(2, '0')).join(':')
 }
 
-module.exports = { timestamp, shanghaiTime, countdown }
+function validDeadline(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return ''
+  const time = timestamp(value)
+  return Number.isFinite(time) && shanghaiTime(time) === value ? value : ''
+}
+
+module.exports = { timestamp, shanghaiTime, countdown, validDeadline }

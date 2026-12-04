@@ -1,0 +1,28 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack">
+  <template is="feedback" data="{{loading, error}}" />
+  <view class="title">{{group.courseName || '拼团详情'}}</view>
+  <block wx:if="{{group}}">
+    <view class="panel stack">
+      <view class="row-title">{{label}} · ¥{{group.groupPrice}}</view>
+      <view>{{group.startTime}} · {{group.venueName}}</view>
+      <view>已加入 {{group.joinedCount}} / {{group.minMembers}} 人 · 已付 {{group.paidCount}} 人</view>
+      <view>活动截止 {{group.expireTime}}</view>
+      <view wx:if="{{activity}}">活动剩余 {{activity}}</view>
+    </view>
+    <view class="panel stack" wx:if="{{mine}}">
+      <view class="row-title">我的参团</view>
+      <view>{{mine.paid ? (mine.status === 3 ? '已退款' : '已支付') : (mine.status === 2 ? '已关单' : '待支付')}}</view>
+      <view wx:if="{{mine.payExpireTime}}">个人支付截止 {{mine.payExpireTime}}</view>
+      <view wx:if="{{personal}}">支付剩余 {{personal}}</view>
+      <button wx:if="{{canPay}}" class="primary" bindtap="pay">前往模拟收银台</button>
+      <button wx:if="{{mine.bookingId}}" class="primary" data-url="/pages/member/reservation/index?id={{mine.bookingId}}" bindtap="openPage">查看正式预约</button>
+    </view>
+    <view wx:if="{{!ready && group.status === 0}}" class="muted">服务端时间校准失败，请刷新。</view>
+    <button wx:if="{{canJoin}}" class="primary" disabled="{{working || loading}}" bindtap="join">{{retry ? '重试本次参团' : '加入拼团'}}</button>
+    <button wx:if="{{group.status === 0}}" class="secondary" open-type="share">邀请好友</button>
+    <view class="panel" wx:for="{{group.members}}" wx:key="memberId">{{item.nickname || '会员'}} · {{item.isCreator ? '团长' : '团员'}} · {{item.status === 3 ? '已退款' : item.paid ? '已付' : item.status === 2 ? '已关单' : '待付'}}</view>
+  </block>
+  <view wx:if="{{actionError}}" class="error">{{actionError}}</view>
+  <button class="secondary" disabled="{{loading || working}}" bindtap="refresh">刷新进度</button>
+</view>

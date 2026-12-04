@@ -2,7 +2,7 @@ const { requireRole } = require('../../../services/navigation')
 const { request } = require('../../../services/request')
 const { serverNow } = require('../../../services/clock')
 const { countdown, timestamp } = require('../../../services/transaction-time')
-const { load, pageUrl } = require('../../../services/transaction-page')
+const { load, pageUrl, openPage } = require('../../../services/transaction-page')
 
 const reasons = { SOLD_OUT: '已约满', ENDED: '已结束', CANCELLED: '已取消', FROZEN: '账户暂时无法约课' }
 
@@ -94,6 +94,7 @@ Page({
     const row = this.data.waitlist
     wx.navigateTo({ url: pageUrl('member/waitlist', { id: row && row.waitlistId }) })
   },
+  openPage,
   book() {
     if (!this.data.canContinue) return
     wx.navigateTo({ url: pageUrl('member/checkout', { scheduleId: this.scheduleId }) })

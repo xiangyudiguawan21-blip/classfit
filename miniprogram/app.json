@@ -1,6 +1,8 @@
 {
   "pages": [
     "pages/auth/index",
+    "pages/member/groups/index",
+    "pages/member/group/index",
     "pages/member/booking/index",
     "pages/member/reservations/index",
     "pages/member/training/index",
