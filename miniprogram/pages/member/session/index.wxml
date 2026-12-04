@@ -14,7 +14,7 @@
     </view>
     <view class="session-data">
       <view><text>单次价格</text><view class="metric">¥{{detail.price}}</view></view>
-      <view><text>剩余名额</text><view class="metric">{{availability ? availability.remain : detail.remain}} 位</view></view>
+      <view><text>剩余名额</text><view class="metric">{{blockedReason === '已结束' || blockedReason === '已取消' || blockedReason === '场次已开课' ? '—' : (availability ? availability.remain : detail.remain) + ' 位'}}</view></view>
       <view><text>开售时间</text><view class="metric">{{remaining || (canContinue ? '已开售' : '—')}}</view></view>
     </view>
     <view class="session-body">

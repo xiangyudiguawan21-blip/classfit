@@ -1,6 +1,6 @@
 <import src="../../transaction.wxml" />
 <view class="booking-screen" wx:if="{{authorized}}">
-  <view class="booking-head">
+  <view class="booking-head" style="padding-top: {{topInset}}px">
     <view class="brand-slash"></view>
     <view class="wordmark">ClassFit</view>
     <view class="booking-title">约课</view>

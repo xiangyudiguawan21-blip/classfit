@@ -1,10 +1,10 @@
 page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
-.booking-head { position: relative; padding: 10rpx 30rpx 30rpx; overflow: hidden; }
+.booking-head { position: relative; padding: 0 30rpx 30rpx; overflow: hidden; }
 .brand-slash { position: absolute; width: 280rpx; height: 260rpx; right: 126rpx; top: -16rpx; background: #ccff00; clip-path: polygon(48% 0, 100% 0, 66% 72%, 0 100%); pointer-events: none; }
 .wordmark, .booking-title { position: relative; font-style: italic; font-weight: 900; }
 .wordmark { font-size: 55rpx; }
 .booking-title { font-size: 92rpx; line-height: 1.25; }
-.message-link { position: absolute; right: 34rpx; top: 110rpx; margin: 0; padding: 0 12rpx; font-size: 25rpx; background: transparent; }
+.message-link { position: absolute; right: 34rpx; bottom: 128rpx; margin: 0; padding: 0 12rpx; font-size: 25rpx; background: transparent; }
 .booking-actions { position: relative; display: flex; gap: 24rpx; margin-top: 22rpx; }
 .booking-search, .assistant-link { height: 74rpx; box-sizing: border-box; border-radius: 16rpx; line-height: 72rpx; }
 .booking-search { flex: 1; min-width: 0; padding: 0 24rpx; border: 2rpx solid #141414; background: #fff; font-size: 26rpx; }
