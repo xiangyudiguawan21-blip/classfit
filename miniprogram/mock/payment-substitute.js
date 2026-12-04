@@ -14,7 +14,10 @@ function paymentSubstitute({ url, method, data, owner, header, response }) {
   expireUnpaid(Date.now())
   const payment = booking.payment
   const fields = { ...payment, amount: booking.payAmount, bizType: 2, bookingStatus: booking.status }
-  if (!submit) return response(0, 'ok', { ...fields, bizId: booking.id, createTime: booking.createTime })
+  if (!submit) {
+    const expireTime = payment.status === 0 && booking.status === 0 ? booking.expireTime : null
+    return response(0, 'ok', { ...fields, bizId: booking.id, createTime: booking.createTime, expireTime })
+  }
   if (data.channel === 2) return response(1501, '支付通道未开通')
   const key = header['Idempotency-Key']
   if (!key) return response(1003, '缺少幂等键')

@@ -2,7 +2,7 @@ const { requireRole } = require('../../../services/navigation')
 const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, shanghaiTime, timestamp } = require('../../../services/transaction-time')
-const { bookingStatuses, paymentStatuses, quotedDeadline, cacheDeadline } = require('../../../services/booking-state')
+const { bookingStatuses, paymentStatuses, cacheDeadline } = require('../../../services/booking-state')
 const { load } = require('../../../services/transaction-page')
 
 function validDeadline(value) {
@@ -12,36 +12,37 @@ function validDeadline(value) {
 }
 
 Page({
-  data: { order: null, label: '', deadline: '', remaining: '', expired: false, clockReady: false,
+  data: { order: null, label: '', pending: false, deadline: '', remaining: '', expired: false, clockReady: false,
     canSubmit: false, loading: false, error: '', paying: false, retrying: false },
   onLoad({ orderNo }) { this.orderNo = orderNo },
   onShow() {
     if (!requireRole(0)) return
-    this.deadline = validDeadline(quotedDeadline(this.orderNo))
     this.timer = setInterval(() => this.tick(), 1000)
     return this.refresh()
   },
   onHide() { clearInterval(this.timer) },
   onUnload() { this.onHide() },
   showOrder(order) {
-    if (order.expireTime !== undefined) {
-      this.deadline = validDeadline(order.expireTime)
-      cacheDeadline(this.orderNo, this.deadline)
+    const pending = order.bizType === 2 && order.status === 0 && order.bookingStatus === 0
+    const deadline = pending ? validDeadline(order.expireTime) : ''
+    cacheDeadline(this.orderNo, deadline)
+    if (!pending) {
+      this.operation = null
+      this.setData({ retrying: false })
     }
-    this.setData({ order, label: paymentStatuses[order.status], bookingLabel: bookingStatuses[order.bookingStatus] })
+    this.setData({ order, pending, deadline, label: paymentStatuses[order.status], bookingLabel: bookingStatuses[order.bookingStatus] })
     this.tick()
   },
   canPayAt(now) {
-    return Boolean(this.data.order && this.data.order.status === 0 && this.data.clockReady &&
-      this.deadline && now < timestamp(this.deadline))
+    const { pending, deadline, clockReady } = this.data
+    return Boolean(pending && clockReady && deadline && now < timestamp(deadline))
   },
   tick() {
     const now = serverNow()
-    const { clockReady } = this.data
-    const expired = Boolean(clockReady && this.deadline && now >= timestamp(this.deadline))
-    this.setData({ remaining: clockReady ? countdown(this.deadline, now) : '', expired,
-      deadline: this.deadline, canSubmit: this.canPayAt(now) })
-    if (expired && !this.checkedExpiry && this.data.order && this.data.order.status === 0 && !this.data.loading && !this.data.paying) {
+    const { clockReady, deadline, loading, paying } = this.data
+    const expired = Boolean(clockReady && deadline && now >= timestamp(deadline))
+    this.setData({ remaining: clockReady ? countdown(deadline, now) : '', expired, canSubmit: this.canPayAt(now) })
+    if (expired && !this.checkedExpiry && !loading && !paying) {
       this.checkedExpiry = true
       this.refresh()
     }
@@ -54,10 +55,6 @@ Page({
         syncClock().then(() => true, () => false),
       ])
       this.setData({ clockReady })
-      if (order.status !== 0) {
-        this.operation = null
-        this.setData({ retrying: false })
-      }
       this.showOrder(order)
     })
   },

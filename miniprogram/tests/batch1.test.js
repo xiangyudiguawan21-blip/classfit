@@ -7,7 +7,7 @@ const { clearSession, saveSession } = require('../services/session')
 const { syncClock } = require('../services/clock')
 const { timestamp, shanghaiTime } = require('../services/transaction-time')
 const { checkinType, scannedCode } = require('../services/checkin-window')
-const { cacheDeadline } = require('../services/booking-state')
+const { cacheDeadline, quotedDeadline } = require('../services/booking-state')
 
 const realNow = Date.now
 const baseline = timestamp('2026-12-03 12:00:00')
@@ -304,7 +304,9 @@ test('下单和支付页面分别复用 UUID v4 与请求体处理超时重试',
     if (options.path === '/booking' && ++attempts === 3) return respond(options, {
       bookingId, paymentOrderNo: orderNo, needPay: true, expireTime: shanghaiTime(baseline + 900000),
     })
-    if (options.path === '/payment/' + orderNo) return respond(options, { orderNo, status: 0, amount: 49, bookingStatus: 0 })
+    if (options.path === '/payment/' + orderNo) return respond(options, {
+      orderNo, bizType: 2, status: 0, amount: 49, bookingStatus: 0, expireTime: futureDeadline,
+    })
     if (options.path === '/payment/mock-pay' && ++payments === 3) return respond(options, { orderNo, status: 1, bookingStatus: 1 })
     options.fail({ errMsg: 'request:fail timeout' })
   })
@@ -340,7 +342,7 @@ test('模拟支付 1404 后按查询结果更新收银台，关单后禁止再�
       closed = true
       return respond(options, null, 1404, '支付单已关闭')
     }
-    respond(options, { orderNo, status: closed ? 2 : 0, amount: 49, bookingStatus: closed ? 2 : 0,
+    respond(options, { orderNo, bizType: 2, status: closed ? 2 : 0, amount: 49, bookingStatus: closed ? 2 : 0,
       expireTime: closed ? null : shanghaiTime(baseline + 900000) })
   })
   const payment = await mount('member/payment', { orderNo })
@@ -356,15 +358,16 @@ const resumedBookingId = '1847362910283746801'
 const resumedOrderNo = 'P20261203120000000001'
 const futureDeadline = shanghaiTime(baseline + 900000)
 
-function resumeResponse(options, fields) {
-  const row = { id: resumedBookingId, status: 0, startTime: shanghaiTime(baseline + 3600000) }
+function resumeResponse(options, fields, startTime = shanghaiTime(baseline + 3600000)) {
+  const row = { id: resumedBookingId, status: 0, startTime }
   if (options.path.startsWith('/booking/my?')) return respond(options, { records: [row], pages: 1 })
   if (options.path === '/booking/' + resumedBookingId) {
     return respond(options, { ...row, schedule: { startTime: row.startTime },
       createTime: shanghaiTime(baseline), payment: { orderNo: resumedOrderNo, status: 0 } })
   }
   assert.equal(options.path, '/payment/' + resumedOrderNo)
-  return respond(options, { orderNo: resumedOrderNo, status: 0, amount: 49, bookingStatus: 0, ...fields })
+  return respond(options, { orderNo: resumedOrderNo, bizType: 2, bizId: resumedBookingId,
+    status: 0, amount: 49, bookingStatus: 0, ...fields })
 }
 
 async function resumeFromBookings() {
@@ -378,13 +381,27 @@ async function resumeFromBookings() {
   return mount('member/payment', { orderNo: paymentUrl.searchParams.get('orderNo') })
 }
 
-test('从我的预约继续支付时沿用同一支付单已缓存的服务端截止时间', async () => {
-  liveStub((options) => resumeResponse(options, {}))
+test('场次推后时刷新沿用查询原截止，提前时用查询新截止覆盖旧缓存', async () => {
+  let startTime = shanghaiTime(baseline + 3600000)
+  let expireTime = futureDeadline
+  const calls = liveStub((options) => resumeResponse(options, { expireTime }, startTime))
   cacheDeadline(resumedOrderNo, futureDeadline)
   const payment = await resumeFromBookings()
   assert.equal(payment.data.deadline, futureDeadline)
+  startTime = shanghaiTime(baseline + 7200000)
+  await payment.refresh()
+  assert.equal(payment.data.deadline, futureDeadline)
   assert.equal(payment.data.remaining, '00:15:00')
+  assert.equal(quotedDeadline(resumedOrderNo), futureDeadline)
+
+  startTime = shanghaiTime(baseline + 600000)
+  expireTime = startTime
+  await payment.refresh()
+  assert.equal(payment.data.deadline, expireTime)
+  assert.equal(payment.data.remaining, '00:10:00')
+  assert.equal(quotedDeadline(resumedOrderNo), expireTime)
   assert.equal(payment.data.canSubmit, true)
+  assert.deepEqual(calls.slice(-2).map(({ path }) => path), Array(2).fill('/payment/' + resumedOrderNo))
 })
 
 test('无缓存时刷新可用支付查询返回的截止时间恢复倒计时，使用校准后的时钟', async () => {
@@ -412,15 +429,17 @@ test('无缓存时刷新可用支付查询返回的截止时间恢复倒计时�
 })
 
 test('无缓存直接使用支付查询提供的有效截止时间', async () => {
-  liveStub((options) => resumeResponse(options, { expireTime: futureDeadline }))
+  const calls = liveStub((options) => resumeResponse(options, { expireTime: futureDeadline }))
+  assert.equal(quotedDeadline(resumedOrderNo), undefined)
   const payment = await resumeFromBookings()
   assert.equal(payment.data.deadline, futureDeadline)
   assert.equal(payment.data.remaining, '00:15:00')
   assert.equal(payment.data.canSubmit, true)
+  assert.equal(calls.at(-1).path, '/payment/' + resumedOrderNo)
 })
 
 test('截止缺失、无效、到期或关单时禁用支付且不发请求', async () => {
-  let fields = {}
+  let fields = { expireTime: futureDeadline }
   let writes = 0
   liveStub((options) => {
     if (options.path === '/payment/mock-pay') {
@@ -430,9 +449,13 @@ test('截止缺失、无效、到期或关单时禁用支付且不发请求', as
     return resumeResponse(options, fields)
   })
   const payment = await resumeFromBookings()
+  assert.equal(payment.data.canSubmit, true)
+  assert.equal(quotedDeadline(resumedOrderNo), futureDeadline)
   for (const scenario of [
-    {}, { expireTime: '2026-02-30 12:00:00' }, { expireTime: 123 },
+    {}, { expireTime: null }, { expireTime: '2026-02-30 12:00:00' }, { expireTime: 123 },
     { expireTime: shanghaiTime(baseline - 1000) }, { expireTime: shanghaiTime(baseline) },
+    { bizType: 1, bookingStatus: null, expireTime: futureDeadline },
+    { bookingStatus: 2, expireTime: futureDeadline },
     { status: 2, bookingStatus: 2, expireTime: futureDeadline },
   ]) {
     fields = scenario
@@ -441,6 +464,30 @@ test('截止缺失、无效、到期或关单时禁用支付且不发请求', as
     assert.equal(writes, 0, JSON.stringify(scenario))
     assert.equal(payment.data.canSubmit, false, JSON.stringify(scenario))
   }
+  assert.equal(payment.data.deadline, '')
+  assert.equal(quotedDeadline(resumedOrderNo), undefined)
+})
+
+test('改期收紧后支付返回 1404，刷新采用已到期的新截止并禁止再次支付', async () => {
+  let expireTime = futureDeadline
+  let writes = 0
+  liveStub((options) => {
+    if (options.path === '/payment/mock-pay') {
+      writes++
+      expireTime = shanghaiTime(baseline + 600000)
+      now = baseline + 601000
+      return respond(options, null, 1404, '支付单状态异常，请刷新后重试')
+    }
+    return resumeResponse(options, { expireTime })
+  })
+  const payment = await resumeFromBookings()
+  await payment.pay()
+  assert.equal(payment.data.expired, true)
+  assert.equal(payment.data.deadline, expireTime)
+  assert.equal(quotedDeadline(resumedOrderNo), expireTime)
+  assert.equal(payment.data.canSubmit, false)
+  await payment.pay()
+  assert.equal(writes, 1)
 })
 
 test('服务端对时失败时即使有截止时间也不发出支付请求', async () => {
@@ -476,6 +523,8 @@ test('支付提交在等待响应期间到期时拦截自动和手动重试', as
 test('请求替身核对支付失败与待支付超时关单', async () => {
   await signIn()
   const result = await request({ path: '/booking', method: 'POST', data: { scheduleId: scheduleIds[0], source: 'miniapp' } })
+  const pending = await request({ path: '/payment/' + result.paymentOrderNo })
+  assert.equal(pending.expireTime, result.expireTime)
   const path = '/payment/mock-pay'
   await assert.rejects(request({ path, method: 'POST', data: { orderNo: result.paymentOrderNo, mockResult: 'fail' } }), { code: 1404 })
   now = timestamp(result.expireTime) + 1000
@@ -483,4 +532,5 @@ test('请求替身核对支付失败与待支付超时关单', async () => {
   const query = await request({ path: '/payment/' + result.paymentOrderNo })
   assert.equal(query.status, 2)
   assert.equal(query.bookingStatus, 2)
+  assert.equal(query.expireTime, null)
 })

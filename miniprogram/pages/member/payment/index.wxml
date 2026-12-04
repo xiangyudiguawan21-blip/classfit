@@ -6,7 +6,7 @@
     <view>支付单 {{order.orderNo}}</view>
     <view class="row-title">¥{{order.amount}} · {{label}}</view>
     <view>预约状态 · {{bookingLabel}}</view>
-    <block wx:if="{{order.status === 0}}">
+    <block wx:if="{{pending}}">
       <view wx:if="{{!deadline}}">暂无法确认支付截止时间，请刷新支付单</view>
       <view wx:elif="{{!clockReady}}">暂无法校准服务端时间，请刷新支付单</view>
       <block wx:else>
