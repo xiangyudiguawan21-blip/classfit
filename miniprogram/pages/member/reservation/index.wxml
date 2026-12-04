@@ -10,6 +10,7 @@
       <view>{{detail.schedule.startTime}} · {{detail.schedule.venueName}}</view>
       <view class="muted">预约单号 {{detail.orderNo}}</view>
       <view>应付 ¥{{detail.payAmount}} <text wx:if="{{detail.deductCredits}}">· 扣次 {{detail.deductCredits}} 次</text></view>
+      <button wx:if="{{detail.canReview}}" class="primary" data-url="/pages/member/review/index?bookingId={{detail.id}}" bindtap="openPage">写课后评价</button>
       <button wx:if="{{detail.status === 0 && detail.payment}}" class="primary" bindtap="resumePayment">继续支付</button>
       <button wx:if="{{detail.status === 1 && !pendingMakeup && !qrVisible}}" class="primary" bindtap="showQr">出示核销二维码</button>
     </view>

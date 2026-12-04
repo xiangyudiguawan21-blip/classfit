@@ -65,7 +65,7 @@ function catalogResponse({ url, method, response }) {
   }
   if (resource === 'course' && /^\d+$/.test(id)) {
     const item = visibleCourses.find((course) => course.id === id)
-    return item ? result({ ...item, recentReviews: [], nextSchedules: rows.filter((row) => row.courseId === id &&
+    return item ? result({ ...item, recentReviews: require('./reviews').publicReviews({ courseId: id }).slice(0, 3), nextSchedules: rows.filter((row) => row.courseId === id &&
       timestamp(row.startTime) > now && row.status < 2) }) : response(1003, '课程不存在')
   }
   if (resource !== 'schedule') return

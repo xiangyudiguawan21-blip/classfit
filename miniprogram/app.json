@@ -23,7 +23,9 @@
     "pages/member/cards/index",
     "pages/member/card/index",
     "pages/member/card-deductions/index",
-    "pages/member/coupons/index"
+    "pages/member/coupons/index",
+    "pages/member/reviews/index",
+    "pages/member/review/index"
   ],
   "window": {
     "navigationBarTitleText": "ClassFit",

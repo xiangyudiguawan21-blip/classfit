@@ -11,7 +11,7 @@ function listing(booking, now) {
     courseName: schedule.courseName, courseType: schedule.courseType, coachName: schedule.coachName,
     venueName: schedule.venueName, startTime: schedule.startTime, endTime: schedule.endTime,
     checkinCode: status === 1 ? checkinCode : null,
-    canCancel: [0, 1].includes(status) && now < timestamp(schedule.startTime), canReview: status === 3,
+    canCancel: [0, 1].includes(status) && now < timestamp(schedule.startTime), canReview: status === 3 && !require('./reviews').hasReview(id),
   }
 }
 

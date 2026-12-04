@@ -1,0 +1,18 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">{{mine ? '我的评价' : '课程评价'}}</view>
+  <view class="inline">
+    <picker disabled="{{loading}}" range="{{mine ? statuses : ratings}}" value="{{filter}}" data-field="filter" bindchange="filter"><view class="input">{{mine ? statuses[filter] : ratings[filter]}}</view></picker>
+    <picker wx:if="{{!mine}}" disabled="{{loading}}" range="{{sorts}}" value="{{sort}}" data-field="sort" bindchange="filter"><view class="input">{{sorts[sort]}}</view></picker>
+  </view>
+  <view wx:if="{{!mine}}" class="inline"><text>仅看有图评价</text><switch checked="{{hasImage}}" disabled="{{loading}}" data-field="hasImage" bindchange="filter" /></view>
+  <view class="panel stack" wx:for="{{records}}" wx:key="id">
+    <view class="row-title">{{mine ? item.courseName : item.anonymous ? '匿名会员' : item.nickname || '会员'}} · {{item.rating}} 星</view>
+    <view wx:if="{{mine}}">{{item.stateLabel}}<text wx:if="{{item.hiddenReason}}"> · {{item.hiddenReason}}</text></view>
+    <view wx:if="{{item.content}}">{{item.content}}</view>
+    <view wx:if="{{item.tagText}}" class="muted">{{item.tagText}}</view>
+    <view class="muted">{{item.createTime}}</view>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+</view>

@@ -3,7 +3,7 @@ const { request } = require('../../../services/request')
 const { bookingStatuses, openPayment } = require('../../../services/booking-state')
 const { serverNow } = require('../../../services/clock')
 const { timestamp } = require('../../../services/transaction-time')
-const { load } = require('../../../services/transaction-page')
+const { load, openPage } = require('../../../services/transaction-page')
 const { drawCode } = require('../../../services/checkin-qr')
 
 const liability = ['用户常规取消', '教练取消免责', '课程下架免责', '不可抗力免责']
@@ -47,6 +47,7 @@ Page({
       if (detail.status !== 1) this.stopQr()
     })
   },
+  openPage,
   resumePayment() {
     const { detail } = this.data
     if (detail.status !== 0 || !detail.payment) return

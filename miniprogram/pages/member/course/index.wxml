@@ -15,7 +15,9 @@
     <view class="panel" wx:for="{{detail.nextSchedules}}" wx:key="id" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage" role="button">
       <view>{{item.startTime}}</view><view class="muted">{{item.venueName}} · ¥{{item.price}} · 余 {{item.remain}}</view>
     </view>
-    <view class="section" wx:if="{{detail.recentReviews.length}}">近期评价</view>
+    <view class="section">课程评价</view>
+    <button class="secondary" data-url="/pages/member/reviews/index?courseId={{detail.id}}" bindtap="openPage">查看课程评价</button>
+    <button wx:if="{{detail.coachId}}" class="secondary" data-url="/pages/member/reviews/index?coachId={{detail.coachId}}" bindtap="openPage">查看教练评价</button>
     <view class="panel" wx:for="{{detail.recentReviews}}" wx:key="id">
       <view>{{item.nickname}} · {{item.rating}} 分</view><view class="muted">{{item.content}}</view>
     </view>

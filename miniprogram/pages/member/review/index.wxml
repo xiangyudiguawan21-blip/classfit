@@ -1,0 +1,21 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack">
+  <view class="title">课后评价</view>
+  <template is="feedback" data="{{loading, error}}" />
+  <button wx:if="{{!booking && error}}" class="secondary" bindtap="refresh">重试</button>
+  <view wx:if="{{booking}}" class="row-title">{{booking.schedule.courseName}}</view>
+  <view class="panel stack" wx:if="{{booking && booking.canReview}}">
+    <view>课程评分</view>
+    <view class="inline">
+      <button wx:for="{{stars}}" wx:key="*this" class="{{item === rating ? 'primary' : 'secondary'}}" disabled="{{submitting}}" data-rating="{{item}}" bindtap="rate">{{item}} 星</button>
+    </view>
+    <textarea class="input" maxlength="500" value="{{content}}" placeholder="分享上课感受（选填）" data-field="content" disabled="{{submitting}}" bindinput="input" />
+    <input class="input" maxlength="60" value="{{tags}}" placeholder="标签用逗号分隔（选填）" data-field="tags" disabled="{{submitting}}" bindinput="input" />
+    <view class="inline"><text>匿名评价</text><switch checked="{{anonymous}}" disabled="{{submitting}}" bindchange="toggle" /></view>
+    <button class="primary" loading="{{submitting}}" disabled="{{submitting || loading}}" bindtap="submit">提交评价</button>
+  </view>
+  <view class="panel stack" wx:elif="{{booking}}">
+    <view>{{notice || '当前预约不可评价。'}}</view>
+    <button class="secondary" data-url="/pages/member/reviews/index" bindtap="openPage">查看我的评价</button>
+  </view>
+</view>

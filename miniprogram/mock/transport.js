@@ -68,6 +68,11 @@ function respond({ url, method, data = {}, header }) {
   const saved = wx.getStorageSync('classfit.mock.identity')
   const owner = identities.get(header.Authorization) ||
     (saved && header.Authorization === 'Bearer ' + saved.token ? saved : null)
+  if (method === 'GET' && url.split('?')[0] === '/review/list') {
+    const query = require('./booking').decodeQuery(url.split('?')[1] || '')
+    return require('./reviews').reviewsResponse({ path: '/review/list', method, query, owner, response,
+      ok: (result) => response(0, 'ok', result) })
+  }
   if (!owner) return response(1001, '请先登录')
   const context = { url, method, response, data, header, owner }
   const booking = bookingResponse(context) || paymentSubstitute(context) || reservationsResponse(context) || coachResponse(context)
@@ -78,7 +83,7 @@ function respond({ url, method, data = {}, header }) {
   const courses = require('./coach-courses').coachCourses(scoped)
   if (courses) return courses
   const batch2 = require('./waitlist').waitlistResponse(scoped) || require('./notifications').notificationsResponse(scoped) ||
-    require('./assets').assetResponse(scoped)
+    require('./assets').assetResponse(scoped) || require('./reviews').reviewsResponse(scoped)
   if (batch2) return batch2
   return response(1500, '此接口暂无离线模拟')
 }
