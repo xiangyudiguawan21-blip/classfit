@@ -28,7 +28,7 @@ Page({
       this.cards = await loadCards()
       this.setData({ choices: cardChoices(this.cards), selected: this.cards.findIndex((card) => card.id === selectedId) + 1 })
     } catch (error) {
-      this.setData({ cardError: '暂时无法读取可用次卡。' + error.message })
+      this.setData({ cardError: '暂时无法读取可用会员卡。' + error.message })
     } finally {
       this.setData({ loading: false })
     }

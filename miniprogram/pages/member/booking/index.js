@@ -3,6 +3,7 @@ const { request } = require('../../../services/request')
 const { serverNow } = require('../../../services/clock')
 const { countdown } = require('../../../services/transaction-time')
 const { load, openPage } = require('../../../services/transaction-page')
+const { unreadCount } = require('../../../services/notifications')
 
 Page({
   data: { authorized: false, nickname: '', upcoming: [], loading: false, error: '' },
@@ -10,6 +11,7 @@ Page({
     const session = requireRole(0)
     this.setData({ authorized: Boolean(session), nickname: session ? session.nickname : '' })
     if (!session) return
+    unreadCount().catch(() => {})
     this.timer = setInterval(() => this.tick(), 1000)
     return this.refresh()
   },

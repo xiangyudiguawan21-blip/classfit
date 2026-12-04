@@ -51,11 +51,13 @@ listPage({
     },
     async authorize(event) {
       if (this.data.acting) return
-      const waitlist = event.currentTarget.dataset.scene === 'waitlist'
+      const group = event.currentTarget.dataset.group
+      const templates = { waitlist: ['WAITLIST_CALL'], booking: ['CLASS_REMIND', 'BOOKING_RESULT', 'REFUND_RESULT'],
+        system: ['SYSTEM_NOTICE'] }
+      if (!templates[group]) return
       this.setData({ acting: true, actionError: '', notice: '' })
       try {
-        const result = await subscribe(waitlist ? ['WAITLIST_CALL'] : ['CLASS_REMIND', 'BOOKING_RESULT', 'REFUND_RESULT'],
-          waitlist ? 'waitlist' : 'booking')
+        const result = await subscribe(templates[group], group === 'waitlist' ? 'waitlist' : 'booking')
         this.setData({ notice: '已授权 ' + result.subscribed.length + ' 项，未授权 ' + result.rejected.length + ' 项。' })
       } catch (error) { this.setData({ actionError: error.message }) }
       finally { this.setData({ acting: false }) }

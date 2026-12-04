@@ -11,7 +11,7 @@ const cancelRules = [
   { hoursBefore: 0, feeRatio: 0.50, deductCredits: 0 },
 ]
 
-function insertBooking(owner, row, quote, now) {
+function insertBooking(owner, row, quote, now, fixture = false) {
   const sequence = String(++serial).padStart(6, '0')
   const orderTail = shanghaiTime(now).replace(/\D/g, '') + sequence
   const booking = {
@@ -42,9 +42,9 @@ function insertBooking(owner, row, quote, now) {
   }
   row.bookedCount += 1
   bookings.push(booking)
-  require('./assets').useAssets(booking, now)
+  if (!fixture) require('./assets').useAssets(booking, now)
   if (booking.payment) payments.set(booking.payment.orderNo, booking)
-  else notifyBooked(booking)
+  else if (!fixture) notifyBooked(booking)
   return booking
 }
 
@@ -69,7 +69,7 @@ function preview(owner, row, data, now, reserved = false) {
   const { status, remain, price } = scheduleView(row, now)
   const { bookingCard, bookingCoupon } = require('./assets')
   const card = cardId && bookingCard(owner, row, cardId, now)
-  const coupon = userCouponId && bookingCoupon(owner, row, userCouponId, price, cardId, now)
+  const coupon = userCouponId && bookingCoupon(owner, userCouponId, price, cardId, now)
   const failCode = status === 0 ? 1206 : now >= timestamp(row.startTime) ? 1207 :
     (status === 2 && !reserved) ? 1201 :
       bookings.some((booking) => booking.userId === owner.userId && booking.schedule === row && [0, 1].includes(booking.status)) ? 1203 :

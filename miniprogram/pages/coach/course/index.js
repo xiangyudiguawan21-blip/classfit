@@ -1,6 +1,6 @@
 const { request } = require('../../../services/request')
 const { requireRole } = require('../../../services/navigation')
-const { load } = require('../../../services/transaction-page')
+const { load, openPage } = require('../../../services/transaction-page')
 
 const auditLabels = ['草稿', '待审核', '已通过', '已驳回']
 const draft = { name: '', type: 1, difficulty: 1, durationMinutes: '60', calories: '0', coverUrl: '', description: '' }
@@ -13,7 +13,7 @@ function formOf(row) {
 
 Page({
   data: { authorized: false, form: draft, course: null, editable: false, dirty: false, writing: false,
-    loading: false, error: '', notice: '', types: ['瑜伽', '搏击', '舞蹈', '力量', '单车', '普拉提', '其他'],
+    loading: false, uncertain: false, error: '', notice: '', types: ['瑜伽', '搏击', '舞蹈', '力量', '单车', '普拉提', '其他'],
     levels: ['入门', '进阶', '高级'] },
   onLoad({ id }) { this.id = id },
   onShow() {
@@ -34,12 +34,13 @@ Page({
   pick(event) {
     this.setData({ ['form.' + event.currentTarget.dataset.field]: Number(event.detail.value) + 1, dirty: true })
   },
+  openPage,
   save() { return this.write('save') },
   submit() { return this.write('submit') },
   withdraw() { return this.write('withdraw') },
   async write(action) {
     const { authorized, course, editable, dirty, writing, loading, form } = this.data
-    if (!authorized || writing || loading) return
+    if (!authorized || writing || loading || this.data.uncertain) return
     if ((action === 'save' && !editable) || (action === 'submit' && (!course || !editable || dirty)) ||
       (action === 'withdraw' && (!course || course.auditStatus !== 1))) return
 
@@ -65,6 +66,10 @@ Page({
         label: auditLabels[result.auditStatus], notice: { save: '草稿已保存', submit: '已提交审核', withdraw: '已撤回审核' }[action] })
       await this.read()
     } catch (error) {
+      if (action === 'save' && !this.id && !error.code) {
+        this.setData({ uncertain: true, error: '暂无法确认草稿是否保存。请先到我的课程查看。' })
+        return
+      }
       if ([1208, 1601].includes(error.code)) {
         this.setData({ editable: false })
         try { await this.read() } catch (_) { /* 保留冲突信息，等待手动刷新。 */ }

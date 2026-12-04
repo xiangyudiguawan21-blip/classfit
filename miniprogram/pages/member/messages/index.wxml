@@ -21,8 +21,9 @@
   <view class="panel stack">
     <view class="row-title">微信订阅提醒</view>
     <view class="muted">{{mock ? '当前为离线模拟。' : '未授权时仍可在消息中心收到通知。'}}</view>
-    <button class="secondary" disabled="{{acting}}" data-scene="booking" bindtap="authorize">订阅预约与退款提醒</button>
-    <button class="secondary" disabled="{{acting}}" data-scene="waitlist" bindtap="authorize">订阅候补递补提醒</button>
+    <button class="secondary" disabled="{{acting}}" data-group="booking" bindtap="authorize">订阅预约与退款提醒</button>
+    <button class="secondary" disabled="{{acting}}" data-group="waitlist" bindtap="authorize">订阅候补递补提醒</button>
+    <button class="secondary" disabled="{{acting}}" data-group="system" bindtap="authorize">订阅系统通知</button>
     <view wx:if="{{notice}}">{{notice}}</view>
   </view>
   <view wx:if="{{actionError}}" class="error" role="alert">{{actionError}}</view>

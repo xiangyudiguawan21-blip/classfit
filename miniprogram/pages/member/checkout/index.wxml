@@ -6,7 +6,7 @@
       <view class="input">结算方式 · {{choices[selected]}}</view>
     </picker>
     <view class="muted" wx:if="{{cardError}}">{{cardError}}</view>
-    <button wx:if="{{cardError && !retrying}}" class="secondary" disabled="{{loading || submitting}}" bindtap="refreshCards">重查可用次卡</button>
+    <button wx:if="{{cardError && !retrying}}" class="secondary" disabled="{{loading || submitting}}" bindtap="refreshCards">重查可用会员卡</button>
     <picker range="{{couponOptions}}" value="{{couponSelected}}" disabled="{{loading || submitting || retrying}}" bindchange="chooseCoupon">
       <view class="input">优惠券 · {{couponOptions[couponSelected]}}</view>
     </picker>
@@ -15,7 +15,7 @@
     <button wx:if="{{couponError && !retrying}}" class="secondary" disabled="{{loading || submitting}}" bindtap="refreshAll">刷新可用优惠券</button>
     <view class="panel stack" wx:if="{{preview && preview.canBook}}">
       <view>场次原价 ¥{{preview.totalAmount}}</view>
-      <view wx:if="{{selected > 0}}">次卡抵扣 ¥{{preview.cardDeduct}}</view>
+      <view wx:if="{{selected > 0}}">会员卡抵扣 ¥{{preview.cardDeduct}}</view>
       <view wx:if="{{preview.couponDiscount}}">优惠券抵扣 ¥{{preview.couponDiscount}}</view>
       <view class="money">应付 ¥{{preview.payAmount}}</view>
     </view>

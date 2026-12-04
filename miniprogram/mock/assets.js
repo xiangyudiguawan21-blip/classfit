@@ -22,7 +22,11 @@ function memberCards(owner, now) {
     cards.set(demoCard, { id: demoCard, userId: demoMember, name: '10 次搏击卡', status: 1, type: 1,
       totalCredits: 10, usedCredits: 0, price: 399, validFrom: shanghaiTime(now), validUntil: null, version: 0 })
   }
-  return [...cards.values()].reverse().filter((card) => card.userId === owner.userId)
+  const mine = [...cards.values()].reverse().filter((card) => card.userId === owner.userId)
+  for (const card of mine) {
+    if (card.status === 1 && card.validUntil && now > timestamp(card.validUntil)) card.status = 3
+  }
+  return mine
 }
 
 function cardView({ userId, ...card }) {
@@ -39,7 +43,7 @@ function bookingCard(owner, row, cardId, now) {
     (cardId !== demoCard || row.courseType === 2))
 }
 
-function quoteCoupon(owner, row, coupon, amount, cardId, now) {
+function quoteCoupon(owner, coupon, amount, cardId, now) {
   const userCouponId = coupon.id
   const { name, type, thresholdAmount } = coupon
   const reason = coupon.userId !== owner.userId || couponView(coupon, now).status !== 0 ? '优惠券已过期或已使用' :
@@ -51,9 +55,9 @@ function quoteCoupon(owner, row, coupon, amount, cardId, now) {
   return { userCouponId, name, type, discountAmount, payAmount: money(amount - discountAmount) }
 }
 
-function bookingCoupon(owner, row, couponId, amount, cardId, now) {
+function bookingCoupon(owner, couponId, amount, cardId, now) {
   const coupon = coupons.find((item) => item.id === couponId && item.userId === owner.userId)
-  return coupon && quoteCoupon(owner, row, coupon, amount, cardId, now)
+  return coupon && quoteCoupon(owner, coupon, amount, cardId, now)
 }
 
 function recordDeduction(card, type, credits, bookingId, amount, remark, now) {
@@ -135,7 +139,7 @@ function assetResponse({ path, method, query, data, owner, header, response, ok,
     const row = schedules.find((item) => item.id === query.scheduleId)
     if (!row) return response(1209, '场次不存在')
     const amount = query.amount === undefined ? row.price : Number(query.amount)
-    const quotes = held.map((coupon) => quoteCoupon(owner, row, coupon, amount, query.cardId, now))
+    const quotes = held.map((coupon) => quoteCoupon(owner, coupon, amount, query.cardId, now))
     return ok({ scheduleId: row.id, totalAmount: amount, usable: quotes.filter((coupon) => !coupon.code)
       .sort((a, b) => b.discountAmount - a.discountAmount).slice(0, 10), unusable: quotes.filter((coupon) => coupon.code) })
   }

@@ -2,7 +2,8 @@
 <view class="screen stack" wx:if="{{authorized}}">
   <view class="title">{{course ? course.name : '新建课程草稿'}}</view>
   <template is="feedback" data="{{loading, error}}" />
-  <button wx:if="{{error && !editable}}" class="secondary" disabled="{{loading || writing}}" bindtap="refresh">刷新课程</button>
+  <button wx:if="{{uncertain}}" class="secondary" data-url="/pages/coach/courses/index" bindtap="openPage">查看我的课程</button>
+  <button wx:elif="{{error && !editable}}" class="secondary" disabled="{{loading || writing}}" bindtap="refresh">刷新课程</button>
   <view wx:if="{{notice}}" class="panel">{{notice}}</view>
   <view class="panel stack" wx:if="{{course}}">
     <view>{{label}} · {{course.status === 1 ? '已上架' : '未上架'}}</view>
@@ -19,7 +20,7 @@
     <view>热量（千卡）</view><input class="input" type="number" maxlength="4" value="{{form.calories}}" disabled="{{writing}}" data-field="calories" bindinput="input" />
     <view>封面 URL</view><input class="input" maxlength="255" value="{{form.coverUrl}}" disabled="{{writing}}" data-field="coverUrl" bindinput="input" />
     <view>课程介绍</view><textarea class="input" maxlength="2000" value="{{form.description}}" disabled="{{writing}}" data-field="description" bindinput="input" />
-    <button class="primary" disabled="{{writing || loading}}" bindtap="save">保存草稿</button>
+    <button class="primary" disabled="{{writing || loading || uncertain}}" bindtap="save">保存草稿</button>
     <button wx:if="{{course}}" class="secondary" disabled="{{dirty || writing || loading}}" bindtap="submit">提交审核</button>
   </view>
   <view class="panel stack" wx:elif="{{course}}">

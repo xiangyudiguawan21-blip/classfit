@@ -7,7 +7,8 @@ const mockCoachUser = '1847362910283746302'
 const demo = { userId: '1847362910283746305', nickname: '演示会员' }
 for (const suffix of ['6704', '6705']) {
   const schedule = schedules.find((row) => row.id.endsWith(suffix))
-  insertBooking(demo, schedule, true, Date.now() - 7 * 86400000)
+  insertBooking(demo, schedule, { needPay: false, payAmount: 0, couponDiscount: 0,
+    cardId: '1847362910283747101', userCouponId: null, deductCredits: 1 }, Date.now() - 7 * 86400000, true)
 }
 
 function coachResponse({ url, method, data, owner, response }) {
