@@ -1,0 +1,31 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">{{course ? course.name : '新建课程草稿'}}</view>
+  <template is="feedback" data="{{loading, error}}" />
+  <button wx:if="{{error && !editable}}" class="secondary" disabled="{{loading || writing}}" bindtap="refresh">刷新课程</button>
+  <view wx:if="{{notice}}" class="panel">{{notice}}</view>
+  <view class="panel stack" wx:if="{{course}}">
+    <view>{{label}} · {{course.status === 1 ? '已上架' : '未上架'}}</view>
+    <view wx:if="{{course.submitTime}}">提审时间 {{course.submitTime}}</view>
+    <view wx:if="{{course.auditTime}}">审核时间 {{course.auditTime}}</view>
+    <view wx:if="{{course.publishTime}}">上架时间 {{course.publishTime}}</view>
+    <view wx:if="{{course.auditStatus === 3}}" class="error">驳回原因 {{course.auditRemark || '未提供'}}</view>
+  </view>
+  <view class="panel stack" wx:if="{{editable}}">
+    <view>课程名称</view><input class="input" maxlength="100" value="{{form.name}}" disabled="{{writing}}" data-field="name" bindinput="input" />
+    <view>课程类型</view><picker disabled="{{writing}}" range="{{types}}" value="{{form.type - 1}}" data-field="type" bindchange="pick"><view class="input">{{types[form.type - 1]}}</view></picker>
+    <view>难度</view><picker disabled="{{writing}}" range="{{levels}}" value="{{form.difficulty - 1}}" data-field="difficulty" bindchange="pick"><view class="input">{{levels[form.difficulty - 1]}}</view></picker>
+    <view>时长（分钟）</view><input class="input" type="number" maxlength="3" value="{{form.durationMinutes}}" disabled="{{writing}}" data-field="durationMinutes" bindinput="input" />
+    <view>热量（千卡）</view><input class="input" type="number" maxlength="4" value="{{form.calories}}" disabled="{{writing}}" data-field="calories" bindinput="input" />
+    <view>封面 URL</view><input class="input" maxlength="255" value="{{form.coverUrl}}" disabled="{{writing}}" data-field="coverUrl" bindinput="input" />
+    <view>课程介绍</view><textarea class="input" maxlength="2000" value="{{form.description}}" disabled="{{writing}}" data-field="description" bindinput="input" />
+    <button class="primary" disabled="{{writing || loading}}" bindtap="save">保存草稿</button>
+    <button wx:if="{{course}}" class="secondary" disabled="{{dirty || writing || loading}}" bindtap="submit">提交审核</button>
+  </view>
+  <view class="panel stack" wx:elif="{{course}}">
+    <image wx:if="{{course.coverUrl}}" class="cover" src="{{course.coverUrl}}" mode="aspectFill" />
+    <view>{{types[course.type - 1]}} · {{levels[course.difficulty - 1]}} · {{course.durationMinutes}} 分钟</view>
+    <view wx:if="{{course.description}}">{{course.description}}</view>
+    <button wx:if="{{course.auditStatus === 1}}" class="secondary" disabled="{{writing || loading}}" bindtap="withdraw">撤回审核</button>
+  </view>
+</view>

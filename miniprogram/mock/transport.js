@@ -72,6 +72,11 @@ function respond({ url, method, data = {}, header }) {
   const context = { url, method, response, data, header, owner }
   const booking = bookingResponse(context) || paymentSubstitute(context) || reservationsResponse(context) || coachResponse(context)
   if (booking) return booking
+  const [path, search = ''] = url.split('?')
+  const query = require('./booking').decodeQuery(search)
+  const scoped = { ...context, path, query, now: Date.now(), ok: (result) => response(0, 'ok', result) }
+  const courses = require('./coach-courses').coachCourses(scoped)
+  if (courses) return courses
   return response(1500, '此接口暂无离线模拟')
 }
 

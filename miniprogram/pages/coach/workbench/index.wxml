@@ -1,6 +1,7 @@
 <import src="../../transaction.wxml" />
 <view class="screen stack" wx:if="{{authorized}}">
   <view class="title">教练工作台</view>
+  <button class="primary" data-url="/pages/coach/courses/index" bindtap="openPage">我的课程</button>
   <view class="section">{{date || '今日'}}课表</view>
   <view class="inline">
     <picker mode="date" value="{{date}}" bindchange="chooseDate"><view class="input">选择日期</view></picker>

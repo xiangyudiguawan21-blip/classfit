@@ -1,0 +1,20 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">我的课程</view>
+  <button class="primary" data-url="/pages/coach/course/index" bindtap="openPage">新建课程草稿</button>
+  <view class="inline">
+    <input class="input" maxlength="50" placeholder="课程名称" value="{{keyword}}" bindinput="keyword" bindconfirm="refresh" />
+    <button class="secondary" disabled="{{loading}}" bindtap="refresh">搜索</button>
+  </view>
+  <view class="inline">
+    <picker disabled="{{loading}}" range="{{auditOptions}}" value="{{audit}}" data-field="audit" bindchange="filter"><view class="input">{{auditOptions[audit]}}</view></picker>
+    <picker disabled="{{loading}}" range="{{listingOptions}}" value="{{listing}}" data-field="listing" bindchange="filter"><view class="input">{{listingOptions[listing]}}</view></picker>
+  </view>
+  <view class="panel stack" wx:for="{{records}}" wx:key="id" data-url="/pages/coach/course/index?id={{item.id}}" bindtap="openPage" role="button">
+    <view class="row-title">{{item.name}}</view>
+    <view>{{item.durationMinutes}} 分钟 · {{item.auditLabel}} · {{item.status === 1 ? '上架' : '下架'}}</view>
+    <view wx:if="{{item.auditStatus === 3 && item.auditRemark}}" class="error">{{item.auditRemark}}</view>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+</view>

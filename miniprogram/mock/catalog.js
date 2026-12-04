@@ -46,6 +46,7 @@ function catalogResponse({ url, method, response }) {
   const result = (data) => response(0, 'ok', data)
   const now = Date.now()
   const rows = schedules.map((row) => scheduleView(row, now)).sort((a, b) => a.startTime.localeCompare(b.startTime))
+  const visibleCourses = courses.concat(require('./coach-courses').publishedCourses())
   const [ , resource, id, suffix ] = path.split('/')
   if (resource === 'venue' && id === 'list') {
     const keyword = query.keyword || ''
@@ -53,16 +54,16 @@ function catalogResponse({ url, method, response }) {
       (item.name + item.address).includes(keyword)), query))
   }
   if (resource === 'venue' && /^\d+$/.test(id)) {
-    return id === venue.id ? result({ ...venue, courses, coaches: [coach] }) : response(1003, '场馆不存在')
+    return id === venue.id ? result({ ...venue, courses: visibleCourses, coaches: [coach] }) : response(1003, '场馆不存在')
   }
   if (resource === 'course' && id === 'list') {
-    return result(paginate(courses.filter((item) => item.name.includes(query.keyword || '') &&
+    return result(paginate(visibleCourses.filter((item) => item.name.includes(query.keyword || '') &&
       (!query.type || String(item.type) === query.type) &&
       (!query.difficulty || String(item.difficulty) === query.difficulty) &&
       (!query.minRating || item.avgRating >= Number(query.minRating))), query))
   }
   if (resource === 'course' && /^\d+$/.test(id)) {
-    const item = courses.find((course) => course.id === id)
+    const item = visibleCourses.find((course) => course.id === id)
     return item ? result({ ...item, recentReviews: [], nextSchedules: rows.filter((row) => row.courseId === id &&
       timestamp(row.startTime) > now && row.status < 2) }) : response(1003, '课程不存在')
   }
@@ -96,4 +97,4 @@ function catalogResponse({ url, method, response }) {
   return result({ ...row, myBookingStatus: null, myWaitlistStatus: null, serverTime: shanghaiTime(now) })
 }
 
-module.exports = { catalogResponse, paginate, schedules, scheduleView }
+module.exports = { catalogResponse, paginate, schedules, scheduleView, coach, courses }
