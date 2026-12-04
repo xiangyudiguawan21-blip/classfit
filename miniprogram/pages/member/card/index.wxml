@@ -1,0 +1,21 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack">
+  <template is="feedback" data="{{loading, error}}" />
+  <button wx:if="{{error}}" class="secondary" bindtap="refresh">重试</button>
+  <block wx:if="{{card}}">
+    <view class="title">{{card.name}}</view>
+    <view class="panel stack">
+      <view>{{status}} · ¥{{card.price}}</view>
+      <view>{{card.remainCredits === null ? '不限次' : '剩余 ' + card.remainCredits + ' / ' + card.totalCredits + ' 次'}}</view>
+      <view wx:if="{{card.validFrom}}">生效时间 {{card.validFrom}}</view>
+      <view wx:if="{{card.validUntil}}">有效至 {{card.validUntil}}</view>
+      <button wx:if="{{canResume}}" class="primary" bindtap="resume">查看购卡支付单</button>
+    </view>
+    <view class="section">最近流水</view>
+    <view class="panel stack" wx:for="{{card.recentDeductions}}" wx:key="id">
+      <view>{{item.remark}} · {{item.credits}} 次</view><view class="muted">{{item.createTime}}</view>
+    </view>
+    <view wx:if="{{!card.recentDeductions.length}}" class="muted">暂无最近流水</view>
+    <button class="secondary" data-url="/pages/member/card-deductions/index?cardId={{card.id}}" bindtap="openPage">查看全部流水</button>
+  </block>
+</view>

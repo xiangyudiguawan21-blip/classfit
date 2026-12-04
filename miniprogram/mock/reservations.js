@@ -1,4 +1,4 @@
-const { bookings, decodeQuery, expireUnpaid, refundCredit } = require('./booking')
+const { bookings, decodeQuery, expireUnpaid } = require('./booking')
 const { paginate } = require('./catalog')
 const { timestamp, shanghaiTime } = require('../services/transaction-time')
 
@@ -69,14 +69,14 @@ function reservationsResponse({ url, method, data, owner, response }) {
   const refundNo = refundAmount > 0 ? 'R' + booking.orderNo.slice(1) : null
   booking.refund = refundNo ? { refundNo, refundAmount, refundStatus: 0 } : null
   booking.schedule.bookedCount -= 1
-  if (refundCredits) refundCredit(refundCredits)
+  const couponReturned = require('./assets').returnAssets(booking, refundCredits, now)
   const waitlistNotified = require('./waitlist').advanceWaitlist(booking.schedule, now)
   require('./notifications').notify(owner.userId, 3, '预约已取消', row.courseName, 'booking', row.id)
   if (refundNo) require('./notifications').notify(owner.userId, 6, '退款处理中',
     row.courseName + ' · ¥' + refundAmount.toFixed(2), 'booking', row.id)
   return ok({
     bookingId: booking.id, status: booking.status, liabilityType: booking.liabilityType, cancelTime: booking.cancelTime,
-    cancelPenalty, refundAmount, refundCredits, couponReturned: false, pointsDeducted: 0, refundNo,
+    cancelPenalty, refundAmount, refundCredits, couponReturned, pointsDeducted: 0, refundNo,
     refundStatus: refundNo ? 0 : null, ruleName: ratio ? '开课前阶梯扣费（' + ratio * 100 + '%）' : '免费取消',
     waitlistNotified,
   })

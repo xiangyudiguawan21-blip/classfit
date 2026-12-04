@@ -9,7 +9,14 @@
     <view>{{item.startTime}} · {{item.venueName}}</view>
     <view>{{item.label}}<text wx:if="{{item.status === 0}}"> · 第 {{item.position}} 位 / {{item.waitlistCount}} 人</text></view>
     <view wx:if="{{item.locked}}">锁位截止 {{item.expireAt}} <text wx:if="{{item.remaining}}">· 剩余 {{item.remaining}}</text></view>
-    <button wx:if="{{item.canConfirm}}" class="primary" disabled="{{busy || loading}}" data-id="{{item.id}}" bindtap="confirm">确认递补</button>
+    <button wx:if="{{item.canConfirm && assetId !== item.id}}" class="secondary" disabled="{{busy || loading || assetLoading}}" data-id="{{item.id}}" bindtap="chooseAssets">选择结算方式</button>
+    <block wx:if="{{item.canConfirm && assetId === item.id}}">
+      <view wx:if="{{assetLoading}}" class="muted">正在查询可用卡券…</view>
+      <picker disabled="{{busy || assetLoading}}" range="{{cardOptions}}" value="{{cardIndex}}" bindchange="chooseCard"><view class="input">{{cardOptions[cardIndex]}}</view></picker>
+      <picker disabled="{{busy || assetLoading}}" range="{{couponOptions}}" value="{{couponIndex}}" bindchange="chooseCoupon"><view class="input">{{couponOptions[couponIndex]}}</view></picker>
+      <view wx:for="{{unusable}}" wx:for-item="coupon" wx:key="userCouponId" class="muted">{{coupon.name}} · {{coupon.reason}}</view>
+    </block>
+    <button wx:if="{{item.canConfirm}}" class="primary" disabled="{{busy || loading || assetLoading}}" data-id="{{item.id}}" bindtap="confirm">确认递补</button>
     <button wx:if="{{item.active}}" class="secondary" disabled="{{busy || loading}}" data-id="{{item.id}}" bindtap="cancel">{{item.locked ? '放弃锁位' : '退出候补'}}</button>
     <button wx:if="{{item.convertedBookingId}}" class="secondary" data-url="/pages/member/reservation/index?id={{item.convertedBookingId}}" bindtap="openPage">查看正式预约</button>
   </view>

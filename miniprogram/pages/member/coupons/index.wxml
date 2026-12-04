@@ -1,0 +1,25 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">{{mine ? '我的优惠券' : '领券中心'}}</view>
+  <view class="inline">
+    <button class="{{mine ? 'secondary' : 'primary'}}" disabled="{{loading || !!receiving}}" data-mine="no" bindtap="switchList">领券中心</button>
+    <button class="{{mine ? 'primary' : 'secondary'}}" disabled="{{loading || !!receiving}}" data-mine="yes" bindtap="switchList">我的优惠券</button>
+  </view>
+  <view class="inline">
+    <picker disabled="{{loading || !!receiving || !!retryId}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input">{{types[type]}}</view></picker>
+    <picker wx:if="{{mine}}" disabled="{{loading}}" range="{{statuses}}" value="{{status}}" data-field="status" bindchange="filter"><view class="input">{{statuses[status]}}</view></picker>
+  </view>
+  <view wx:if="{{notice}}">{{notice}}</view>
+  <view wx:if="{{actionError}}" class="error">{{actionError}}</view>
+  <view class="panel stack {{mine && item.status === 2 ? 'muted' : ''}}" wx:for="{{records}}" wx:key="id">
+    <view class="row-title">{{item.name}} · {{mine ? item.statusLabel : item.typeLabel}}</view>
+    <view>门槛 ¥{{item.thresholdAmount}}<text wx:if="{{item.discountAmount}}"> · 减 ¥{{item.discountAmount}}</text><text wx:if="{{item.discountRatio}}"> · 折扣比例 {{item.discountRatio}}</text></view>
+    <view wx:if="{{mine}}">有效至 {{item.expiredAt}}</view>
+    <block wx:else>
+      <view>已领 {{item.receivedCount}} / {{item.perUserLimit}} · 剩余 {{item.remainStock}}</view>
+      <button class="primary" disabled="{{loading || !!receiving || (retryId ? retryId !== item.id : !item.canReceive)}}" data-id="{{item.id}}" bindtap="receive">{{retryId === item.id ? '重试本次领取' : item.canReceive ? '领取' : '暂不可领'}}</button>
+    </block>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+</view>

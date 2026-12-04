@@ -77,7 +77,8 @@ function respond({ url, method, data = {}, header }) {
   const scoped = { ...context, path, query, now: Date.now(), ok: (result) => response(0, 'ok', result) }
   const courses = require('./coach-courses').coachCourses(scoped)
   if (courses) return courses
-  const batch2 = require('./waitlist').waitlistResponse(scoped) || require('./notifications').notificationsResponse(scoped)
+  const batch2 = require('./waitlist').waitlistResponse(scoped) || require('./notifications').notificationsResponse(scoped) ||
+    require('./assets').assetResponse(scoped)
   if (batch2) return batch2
   return response(1500, '此接口暂无离线模拟')
 }

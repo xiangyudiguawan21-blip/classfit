@@ -4,6 +4,7 @@ const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, timestamp } = require('../../../services/transaction-time')
 const { openPayment } = require('../../../services/booking-state')
+const { loadCards, cardChoices, loadCoupons, couponChoices } = require('../../../services/checkout-assets')
 
 function ask(title, content) {
   return new Promise((resolve) => wx.showModal({ title, content, success: ({ confirm }) => resolve(confirm), fail: () => resolve(false) }))
@@ -21,8 +22,8 @@ function view(row, ready) {
 listPage({
   path: '/waitlist/my',
   decorate: (row, page) => view(row, page.clockReady),
-  data: { busy: false, message: '', actionError: '', focusId: '' },
-  setup(options) { this.setData({ focusId: options.id || '' }); this.confirmations = new Map() },
+  data: { busy: false, message: '', actionError: '', focusId: '', assetId: '', assetLoading: false, cardIndex: 0, couponIndex: 0, cardOptions: [], couponOptions: [], unusable: [] },
+  setup(options) { this.setData({ focusId: options.id || '' }); this.confirmations = new Map(); this.cards = []; this.coupons = [] },
   methods: {
     async onShow() {
       if (!requireRole(0)) return
@@ -71,29 +72,66 @@ listPage({
       } finally { this.polling = false }
     },
     async offer() {
-      if (!this.active || this.offered || this.data.busy) return
+      if (!this.active || this.offered || this.data.busy || this.data.assetId) return
       const row = this.data.records.find((item) => item.canConfirm && item.id === this.data.focusId) ||
         this.data.records.find((item) => item.canConfirm)
       if (row) { this.offered = true; await this.confirm({ currentTarget: { dataset: { id: row.id } } }) }
     },
+    async chooseAssets(event) {
+      const { id } = event.currentTarget.dataset
+      const row = this.data.records.find((item) => item.id === id)
+      if (!row || !row.canConfirm || this.data.busy || this.data.assetLoading || this.confirmations.has(id)) return
+      this.setData({ assetId: id, assetLoading: true, cardIndex: 0, couponIndex: 0, actionError: '', unusable: [] })
+      this.cards = []
+      this.coupons = []
+      try {
+        this.cards = await loadCards()
+        await this.refreshCoupons(row)
+      } catch (error) {
+        this.setData({ actionError: error.message })
+      } finally {
+        this.setData({ assetLoading: false, cardOptions: cardChoices(this.cards), couponOptions: couponChoices(this.coupons) })
+      }
+    },
+    async refreshCoupons(row) {
+      const card = this.cards[this.data.cardIndex - 1]
+      this.coupons = []
+      this.setData({ couponIndex: 0, couponOptions: couponChoices([]), unusable: [] })
+      const result = await loadCoupons(row.scheduleId, card && card.id)
+      this.coupons = result.usable
+      this.setData({ couponOptions: couponChoices(this.coupons), unusable: result.unusable })
+    },
+    async chooseCard(event) {
+      const row = this.data.records.find((item) => item.id === this.data.assetId)
+      if (!row || this.data.busy || this.data.assetLoading || this.confirmations.has(row.id)) return
+      this.setData({ cardIndex: Number(event.detail.value), assetLoading: true, actionError: '' })
+      try { await this.refreshCoupons(row) }
+      catch (error) { this.setData({ actionError: error.message }) }
+      finally { this.setData({ assetLoading: false }) }
+    },
+    chooseCoupon(event) { this.setData({ couponIndex: Number(event.detail.value) }) },
     async confirm(event) {
       const { id } = event.currentTarget.dataset
       const row = this.data.records.find((item) => item.id === id)
-      if (this.data.busy || !row || !view(row, this.clockReady).canConfirm) return
+      if (this.data.busy || this.data.assetLoading || !row || !view(row, this.clockReady).canConfirm) return
       let operation = this.confirmations.get(id)
       this.setData({ busy: true, actionError: '', message: '' })
       try {
         if (!operation) {
-          const agreed = await ask('确认候补名额', row.courseName + ' · 锁位至 ' + row.expireAt + '。确认后生成预约，可继续在线支付。')
+          const card = this.data.assetId === id && this.cards[this.data.cardIndex - 1]
+          const coupon = this.data.assetId === id && this.coupons[this.data.couponIndex - 1]
+          const agreed = await ask('确认候补名额', row.courseName + ' · 锁位至 ' + row.expireAt +
+            '。结算方式：' + (card ? card.name : '在线支付') + (coupon ? ' · ' + coupon.name : '') + '。')
           if (!agreed || !this.active) return
           const path = '/waitlist/' + encodeURIComponent(id) + '/confirm'
-          operation = createRequest({ path, method: 'POST', data: {},
+          operation = createRequest({ path, method: 'POST', data: { ...(card ? { cardId: card.id } : {}),
+            ...(coupon ? { userCouponId: coupon.userCouponId } : {}) },
             canSend: () => this.active && this.clockReady && serverNow() <= timestamp(row.expireAt) })
           this.confirmations.set(id, operation)
         }
         const result = await operation()
         this.confirmations.delete(id)
-        this.setData({ message: '候补已转正' })
+        this.setData({ message: '候补已转正', assetId: '' })
         await this.refresh()
         if (result.needPay) openPayment(result.paymentOrderNo)
         else wx.navigateTo({ url: pageUrl('member/reservation', { id: result.bookingId }) })

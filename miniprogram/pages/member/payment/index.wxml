@@ -5,7 +5,8 @@
   <view class="panel stack" wx:if="{{order}}">
     <view>支付单 {{order.orderNo}}</view>
     <view class="row-title">¥{{order.amount}} · {{label}}</view>
-    <view>预约状态 · {{bookingLabel}}</view>
+    <view wx:if="{{cardPurchase}}">会员卡状态 · {{cardLabel}}</view>
+    <view wx:elif="{{bookingLabel}}">预约状态 · {{bookingLabel}}</view>
     <block wx:if="{{pending}}">
       <view wx:if="{{!deadline}}">暂无法确认支付截止时间，请刷新支付单</view>
       <view wx:elif="{{!clockReady}}">暂无法校准服务端时间，请刷新支付单</view>
@@ -17,5 +18,6 @@
     </block>
   </view>
   <button class="secondary" disabled="{{paying || loading}}" bindtap="refresh">刷新支付单</button>
-  <button class="secondary" disabled="{{paying}}" bindtap="viewBookings">查看我的预约</button>
+  <button wx:if="{{cardPurchase}}" class="secondary" disabled="{{paying}}" bindtap="viewCard">查看会员卡</button>
+  <button wx:else class="secondary" disabled="{{paying}}" bindtap="viewBookings">查看我的预约</button>
 </view>

@@ -3,5 +3,7 @@
   <view class="panel row-title">{{nickname || '会员'}}</view>
   <button class="secondary" data-url="/pages/member/waitlist/index" bindtap="openPage">我的候补</button>
   <button class="secondary" data-url="/pages/member/messages/index" bindtap="openPage">消息中心{{unread ? ' · ' + unread + ' 条未读' : ''}}</button>
+  <button class="secondary" data-url="/pages/member/cards/index" bindtap="openPage">会员卡与扣次流水</button>
+  <button class="secondary" data-url="/pages/member/coupons/index?mine=1" bindtap="openPage">优惠券</button>
   <button class="secondary" bindtap="signOut">退出登录</button>
 </view>

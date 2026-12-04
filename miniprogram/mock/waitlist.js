@@ -1,5 +1,5 @@
 const { schedules, paginate } = require('./catalog')
-const { bookings, insertBooking } = require('./booking')
+const { preview, insertBooking } = require('./booking')
 const { timestamp, shanghaiTime } = require('../services/transaction-time')
 
 const records = []
@@ -95,12 +95,10 @@ function waitlistResponse({ path, method, query, data, owner, header, now, respo
     if (row.convertedBookingId) return response(1203, '该候补已确认')
     if (row.status === 3 || now >= timestamp(schedule.startTime)) return response(1303, '递补确认已超时')
     if (row.status !== 1) return response(1302, '候补未递补或已失效')
-    if (bookings.some((booking) => booking.userId === owner.userId && booking.schedule === schedule && [0, 1].includes(booking.status))) {
-      return response(1203, '已有该场次预约')
-    }
-
+    const quote = preview(owner, schedule, data, now, true)
+    if (!quote.canBook) return response(quote.failCode, quote.failMsg)
     schedule.bookedCount -= 1
-    const booking = insertBooking(owner, schedule, false, now)
+    const booking = insertBooking(owner, schedule, quote, now)
     row.convertedBookingId = booking.id
     const result = { waitlistId: row.id, waitlistStatus: row.status, bookingId: booking.id, orderNo: booking.orderNo,
       bookingStatus: booking.status, payAmount: booking.payAmount, needPay: booking.status === 0,

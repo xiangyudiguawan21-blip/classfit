@@ -2,15 +2,18 @@ const { requireRole } = require('../../../services/navigation')
 const { request, createRequest } = require('../../../services/request')
 const { cacheDeadline, openPayment } = require('../../../services/booking-state')
 const { load } = require('../../../services/transaction-page')
+const { loadCards, cardChoices, loadCoupons, couponChoices } = require('../../../services/checkout-assets')
 
 Page({
   data: {
     choices: ['在线支付'], selected: 0, preview: null, cardError: '', error: '', loading: false,
+    couponOptions: ['不使用优惠券'], couponSelected: 0, unusable: [], couponError: '',
     submitting: false, retrying: false, result: null, duplicate: false,
   },
   onLoad({ scheduleId }) {
     this.scheduleId = scheduleId
     this.cards = []
+    this.coupons = []
   },
   onShow() {
     if (!requireRole(0) || this.initialized) return
@@ -21,36 +24,50 @@ Page({
     if (this.data.loading || this.operation) return
     this.setData({ loading: true, cardError: '' })
     try {
-      const cards = []
-      let page = 1
-      let pages
-      do {
-        const result = await request({ path: '/card/list', query: { status: 1, page: page++, pageSize: 100 } })
-        cards.push(...result.records.filter((card) => card.type === 1 && card.remainCredits > 0))
-        pages = result.pages
-      } while (page <= pages)
-      this.cards = cards
-      this.setData({ choices: ['在线支付'].concat(cards.map((card) => card.name + ' · 剩余 ' + card.remainCredits + ' 次')) })
+      const selectedId = this.cards[this.data.selected - 1]?.id
+      this.cards = await loadCards()
+      this.setData({ choices: cardChoices(this.cards), selected: this.cards.findIndex((card) => card.id === selectedId) + 1 })
     } catch (error) {
       this.setData({ cardError: '暂时无法读取可用次卡。' + error.message })
     } finally {
       this.setData({ loading: false })
     }
-    return this.refresh()
+    return this.refresh(true)
   },
   choose(event) {
     if (this.operation || this.data.loading || this.data.submitting) return
-    this.setData({ selected: Number(event.detail.value), duplicate: false })
+    this.setData({ selected: Number(event.detail.value), couponSelected: 0, duplicate: false })
+    return this.refresh(true)
+  },
+  chooseCoupon(event) {
+    if (this.operation || this.data.loading || this.data.submitting) return
+    this.setData({ couponSelected: Number(event.detail.value), duplicate: false })
     return this.refresh()
+  },
+  refreshAll() { return this.refresh(true) },
+  async fetchCoupons() {
+    const previous = this.coupons[this.data.couponSelected - 1]?.userCouponId
+    try {
+      const result = await loadCoupons(this.scheduleId, this.payload().cardId)
+      this.coupons = result.usable
+      this.setData({ couponOptions: couponChoices(this.coupons), couponSelected: this.coupons
+        .findIndex((coupon) => coupon.userCouponId === previous) + 1, unusable: result.unusable, couponError: '' })
+    } catch (error) {
+      this.coupons = []
+      this.setData({ couponOptions: couponChoices([]), couponSelected: 0, unusable: [], couponError: error.message })
+    }
   },
   payload() {
     const card = this.cards[this.data.selected - 1]
-    return { scheduleId: this.scheduleId, ...(card ? { cardId: card.id } : {}) }
+    const coupon = this.coupons[this.data.couponSelected - 1]
+    return { scheduleId: this.scheduleId, ...(card ? { cardId: card.id } : {}),
+      ...(coupon ? { userCouponId: coupon.userCouponId } : {}) }
   },
-  refresh() {
+  refresh(reloadCoupons = false) {
     if (this.operation || this.data.loading) return
     this.setData({ preview: null, duplicate: false })
     return load(this, async () => {
+      if (reloadCoupons === true) await this.fetchCoupons()
       let preview
       try {
         preview = await request({ path: '/booking/preview', method: 'POST', data: this.payload() })

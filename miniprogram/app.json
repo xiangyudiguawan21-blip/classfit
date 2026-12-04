@@ -19,7 +19,11 @@
     "pages/coach/courses/index",
     "pages/coach/course/index",
     "pages/member/waitlist/index",
-    "pages/member/messages/index"
+    "pages/member/messages/index",
+    "pages/member/cards/index",
+    "pages/member/card/index",
+    "pages/member/card-deductions/index",
+    "pages/member/coupons/index"
   ],
   "window": {
     "navigationBarTitleText": "ClassFit",

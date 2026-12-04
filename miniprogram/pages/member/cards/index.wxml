@@ -1,0 +1,30 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">会员卡</view>
+  <view class="panel stack">
+    <view class="row-title">购卡中心</view>
+    <block wx:if="{{!purchase}}">
+      <picker disabled="{{buying || retrying}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="choose"><view class="input">卡种 · {{types[type]}}</view></picker>
+      <picker wx:if="{{type === 0}}" disabled="{{buying || retrying}}" range="{{quantities}}" value="{{quantity}}" data-field="quantity" bindchange="choose"><view class="input">次数 · {{quantities[quantity]}}</view></picker>
+      <button class="primary" loading="{{buying}}" disabled="{{buying}}" bindtap="buy">{{retrying ? '重试本次购卡' : '生成购卡订单'}}</button>
+    </block>
+    <block wx:else>
+      <view>{{purchase.name}} · ¥{{purchase.amount}}</view>
+      <button class="primary" bindtap="viewPurchase">{{purchase.needPay ? '前往模拟收银台' : '查看会员卡'}}</button>
+      <button class="secondary" bindtap="resetPurchase">另购一张</button>
+    </block>
+    <view wx:if="{{purchaseError}}" class="error">{{purchaseError}}</view>
+  </view>
+  <view class="section">我的会员卡</view>
+  <view class="inline">
+    <picker disabled="{{loading}}" range="{{filters}}" value="{{filter}}" data-field="filter" bindchange="choose"><view class="input">{{filters[filter]}}</view></picker>
+    <button class="secondary" data-url="/pages/member/card-deductions/index" bindtap="openPage">扣次流水</button>
+  </view>
+  <view class="panel stack" wx:for="{{records}}" wx:key="id" data-url="/pages/member/card/index?id={{item.id}}" bindtap="openPage" role="button">
+    <view class="row-title">{{item.name}} · {{item.statusLabel}}</view>
+    <view>{{item.typeLabel}} · {{item.remainCredits === null ? '不限次' : '剩余 ' + item.remainCredits + ' 次'}}</view>
+    <view wx:if="{{item.validUntil}}" class="muted">有效至 {{item.validUntil}}</view>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+</view>

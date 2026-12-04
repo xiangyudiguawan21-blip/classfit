@@ -8,6 +8,7 @@ const idempotentWrites = [
   /^\/booking$/,
   /^\/payment\/mock-pay$/,
   /^\/coupon\/receive$/,
+  /^\/card\/purchase$/,
   /^\/waitlist\/[^/]+\/confirm$/,
   /^\/group-buy$/,
   /^\/group-buy\/[^/]+\/join$/,

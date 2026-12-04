@@ -2,8 +2,8 @@ const { requireRole } = require('../../../services/navigation')
 const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, shanghaiTime, timestamp } = require('../../../services/transaction-time')
-const { bookingStatuses, paymentStatuses, cacheDeadline } = require('../../../services/booking-state')
-const { load } = require('../../../services/transaction-page')
+const { bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, cacheCardOrder } = require('../../../services/booking-state')
+const { load, pageUrl } = require('../../../services/transaction-page')
 
 function validDeadline(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return ''
@@ -23,14 +23,20 @@ Page({
   onHide() { clearInterval(this.timer) },
   onUnload() { this.onHide() },
   showOrder(order) {
-    const pending = order.bizType === 2 && order.status === 0 && order.bookingStatus === 0
-    const deadline = pending ? validDeadline(order.expireTime) : ''
+    const cardPurchase = order.bizType === 1
+    const pending = order.status === 0 && (cardPurchase ? order.cardStatus === 0 :
+      order.bizType === 2 && order.bookingStatus === 0)
+    // 购卡截止取 3.7.3 的 payExpireTime。3.5.2 的 expireTime 专用于普通约课。
+    const deadline = pending ? validDeadline(cardPurchase ? quotedDeadline(this.orderNo) : order.expireTime) : ''
     cacheDeadline(this.orderNo, deadline)
+    if (cardPurchase && !pending && order.bizId) cacheCardOrder(order.bizId, null)
     if (!pending) {
       this.operation = null
       this.setData({ retrying: false })
     }
-    this.setData({ order, pending, deadline, label: paymentStatuses[order.status], bookingLabel: bookingStatuses[order.bookingStatus] })
+    this.setData({ order, pending, deadline, cardPurchase, label: paymentStatuses[order.status],
+      cardLabel: ['未生效', '可用', '已用完', '已过期', '已退款'][order.cardStatus] || '',
+      bookingLabel: bookingStatuses[order.bookingStatus] || '' })
     this.tick()
   },
   canPayAt(now) {
@@ -79,6 +85,10 @@ Page({
       this.setData({ paying: false })
       this.tick()
     }
+  },
+  viewCard() {
+    const cardId = this.data.order && this.data.order.bizId
+    wx.redirectTo({ url: cardId ? pageUrl('member/card', { id: cardId }) : pageUrl('member/cards', {}) })
   },
   viewBookings() { wx.switchTab({ url: '/pages/member/reservations/index' }) },
 })

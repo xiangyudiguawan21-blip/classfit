@@ -21,10 +21,23 @@ function quotedDeadline(orderNo) {
   return wx.getStorageSync(deadlineKey(orderNo))
 }
 
+function cardOrderKey(cardId) {
+  const { userId } = getSession()
+  return ['classfit.cardPayment', env.USE_MOCK ? 'mock' : env.BASE_URL, userId, cardId].join(':')
+}
+
+function cacheCardOrder(cardId, orderNo) {
+  const key = cardOrderKey(cardId)
+  if (orderNo) wx.setStorageSync(key, orderNo)
+  else wx.removeStorageSync(key)
+}
+
+function storedCardOrder(cardId) { return wx.getStorageSync(cardOrderKey(cardId)) }
+
 function openPayment(orderNo, freshOrder = false) {
   const url = pageUrl('member/payment', { orderNo })
   if (freshOrder) wx.redirectTo({ url })
   else wx.navigateTo({ url })
 }
 
-module.exports = { bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment }
+module.exports = { bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment, cacheCardOrder, storedCardOrder }
