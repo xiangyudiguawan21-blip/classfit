@@ -1,0 +1,18 @@
+<import src="../../transaction.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">我的候补</view>
+  <button class="secondary" disabled="{{loading || busy}}" bindtap="refresh">刷新候补</button>
+  <view wx:if="{{message}}" class="panel">{{message}}</view>
+  <view wx:if="{{actionError}}" class="error" role="alert">{{actionError}}</view>
+  <view class="panel stack" wx:for="{{records}}" wx:key="id">
+    <view class="row-title">{{item.courseName}}</view>
+    <view>{{item.startTime}} · {{item.venueName}}</view>
+    <view>{{item.label}}<text wx:if="{{item.status === 0}}"> · 第 {{item.position}} 位 / {{item.waitlistCount}} 人</text></view>
+    <view wx:if="{{item.locked}}">锁位截止 {{item.expireAt}} <text wx:if="{{item.remaining}}">· 剩余 {{item.remaining}}</text></view>
+    <button wx:if="{{item.canConfirm}}" class="primary" disabled="{{busy || loading}}" data-id="{{item.id}}" bindtap="confirm">确认递补</button>
+    <button wx:if="{{item.active}}" class="secondary" disabled="{{busy || loading}}" data-id="{{item.id}}" bindtap="cancel">{{item.locked ? '放弃锁位' : '退出候补'}}</button>
+    <button wx:if="{{item.convertedBookingId}}" class="secondary" data-url="/pages/member/reservation/index?id={{item.convertedBookingId}}" bindtap="openPage">查看正式预约</button>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <template is="pagination" data="{{records, more, loading, error}}" />
+</view>

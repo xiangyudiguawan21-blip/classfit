@@ -13,6 +13,9 @@
     <view wx:if="{{remaining}}">距开售 {{remaining}}</view>
     <view wx:if="{{blockedReason}}">{{blockedReason}}</view>
     <view class="muted" wx:if="{{stockError}}">{{stockError}}</view>
-    <button class="primary" disabled="{{!canContinue}}" bindtap="book">去约课</button>
+    <view wx:if="{{waitlistError}}" class="error">{{waitlistError}}</view>
+    <button wx:if="{{waitlist}}" class="primary" bindtap="openWaitlist">查看我的候补</button>
+    <button wx:elif="{{canJoin}}" class="primary" loading="{{joining}}" disabled="{{joining}}" bindtap="joinWaitlist">加入候补</button>
+    <button wx:else class="primary" disabled="{{!canContinue}}" bindtap="book">去约课</button>
   </block>
 </view>

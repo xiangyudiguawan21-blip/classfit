@@ -1,1 +1,7 @@
-<include src="../tab.wxml" />
+<view class="screen stack" wx:if="{{authorized}}">
+  <view class="title">我的</view>
+  <view class="panel row-title">{{nickname || '会员'}}</view>
+  <button class="secondary" data-url="/pages/member/waitlist/index" bindtap="openPage">我的候补</button>
+  <button class="secondary" data-url="/pages/member/messages/index" bindtap="openPage">消息中心{{unread ? ' · ' + unread + ' 条未读' : ''}}</button>
+  <button class="secondary" bindtap="signOut">退出登录</button>
+</view>

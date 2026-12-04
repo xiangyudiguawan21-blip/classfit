@@ -19,12 +19,13 @@ const schedules = [
   { suffix: '6703', course: 0, starts: 20 * 60, sale: 1, price: 49 },
   { suffix: '6704', course: 0, starts: 10, sale: -60, price: 49 },
   { suffix: '6705', course: 1, starts: -90, sale: -1440, price: 59 },
+  { suffix: '6706', course: 0, starts: 27 * 60, sale: -60, price: 49 },
 ].map(({ suffix, course, starts, sale, price }) => ({
   id: '184736291028374' + suffix, venueId: venue.id, venueName: venue.name, venueAddress: venue.address,
   courseId: courses[course].id, courseName: courses[course].name, courseType: courses[course].type,
   difficulty: courses[course].difficulty, durationMinutes: 60, coachId: coach.id, coachName: coach.realName,
   startTime: shanghaiTime(started + starts * minute), endTime: shanghaiTime(started + (starts + 60) * minute),
-  saleTime: shanghaiTime(started + sale * minute), capacity: 20, bookedCount: 0, waitlistCount: 0, price,
+  saleTime: shanghaiTime(started + sale * minute), capacity: suffix === '6706' ? 1 : 20, bookedCount: suffix === '6706' ? 1 : 0, waitlistCount: 0, price,
 }))
 
 function scheduleView(row, now = Date.now()) {

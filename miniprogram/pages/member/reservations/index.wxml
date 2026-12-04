@@ -1,6 +1,7 @@
 <import src="../../transaction.wxml" />
 <view class="screen stack" wx:if="{{authorized}}">
   <view class="title">我的预约</view>
+  <button class="secondary" data-url="/pages/member/waitlist/index" bindtap="openPage">我的候补</button>
   <picker range="{{filters}}" value="{{filter}}" disabled="{{loading}}" bindchange="chooseStatus">
     <view class="input">预约状态 · {{filters[filter]}}</view>
   </picker>

@@ -70,11 +70,15 @@ function reservationsResponse({ url, method, data, owner, response }) {
   booking.refund = refundNo ? { refundNo, refundAmount, refundStatus: 0 } : null
   booking.schedule.bookedCount -= 1
   if (refundCredits) refundCredit(refundCredits)
+  const waitlistNotified = require('./waitlist').advanceWaitlist(booking.schedule, now)
+  require('./notifications').notify(owner.userId, 3, '预约已取消', row.courseName, 'booking', row.id)
+  if (refundNo) require('./notifications').notify(owner.userId, 6, '退款处理中',
+    row.courseName + ' · ¥' + refundAmount.toFixed(2), 'booking', row.id)
   return ok({
     bookingId: booking.id, status: booking.status, liabilityType: booking.liabilityType, cancelTime: booking.cancelTime,
     cancelPenalty, refundAmount, refundCredits, couponReturned: false, pointsDeducted: 0, refundNo,
     refundStatus: refundNo ? 0 : null, ruleName: ratio ? '开课前阶梯扣费（' + ratio * 100 + '%）' : '免费取消',
-    waitlistNotified: false,
+    waitlistNotified,
   })
 }
 

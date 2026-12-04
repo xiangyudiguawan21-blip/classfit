@@ -41,7 +41,7 @@ function listPage({ path, role = 0, query = () => ({}), data = {}, setup, decora
       return load(this, async () => {
         const result = await request({ path: typeof path === 'function' ? path(this) : path, query: { ...query(this), page } })
         this.pageNumber = page
-        const rows = result.records.map(decorate)
+        const rows = result.records.map((row) => decorate(row, this))
         this.setData({ records: page === 1 ? rows : this.data.records.concat(rows), more: page < result.pages })
       })
     },

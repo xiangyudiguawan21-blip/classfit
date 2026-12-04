@@ -17,7 +17,9 @@
     "pages/member/reservation/index",
     "pages/coach/students/index",
     "pages/coach/courses/index",
-    "pages/coach/course/index"
+    "pages/coach/course/index",
+    "pages/member/waitlist/index",
+    "pages/member/messages/index"
   ],
   "window": {
     "navigationBarTitleText": "ClassFit",

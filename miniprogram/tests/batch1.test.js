@@ -14,7 +14,7 @@ const baseline = timestamp('2026-12-03 12:00:00')
 const memberId = '1847362910283746305'
 const coachId = '1847362910283746302'
 const scheduleIds = ['6701', '6702', '6703', '6704', '6705'].map((suffix) => '184736291028374' + suffix)
-const mockFiles = ['transport', 'catalog', 'booking', 'reservations', 'coach', 'payment-substitute', 'coach-courses']
+const mockFiles = ['transport', 'catalog', 'booking', 'reservations', 'coach', 'payment-substitute', 'coach-courses', 'waitlist', 'notifications']
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 
 let now, mounted, navigation, storage, dialogs, confirmations, canvas, scanned

@@ -15,6 +15,7 @@ Page({
   onShow() {
     if (!requireRole(0)) return
     this.active = true
+    this.setData({ canJoin: false, waitlist: null, waitlistError: '' })
     this.timer = setInterval(() => this.tick(), 1000)
     this.stockTimer = setInterval(() => this.refreshStock(), 10000)
     return this.refresh()
@@ -31,6 +32,7 @@ Page({
       this.setData({ detail })
       this.tick()
       await this.refreshStock()
+      if (this.data.canJoin) await this.refreshWaitlist()
     })
   },
   async refreshStock() {
@@ -56,9 +58,41 @@ Page({
     const reason = availability ? availability.reason : statusReason
     this.setData({
       remaining,
+      canJoin: reason === 'SOLD_OUT' && now < timestamp(detail.startTime) && !remaining,
       blockedReason: reasons[reason] || (now >= timestamp(detail.startTime) ? '场次已开课' : ''),
       canContinue: !remaining && (!reason || reason === 'NOT_ONSALE') && now < timestamp(detail.startTime),
     })
+  },
+  async refreshWaitlist() {
+    try {
+      const row = await request({ path: '/waitlist/position/' + encodeURIComponent(this.scheduleId) })
+      this.setData({ waitlist: [0, 1].includes(row.status) ? row : null })
+    } catch (error) {
+      if (error.code !== 1302) this.setData({ waitlistError: error.message })
+    }
+  },
+  async joinWaitlist() {
+    if (!this.data.canJoin || this.data.joining || this.data.waitlist) return
+    this.setData({ joining: true, waitlistError: '' })
+    try {
+      const row = await request({ path: '/waitlist', method: 'POST', data: { scheduleId: this.scheduleId } })
+      this.setData({ waitlist: row })
+      this.openWaitlist()
+    } catch (error) {
+      if (error.code === 1301) {
+        await this.refreshWaitlist()
+        this.openWaitlist()
+      } else {
+        this.setData({ waitlistError: error.message })
+        if (error.code === 1207) await this.refreshStock()
+      }
+    } finally {
+      this.setData({ joining: false })
+    }
+  },
+  openWaitlist() {
+    const row = this.data.waitlist
+    wx.navigateTo({ url: pageUrl('member/waitlist', { id: row && row.waitlistId }) })
   },
   book() {
     if (!this.data.canContinue) return

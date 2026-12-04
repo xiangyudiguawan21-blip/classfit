@@ -4,4 +4,6 @@ module.exports = {
   BASE_URL: '',
   WS_URL: '',
   USE_MOCK: true,
+  // 微信后台的真实模板 ID，以 API 3.1.10 的模板标识为键。
+  SUBSCRIBE_TEMPLATE_IDS: {},
 }

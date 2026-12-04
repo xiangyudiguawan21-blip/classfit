@@ -55,6 +55,7 @@ function expireUnpaid(now) {
       booking.status = 2
       booking.payment.status = 2
       booking.schedule.bookedCount -= 1
+      require('./waitlist').advanceWaitlist(booking.schedule, now)
     }
   }
 }
