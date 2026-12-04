@@ -1,0 +1,30 @@
+page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
+.booking-head { position: relative; padding: 10rpx 30rpx 30rpx; overflow: hidden; }
+.brand-slash { position: absolute; width: 280rpx; height: 260rpx; right: 126rpx; top: -16rpx; background: #ccff00; clip-path: polygon(48% 0, 100% 0, 66% 72%, 0 100%); pointer-events: none; }
+.wordmark, .booking-title { position: relative; font-style: italic; font-weight: 900; }
+.wordmark { font-size: 55rpx; }
+.booking-title { font-size: 92rpx; line-height: 1.25; }
+.message-link { position: absolute; right: 34rpx; top: 110rpx; margin: 0; padding: 0 12rpx; font-size: 25rpx; background: transparent; }
+.booking-actions { position: relative; display: flex; gap: 24rpx; margin-top: 22rpx; }
+.booking-search, .assistant-link { height: 74rpx; box-sizing: border-box; border-radius: 16rpx; line-height: 72rpx; }
+.booking-search { flex: 1; min-width: 0; padding: 0 24rpx; border: 2rpx solid #141414; background: #fff; font-size: 26rpx; }
+.assistant-link { margin: 0; padding: 0 24rpx; background: #141414; color: #fff; font-size: 30rpx; }
+.date-strip { padding: 19rpx 20rpx; display: flex; justify-content: space-between; background: #141414; color: #fff; clip-path: polygon(2% 0, 100% 0, 100% 84%, 98% 100%, 0 100%, 0 16%); }
+.date-item { width: 74rpx; min-height: 92rpx; text-align: center; display: flex; flex-direction: column; justify-content: center; font-size: 26rpx; }
+.date-number { font-style: italic; font-weight: 900; font-size: 34rpx; }
+.date-active { background: #ccff00; color: #141414; clip-path: polygon(13% 0, 100% 0, 87% 100%, 0 100%); }
+.type-strip { box-sizing: border-box; padding: 24rpx 28rpx; white-space: nowrap; }
+.type-row { display: inline-flex; gap: 14rpx; }
+.type-item { min-width: 155rpx; padding: 8rpx 14rpx; text-align: center; background: #e5e4dd; transform: skewX(-22deg); font-size: 27rpx; }
+.type-item text { display: inline-block; transform: skewX(22deg); }
+.type-active { background: #ccff00; }
+.booking-cards { padding: 0 25rpx 22rpx; display: flex; flex-direction: column; gap: 22rpx; }
+.booking-card { position: relative; min-height: 258rpx; background: white; overflow: hidden; clip-path: polygon(6% 0, 100% 0, 100% 84%, 95% 100%, 0 100%, 0 16%); }
+.booking-photo { position: absolute; right: 0; height: 100%; width: 55%; clip-path: polygon(34% 0, 100% 0, 100% 63%, 87% 100%, 0 100%); }
+.card-copy { position: relative; width: 50%; padding: 12rpx 28rpx; font-size: 24rpx; line-height: 1.42; }
+.card-time, .card-course, .card-price { font-weight: 900; }
+.card-time, .card-course { font-style: italic; font-size: 37rpx; line-height: 1.05; }
+.card-time { font-size: 43rpx; }
+.card-detail { display: inline-block; margin-top: 5rpx; padding: 1rpx 19rpx; background: #141414; color: #fff; border-right: 6rpx solid #ccff00; }
+.booking-links { display: flex; gap: 16rpx; }
+.booking-links button { flex: 1; }

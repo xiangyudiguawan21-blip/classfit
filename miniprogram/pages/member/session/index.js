@@ -29,11 +29,18 @@ Page({
   refresh() {
     return load(this, async () => {
       const detail = await request({ path: this.path })
-      this.setData({ detail })
+      this.setData({ detail, timeLabel: detail.startTime.slice(0, 16) + ' – ' + detail.endTime.slice(11, 16), reviewText: '' })
+      if (detail.courseId) this.loadReview(detail.courseId)
       this.tick()
       await this.refreshStock()
       if (this.data.canJoin) await this.refreshWaitlist()
     })
+  },
+  async loadReview(courseId) {
+    try {
+      const { records } = await request({ path: '/review/list', query: { courseId, pageSize: 1 } })
+      if (this.active && this.data.detail?.courseId === courseId) this.setData({ reviewText: records[0]?.content || '' })
+    } catch (_) { /* 评价入口仍可独立访问。 */ }
   },
   async refreshStock() {
     if (!this.active || !this.data.detail || this.stockLoading) return

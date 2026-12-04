@@ -1,22 +1,35 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack">
+<view class="session-shell">
   <template is="feedback" data="{{loading, error}}" />
   <button wx:if="{{error}}" class="secondary" bindtap="refresh">重试</button>
   <block wx:if="{{detail}}">
-    <view class="title">{{detail.courseName}}</view>
-    <view class="panel stack">
-      <view>{{detail.startTime}} 至 {{detail.endTime}}</view>
-      <view>{{detail.venueName}} · {{detail.venueAddress}}</view>
-      <view class="muted">授课教练 {{detail.coachName}}</view>
-      <view>¥{{detail.price}} · 余 {{availability ? availability.remain : detail.remain}} / {{detail.capacity}}</view>
+    <view class="session-hero">
+      <image wx:if="{{detail.coverUrl || detail.courseCoverUrl}}" src="{{detail.coverUrl || detail.courseCoverUrl}}" mode="aspectFill" class="session-photo" />
+      <view class="session-shade"></view><view class="session-slash"></view>
+      <view class="session-copy">
+        <view class="session-title">{{detail.courseName}}</view>
+        <view class="session-status {{canContinue ? 'available' : ''}}">{{canContinue ? '可预约' : remaining ? '未开售' : blockedReason || '查询中'}}</view>
+        <view>{{timeLabel}}</view><view>{{detail.venueName}}</view><view>{{detail.coachName}}</view>
+      </view>
     </view>
-    <view wx:if="{{remaining}}">距开售 {{remaining}}</view>
-    <view wx:if="{{blockedReason}}">{{blockedReason}}</view>
-    <view class="muted" wx:if="{{stockError}}">{{stockError}}</view>
-    <button class="secondary" data-url="/pages/member/groups/index?scheduleId={{detail.id}}" bindtap="openPage">查看场次拼团</button>
-    <view wx:if="{{waitlistError}}" class="error">{{waitlistError}}</view>
-    <button wx:if="{{waitlist}}" class="primary" bindtap="openWaitlist">查看我的候补</button>
-    <button wx:elif="{{canJoin}}" class="primary" loading="{{joining}}" disabled="{{joining}}" bindtap="joinWaitlist">加入候补</button>
-    <button wx:else class="primary" disabled="{{!canContinue}}" bindtap="book">去约课</button>
+    <view class="session-data">
+      <view><text>单次价格</text><view class="metric">¥{{detail.price}}</view></view>
+      <view><text>剩余名额</text><view class="metric">{{availability ? availability.remain : detail.remain}} 位</view></view>
+      <view><text>开售时间</text><view class="metric">{{remaining || (canContinue ? '已开售' : '—')}}</view></view>
+    </view>
+    <view class="session-body">
+      <view class="review-heading"><text>课程评价</text><text wx:if="{{detail.courseId}}" data-url="/pages/member/reviews/index?courseId={{detail.courseId}}" bindtap="openPage">查看全部 ›</text></view>
+      <view class="muted">{{reviewText || '查看课程学员的公开评价。'}}</view>
+      <view wx:if="{{canContinue}}" class="group-banner" data-url="/pages/member/groups/index?scheduleId={{detail.id}}" bindtap="openPage">
+        <view><view class="row-title">查看场次拼团</view><view class="muted">先支付后成团</view></view><text>›</text>
+      </view>
+      <view class="muted" wx:if="{{stockError}}">{{stockError}}</view>
+      <view wx:if="{{waitlistError}}" class="error">{{waitlistError}}</view>
+    </view>
+    <view class="session-bottom">
+      <button wx:if="{{waitlist}}" bindtap="openWaitlist">查看我的候补</button>
+      <button wx:elif="{{canJoin}}" loading="{{joining}}" disabled="{{joining}}" bindtap="joinWaitlist">加入候补</button>
+      <button wx:else disabled="{{!canContinue}}" bindtap="book">{{canContinue ? '立即预约' : remaining ? '尚未开售' : blockedReason || '查询中'}}</button>
+    </view>
   </block>
 </view>

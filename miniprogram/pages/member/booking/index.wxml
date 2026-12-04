@@ -1,20 +1,49 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="panel hero">
-    <view class="title">你好，{{nickname || '会员'}}</view>
-    <view class="muted">选一节适合你的团课</view>
+<view class="booking-screen" wx:if="{{authorized}}">
+  <view class="booking-head">
+    <view class="brand-slash"></view>
+    <view class="wordmark">ClassFit</view>
+    <view class="booking-title">约课</view>
+    <button class="message-link" aria-label="站内消息" data-url="/pages/member/messages/index" bindtap="openPage">消息</button>
+    <view class="booking-actions">
+      <input class="booking-search" type="text" maxlength="50" placeholder="搜索课程、教练或场馆" confirm-type="search" bindconfirm="search" />
+      <button class="assistant-link" bindtap="openAssistant">课程助手</button>
+    </view>
   </view>
-  <view class="inline">
-    <button class="primary" data-url="/pages/member/venues/index" bindtap="openPage">场馆和课表</button>
-    <button class="secondary" data-url="/pages/member/courses/index" bindtap="openPage">课程库</button>
+  <view class="date-strip">
+    <view wx:for="{{dates}}" wx:key="date" class="date-item {{selectedDate === item.date ? 'date-active' : ''}}" data-date="{{item.date}}" bindtap="pickDate">
+      <view>{{item.weekday}}</view><view class="date-number">{{item.day}}</view>
+    </view>
   </view>
-  <view class="section">即将开售</view>
-  <template is="feedback" data="{{loading, error}}" />
-  <button wx:if="{{error}}" class="secondary" bindtap="refresh">刷新</button>
-  <view class="panel stack" wx:for="{{upcoming}}" wx:key="id" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage" role="button">
-    <view class="row-title">{{item.courseName}}</view>
-    <view class="muted">{{item.venueName}} · {{item.startTime}}</view>
-    <view>{{item.remaining ? '距开售 ' + item.remaining : '查看场次并约课'}}</view>
+  <scroll-view scroll-x class="type-strip">
+    <view class="type-row">
+      <view wx:for="{{types}}" wx:key="*this" class="type-item {{selectedType === index ? 'type-active' : ''}}" data-type="{{index}}" bindtap="pickType"><text>{{item}}</text></view>
+    </view>
+  </scroll-view>
+  <view class="booking-cards">
+    <view wx:for="{{sessions}}" wx:key="id" class="booking-card" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage">
+      <image wx:if="{{item.coverUrl || item.courseCoverUrl}}" class="booking-photo" mode="aspectFill" src="{{item.coverUrl || item.courseCoverUrl}}" />
+      <view class="card-copy">
+        <view class="card-time">{{item.displayTime}}</view>
+        <view class="card-course">{{item.courseName}}</view>
+        <view>{{item.venueName}}</view><view>{{item.coachName}}</view>
+        <view class="card-price">¥{{item.price}}　|　{{item.stockLabel}}</view>
+        <view class="card-detail">查看详情 ›</view>
+      </view>
+    </view>
+    <view wx:if="{{!loading && !sessions.length}}" class="muted">该日期暂无符合条件的场次。</view>
+    <view wx:if="{{scheduleError}}" class="error">{{scheduleError}}</view>
+    <template is="feedback" data="{{loading, error}}" />
+    <button wx:if="{{error || scheduleError}}" class="secondary" bindtap="refresh">重新加载</button>
+    <view wx:if="{{upcoming.length}}" class="section">即将开售</view>
+    <view class="panel stack" wx:for="{{upcoming}}" wx:key="id" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage">
+      <view class="row-title">{{item.courseName}}</view>
+      <view class="muted">{{item.venueName}} · {{item.startTime}}</view>
+      <view>{{item.remaining ? '距开售 ' + item.remaining : '查看场次并约课'}}</view>
+    </view>
+    <view class="booking-links">
+      <button class="secondary" data-url="/pages/member/venues/index" bindtap="openPage">场馆和课表</button>
+      <button class="secondary" data-url="/pages/member/courses/index" bindtap="openPage">课程库</button>
+    </view>
   </view>
-  <view class="muted" wx:if="{{!loading && !error && !upcoming.length}}">暂无即将开售的场次</view>
 </view>

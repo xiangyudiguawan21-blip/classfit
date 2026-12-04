@@ -2,6 +2,7 @@ const { listPage } = require('../../../services/transaction-page')
 
 listPage({
   path: '/course/list',
+  setup({ keyword }) { if (keyword) this.setData({ keyword }) },
   data: { keyword: '' },
   query: (page) => ({ keyword: page.data.keyword }),
   methods: {
