@@ -25,4 +25,32 @@
         <if test="dto.status != null"> AND cs.status = #{dto.status} </if>
         ORDER BY cs.start_time DESC
     </select>
+
+    <!-- 小程序课表列表（3.3.1）：默认不含已取消场次 -->
+    <select id="selectScheduleList" resultType="com.classfit.vo.ScheduleListVO">
+        SELECT
+        cs.id, cs.venue_id AS venueId, v.name AS venueName,
+        cs.course_id AS courseId, c.name AS courseName, c.type AS courseType,
+        cs.coach_id AS coachId, co.real_name AS coachName,
+        cs.start_time AS startTime, cs.end_time AS endTime, cs.sale_time AS saleTime,
+        cs.capacity, cs.booked_count AS bookedCount, cs.waitlist_count AS waitlistCount,
+        cs.price, cs.status
+        FROM course_schedule cs
+        JOIN course c ON cs.course_id = c.id AND c.deleted = 0
+        LEFT JOIN venue v ON cs.venue_id = v.id AND v.deleted = 0
+        LEFT JOIN coach co ON cs.coach_id = co.id AND co.deleted = 0
+        WHERE cs.deleted = 0 AND c.status = 1 AND c.audit_status = 2
+        <if test="dto.venueId != null"> AND cs.venue_id = #{dto.venueId} </if>
+        <if test="dto.courseId != null"> AND cs.course_id = #{dto.courseId} </if>
+        <if test="dto.coachId != null"> AND cs.coach_id = #{dto.coachId} </if>
+        <if test="dto.date != null"> AND DATE(cs.start_time) = #{dto.date} </if>
+        <if test="dto.startDate != null"> AND DATE(cs.start_time) &gt;= #{dto.startDate} </if>
+        <if test="dto.endDate != null"> AND DATE(cs.start_time) &lt;= #{dto.endDate} </if>
+        <if test="dto.type != null"> AND c.type = #{dto.type} </if>
+        <choose>
+            <when test="dto.status != null"> AND cs.status = #{dto.status} </when>
+            <otherwise> AND cs.status IN (0, 1, 2, 3) </otherwise>
+        </choose>
+        ORDER BY cs.start_time ASC, cs.id ASC
+    </select>
 </mapper>

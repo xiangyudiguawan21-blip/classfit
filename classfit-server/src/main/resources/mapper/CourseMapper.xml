@@ -44,4 +44,27 @@
         ORDER BY c.submit_time ASC, c.create_time DESC
     </select>
 
+    <!-- 小程序课程列表（3.2.3）：仅上架且审核通过 -->
+    <select id="selectCourseList" resultType="com.classfit.vo.CourseListVO">
+        SELECT
+        c.id, c.name, c.type, c.difficulty, c.duration_minutes AS durationMinutes,
+        CASE WHEN c.coach_id = 0 THEN NULL ELSE c.coach_id END AS coachId,
+        co.real_name AS coachName, c.cover_url AS coverUrl,
+        c.avg_rating AS avgRating, c.review_count AS reviewCount, c.status
+        FROM course c
+        LEFT JOIN coach co ON c.coach_id = co.id AND co.deleted = 0
+        WHERE c.deleted = 0 AND c.status = 1 AND c.audit_status = 2
+        <if test="dto.type != null"> AND c.type = #{dto.type} </if>
+        <if test="dto.difficulty != null"> AND c.difficulty = #{dto.difficulty} </if>
+        <if test="dto.keyword != null and dto.keyword != ''">
+            AND c.name LIKE CONCAT('%', #{dto.keyword}, '%')
+        </if>
+        <if test="dto.minRating != null"> AND c.avg_rating &gt;= #{dto.minRating} </if>
+        ORDER BY
+        <choose>
+            <when test="'rating'.equals(dto.sortBy)">c.avg_rating DESC, c.id DESC</when>
+            <otherwise>c.review_count DESC, c.id DESC</otherwise>
+        </choose>
+    </select>
+
 </mapper>

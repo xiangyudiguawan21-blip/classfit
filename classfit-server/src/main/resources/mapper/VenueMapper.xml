@@ -17,4 +17,40 @@
         <if test="dto.status != null"> AND v.status = #{dto.status} </if>
         ORDER BY v.create_time DESC
     </select>
+
+    <!-- 小程序场馆列表（3.2.1）：仅营业中，支持距离/评分排序 -->
+    <select id="selectVenueList" resultType="com.classfit.vo.VenueListVO">
+        SELECT
+        v.id, v.name, v.city, v.district, v.address, v.longitude, v.latitude,
+        v.phone, v.business_hours AS businessHours, v.status,
+        <choose>
+            <when test="dto.longitude != null and dto.latitude != null">
+                ROUND(ST_Distance_Sphere(POINT(v.longitude, v.latitude), POINT(#{dto.longitude}, #{dto.latitude})) / 1000, 1) AS distanceKm,
+            </when>
+            <otherwise>
+                NULL AS distanceKm,
+            </otherwise>
+        </choose>
+        (SELECT COUNT(DISTINCT cs.course_id) FROM course_schedule cs
+        JOIN course c ON cs.course_id = c.id
+        WHERE cs.venue_id = v.id AND cs.deleted = 0 AND cs.start_time > NOW()
+        AND c.deleted = 0 AND c.status = 1 AND c.audit_status = 2) AS courseCount
+        FROM venue v
+        WHERE v.deleted = 0 AND v.status = 1
+        <if test="dto.keyword != null and dto.keyword != ''">
+            AND (v.name LIKE CONCAT('%', #{dto.keyword}, '%') OR v.address LIKE CONCAT('%', #{dto.keyword}, '%'))
+        </if>
+        <if test="dto.city != null and dto.city != ''"> AND v.city = #{dto.city} </if>
+        ORDER BY
+        <choose>
+            <when test="'distance'.equals(dto.sortBy) and dto.longitude != null and dto.latitude != null">
+                (v.longitude IS NULL OR v.latitude IS NULL), distanceKm ASC, v.id ASC
+            </when>
+            <when test="'rating'.equals(dto.sortBy)">
+                (SELECT AVG(co.rating) FROM course_schedule cs2 JOIN coach co ON cs2.coach_id = co.id
+                WHERE cs2.venue_id = v.id AND cs2.deleted = 0 AND co.deleted = 0) DESC, v.id ASC
+            </when>
+            <otherwise>v.id ASC</otherwise>
+        </choose>
+    </select>
 </mapper>
