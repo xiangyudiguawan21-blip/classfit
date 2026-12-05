@@ -23,6 +23,8 @@ classfit:
   jwt:
     admin-token-name: Authorization
     admin-ttl: 28800000
+    # 小程序 token 有效期 7 天
+    mp-ttl: 604800000
 
 knife4j:
   enable: true
@@ -33,8 +35,24 @@ springdoc:
       paths-to-match: /admin/**
     - group: 小程序端接口
       paths-to-match:
+        - /user/**
+        - /venue/**
         - /course/**
         - /schedule/**
-        - /venue/**
+        - /booking/**
+        - /payment/**
+        - /waitlist/**
+        - /card/**
+        - /review/**
+        - /coupon/**
+        - /points/**
+        - /training/**
+        - /plan/**
+        - /group-buy/**
+        - /notification/**
+        - /chat/**
+        - /coach/**
+        - /subscribe
+        - /upload
     - group: 公共接口
       paths-to-match: /common/**

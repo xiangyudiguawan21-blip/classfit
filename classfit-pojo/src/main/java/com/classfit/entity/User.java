@@ -9,12 +9,19 @@ import java.time.LocalDateTime;
 public class User {
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
+    private String openid;
+    private String unionid;
     private String phone;
     private String password;
     private String nickname;
     private String avatarUrl;
+    private String realName;
+    private Integer gender;
     private Integer role;
     private Integer status;
+    private LocalDateTime freezeUntil;
+    private Integer creditScore;
+    private Integer points;
     private LocalDateTime lastLoginTime;
     @TableLogic
     private Integer deleted;

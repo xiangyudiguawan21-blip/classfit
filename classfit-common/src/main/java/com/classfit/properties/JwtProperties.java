@@ -10,5 +10,6 @@ import org.springframework.stereotype.Component;
 public class JwtProperties {
     private String adminSecretKey;
     private long adminTtl;
+    private long mpTtl;
     private String adminTokenName;
 }
