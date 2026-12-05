@@ -17,7 +17,9 @@ page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
 .review-heading { display: flex; justify-content: space-between; align-items: center; font-size: 38rpx; font-weight: 800; }
 .review-heading text:first-child { border-left: 8rpx solid #ccff00; padding-left: 14rpx; }
 .review-heading text + text { font-size: 26rpx; font-weight: 400; color: #565752; }
-.group-banner { margin-top: 24rpx; background: #f2f0ec; min-height: 112rpx; padding: 16rpx 24rpx; border-radius: 22rpx; display: flex; justify-content: space-between; align-items: center; }
+.group-banner { margin-top: 24rpx; background: #f2f0ec; min-height: 127rpx; padding: 10rpx 26rpx 10rpx 10rpx; border-radius: 22rpx; display: flex; align-items: center; }
+.group-thumbnail { display: block; flex: none; width: 213rpx; height: 127rpx; margin-right: 38rpx; }
+.group-copy { flex: 1; min-width: 0; }
 .session-bottom { position: fixed; bottom: 0; box-sizing: border-box; width: 100%; padding: 18rpx 30rpx calc(68rpx + env(safe-area-inset-bottom)); background: #f2f0ec; }
 .session-bottom button { margin: 0; min-height: 90rpx; background: #ccff00; color: #141414; line-height: 90rpx; font-size: 32rpx; clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%); }
 .session-bottom button[disabled] { background: #dddcd5; color: #565752; }

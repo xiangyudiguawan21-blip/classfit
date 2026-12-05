@@ -21,7 +21,12 @@
       <view class="review-heading"><text>课程评价</text><text wx:if="{{detail.courseId}}" data-url="/pages/member/reviews/index?courseId={{detail.courseId}}" bindtap="openPage">查看全部 ›</text></view>
       <view class="muted">{{reviewText || '查看课程学员的公开评价。'}}</view>
       <view wx:if="{{canContinue}}" class="group-banner" data-url="/pages/member/groups/index?scheduleId={{detail.id}}" bindtap="openPage">
-        <view><view class="row-title">查看场次拼团</view><view class="muted">先支付后成团</view></view><text>›</text>
+        <image class="group-thumbnail" src="/pages/member/session/group-thumbnail.png" mode="aspectFill" />
+        <view class="group-copy">
+          <view class="row-title">查看场次拼团</view>
+          <view class="muted">先支付后成团</view>
+        </view>
+        <text>›</text>
       </view>
       <view class="muted" wx:if="{{stockError}}">{{stockError}}</view>
       <view wx:if="{{waitlistError}}" class="error">{{waitlistError}}</view>
