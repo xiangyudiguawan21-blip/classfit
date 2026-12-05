@@ -23,3 +23,18 @@ classfit:
   jwt:
     admin-token-name: Authorization
     admin-ttl: 28800000
+
+knife4j:
+  enable: true
+
+springdoc:
+  group-configs:
+    - group: 管理后台接口
+      paths-to-match: /admin/**
+    - group: 小程序端接口
+      paths-to-match:
+        - /course/**
+        - /schedule/**
+        - /venue/**
+    - group: 公共接口
+      paths-to-match: /common/**

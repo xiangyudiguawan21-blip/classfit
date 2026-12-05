@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -32,7 +33,7 @@ public class ScheduleController {
     @AuditLog(action = "SCHEDULE_PAGE", targetType = "schedule")
     @GetMapping("/page")
     @Operation(summary = "分页查询场次")
-    public Result<PageResult<SchedulePageVO>> page(SchedulePageQueryDTO schedulePageQueryDTO) {
+    public Result<PageResult<SchedulePageVO>> page(@ParameterObject SchedulePageQueryDTO schedulePageQueryDTO) {
         return Result.success(scheduleService.pageQuery(schedulePageQueryDTO));
     }
 

@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -31,7 +32,7 @@ public class CoachController {
     @AuditLog(action = "COACH_PAGE", targetType = "coach")
     @GetMapping("/page")
     @Operation(summary = "分页查询教练信息")
-    public Result<PageResult<CoachPageVO>> page(CoachPageQueryDTO coachPageQueryDTO) {
+    public Result<PageResult<CoachPageVO>> page(@ParameterObject CoachPageQueryDTO coachPageQueryDTO) {
         return Result.success(coachService.pageQuery(coachPageQueryDTO));
     }
 

@@ -39,6 +39,15 @@ public class GlobalExceptionHandler {
     public Result<Void> handleBindException(BindException ex) {
         FieldError fieldError = ex.getBindingResult().getFieldError();
         String msg = fieldError != null ? fieldError.getDefaultMessage() : "参数校验失败";
+        if (fieldError != null && fieldError.getCode() != null
+                && fieldError.getCode().startsWith("typeMismatch")) {
+            String field = fieldError.getField();
+            if ("date".equals(field) || "startDate".equals(field) || "endDate".equals(field)) {
+                msg = "日期格式应为 yyyy-MM-dd";
+            } else {
+                msg = "参数 " + field + " 格式不正确";
+            }
+        }
         return Result.error(1003, msg);
     }
 
