@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigInteger;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -32,7 +33,7 @@ public class CommonController {
         LocalDateTime now = LocalDateTime.now(clock);
         return Result.success(ServerTimeVO.builder()
                 .serverTime(now.format(FMT))
-                .timestamp(Instant.now(clock).toEpochMilli())
+                .timestamp(BigInteger.valueOf(Instant.now(clock).toEpochMilli()))
                 .timezone(clock.getZone().getId())
                 .offsetSeconds(0)
                 .build());
