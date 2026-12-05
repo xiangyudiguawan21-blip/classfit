@@ -4,9 +4,12 @@
     <view class="brand-slash"></view>
     <view class="wordmark">ClassFit</view>
     <view class="booking-title">约课</view>
-    <button class="message-link" aria-label="站内消息" data-url="/pages/member/messages/index" bindtap="openPage">消息</button>
+    <button class="message-link" aria-label="站内消息" data-url="/pages/member/messages/index" bindtap="openPage"><image class="message-icon" src="/assets/icons/bell-dark.svg" mode="aspectFit" /></button>
     <view class="booking-actions">
-      <input class="booking-search" type="text" maxlength="50" placeholder="搜索课程、教练或场馆" confirm-type="search" bindconfirm="search" />
+      <view class="booking-search">
+        <image class="search-icon" src="/assets/icons/search.svg" mode="aspectFit" />
+        <input type="text" maxlength="50" placeholder="搜索课程、教练或场馆" confirm-type="search" bindconfirm="search" />
+      </view>
       <button class="assistant-link" bindtap="openAssistant">课程助手</button>
     </view>
   </view>
@@ -21,15 +24,30 @@
     </view>
   </scroll-view>
   <view class="booking-cards">
-    <view wx:for="{{sessions}}" wx:key="id" class="booking-card" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage">
-      <image wx:if="{{item.coverUrl || item.courseCoverUrl}}" class="booking-photo" mode="aspectFill" src="{{item.coverUrl || item.courseCoverUrl}}" />
-      <view class="card-copy">
-        <view class="card-time">{{item.displayTime}}</view>
-        <view class="card-course">{{item.courseName}}</view>
-        <view>{{item.venueName}}</view><view>{{item.coachName}}</view>
-        <view class="card-price">¥{{item.price}}　|　{{item.stockLabel}}</view>
-        <view class="card-detail">查看详情 ›</view>
+    <view wx:for="{{sessions}}" wx:key="id" class="booking-card" role="button" aria-label="{{item.courseName}}，{{item.displayTime}}，{{item.venueName}}，{{item.coachName}}，{{item.stockLabel}}，查看场次详情" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage">
+      <view class="card-media">
+        <image wx:if="{{item.courseCover}}" class="booking-photo" mode="aspectFill" src="{{item.courseCover}}" data-id="{{item.id}}" data-source="{{item.courseCover}}" binderror="photoFailed" />
+        <text wx:else class="card-photo-empty">暂无课程图片</text>
       </view>
+      <view class="card-copy">
+        <view class="card-course">{{item.courseName}}</view>
+        <view class="card-time">{{item.displayTime}}</view>
+        <view class="card-meta">
+          <view class="card-venue">
+            <image src="/assets/icons/pin-dark.svg" mode="aspectFit" />
+            <text>{{item.venueName || '场馆待定'}}</text>
+          </view>
+          <view class="card-coach">
+            <image src="/assets/icons/user-dark.svg" mode="aspectFit" />
+            <text>{{item.coachName || '教练待定'}}</text>
+          </view>
+        </view>
+        <view class="card-bottom">
+          <text class="card-price">¥{{item.priceLabel}}</text>
+          <text class="card-stock {{item.status === 1 && item.remain > 0 ? 'in-stock' : ''}}">{{item.stockLabel}}</text>
+        </view>
+      </view>
+      <view class="card-arrow"><image src="/assets/icons/next-dark.svg" mode="aspectFit" /></view>
     </view>
     <view wx:if="{{!loading && !sessions.length}}" class="muted">该日期暂无符合条件的场次。</view>
     <view wx:if="{{scheduleError}}" class="error">{{scheduleError}}</view>

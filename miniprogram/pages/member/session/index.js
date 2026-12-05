@@ -1,13 +1,13 @@
 const { requireRole } = require('../../../services/navigation')
 const { request } = require('../../../services/request')
 const { serverNow } = require('../../../services/clock')
-const { countdown, timestamp } = require('../../../services/transaction-time')
+const { countdown, shanghaiTime, timestamp } = require('../../../services/transaction-time')
 const { load, pageUrl, openPage } = require('../../../services/transaction-page')
 
 const reasons = { SOLD_OUT: '已约满', ENDED: '已结束', CANCELLED: '已取消', FROZEN: '账户暂时无法约课' }
 
 Page({
-  data: { detail: null, availability: null, loading: false, error: '', stockError: '', remaining: '', canContinue: false },
+  data: { detail: null, availability: null, courseCover: '', priceLabel: '', loading: false, error: '', stockError: '', remaining: '', canContinue: false },
   onLoad({ id }) {
     this.path = '/schedule/' + encodeURIComponent(id)
     this.scheduleId = id
@@ -29,12 +29,36 @@ Page({
   refresh() {
     return load(this, async () => {
       const detail = await request({ path: this.path })
-      this.setData({ detail, timeLabel: detail.startTime.slice(0, 16) + ' – ' + detail.endTime.slice(11, 16), reviewText: '' })
-      if (detail.courseId) this.loadReview(detail.courseId)
+      const date = detail.startTime.slice(0, 10)
+      const dateLabel = date === shanghaiTime(serverNow()).slice(0, 10) ? '今天' : date.slice(5)
+      this.setData({
+        detail, courseCover: '', priceLabel: Number(detail.price).toFixed(2),
+        timeLabel: dateLabel + ' ' + detail.startTime.slice(11, 16) + ' – ' + detail.endTime.slice(11, 16),
+        reviewText: '',
+      })
+      if (detail.courseId) {
+        this.loadCourseCover(detail)
+        this.loadReview(detail.courseId)
+      }
       this.tick()
       await this.refreshStock()
       if (this.data.canJoin) await this.refreshWaitlist()
     })
+  },
+  async loadCourseCover(detail) {
+    const coverQuery = {}
+    this.coverQuery = coverQuery
+    try {
+      const course = await request({ path: '/course/' + encodeURIComponent(detail.courseId), auth: false })
+      if (this.active && this.coverQuery === coverQuery && this.data.detail.courseId === detail.courseId) {
+        this.setData({ courseCover: course.coverUrl?.trim() || '' })
+      }
+    } catch (_) {
+      // 封面查询失败时保留可读的详情和预约操作。
+    }
+  },
+  photoFailed(event) {
+    if (event.currentTarget.dataset.source === this.data.courseCover) this.setData({ courseCover: '' })
   },
   async loadReview(courseId) {
     try {

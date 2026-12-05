@@ -4,18 +4,21 @@
   <button wx:if="{{error}}" class="secondary" bindtap="refresh">重试</button>
   <block wx:if="{{detail}}">
     <view class="session-hero">
-      <image wx:if="{{detail.coverUrl || detail.courseCoverUrl}}" src="{{detail.coverUrl || detail.courseCoverUrl}}" mode="aspectFill" class="session-photo" />
-      <view class="session-shade"></view><view class="session-slash"></view>
+      <image wx:if="{{courseCover}}" src="{{courseCover}}" data-source="{{courseCover}}" binderror="photoFailed" mode="aspectFill" class="session-photo" />
+      <text wx:else class="session-photo-empty">暂无课程图片</text>
+      <view class="session-shade"></view>
       <view class="session-copy">
         <view class="session-title">{{detail.courseName}}</view>
         <view class="session-status {{canContinue ? 'available' : ''}}">{{canContinue ? '可预约' : remaining ? '未开售' : blockedReason || '查询中'}}</view>
-        <view>{{timeLabel}}</view><view>{{detail.venueName}}</view><view>{{detail.coachName}}</view>
+        <view class="session-meta"><image src="/assets/icons/clock-white.svg" mode="aspectFit" /><text>{{timeLabel}}</text></view>
+        <view class="session-meta"><image src="/assets/icons/pin-white.svg" mode="aspectFit" /><text>{{detail.venueName || '场馆待定'}}</text></view>
+        <view class="session-meta"><image src="/assets/icons/user-white.svg" mode="aspectFit" /><text>{{detail.coachName || '教练待定'}}</text></view>
       </view>
     </view>
     <view class="session-data">
-      <view><text>单次价格</text><view class="metric">¥{{detail.price}}</view></view>
+      <view><text>单次价格</text><view class="metric">¥{{priceLabel}}</view></view>
       <view><text>剩余名额</text><view class="metric">{{blockedReason === '已结束' || blockedReason === '已取消' || blockedReason === '场次已开课' ? '—' : (availability ? availability.remain : detail.remain) + ' 位'}}</view></view>
-      <view><text>开售时间</text><view class="metric">{{remaining || (canContinue ? '已开售' : '—')}}</view></view>
+      <view><text>开售时间</text><view class="metric">{{remaining || (canContinue || canJoin ? '已开售' : '—')}}</view></view>
     </view>
     <view class="session-body">
       <view class="review-heading"><text>课程评价</text><text wx:if="{{detail.courseId}}" data-url="/pages/member/reviews/index?courseId={{detail.courseId}}" bindtap="openPage">查看全部 ›</text></view>

@@ -7,9 +7,11 @@ const venue = {
 }
 const coach = { id: '1847362910283746401', realName: 'Leo', specialties: '搏击 / 体能', rating: 4.9 }
 const courses = [
-  { id: '1847362910283746601', name: '燃脂搏击', type: 2, difficulty: 2, description: '用基础拳腿组合完成间歇训练。', avgRating: 4.8, reviewCount: 126 },
-  { id: '1847362910283746602', name: '力量入门', type: 4, difficulty: 1, description: '练习基本深蹲、推举与核心稳定。', avgRating: 4.9, reviewCount: 48 },
+  { id: '1847362910283746601', name: '燃脂搏击', type: 2, difficulty: 2, description: '用基础拳腿组合完成间歇训练。', avgRating: 4.8, reviewCount: 126, coverUrl: '/assets/course-covers/boxing-card.png' },
+  { id: '1847362910283746602', name: '力量入门', type: 4, difficulty: 1, description: '练习基本深蹲、推举与核心稳定。', avgRating: 4.9, reviewCount: 48, coverUrl: '/assets/course-covers/strength-card.png' },
 ].map((course) => ({ ...course, durationMinutes: 60, coachId: coach.id, coachName: coach.realName, status: 1 }))
+
+const heroCovers = new Map([[courses[0].id, '/assets/course-covers/boxing-hero.png']])
 
 const started = Math.floor(Date.now() / 1000) * 1000
 const minute = 60000
@@ -65,7 +67,7 @@ function catalogResponse({ url, method, response }) {
   }
   if (resource === 'course' && /^\d+$/.test(id)) {
     const item = visibleCourses.find((course) => course.id === id)
-    return item ? result({ ...item, recentReviews: require('./reviews').publicReviews({ courseId: id }).slice(0, 3), nextSchedules: rows.filter((row) => row.courseId === id &&
+    return item ? result({ ...item, coverUrl: heroCovers.get(item.id) || item.coverUrl, recentReviews: require('./reviews').publicReviews({ courseId: id }).slice(0, 3), nextSchedules: rows.filter((row) => row.courseId === id &&
       timestamp(row.startTime) > now && row.status < 2) }) : response(1003, '课程不存在')
   }
   if (resource !== 'schedule') return

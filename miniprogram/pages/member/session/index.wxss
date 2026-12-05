@@ -1,14 +1,17 @@
 page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
-.session-shell { padding-bottom: calc(214rpx + env(safe-area-inset-bottom)); }
-.session-hero { height: 686rpx; color: #fff; background: #141414; position: relative; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 95%, 96% 100%, 0 100%); }
-.session-photo, .session-shade { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
-.session-shade { background: linear-gradient(0deg,#141414 0%,rgba(20,20,20,.9) 10%,rgba(20,20,20,0) 75%); }
-.session-slash { width: 202rpx; height: 172rpx; background: #ccff00; clip-path: polygon(58% 0, 100% 0, 39% 86%, 0 100%); position: absolute; top: 0; left: 0; }
-.session-copy { position: absolute; bottom: 38rpx; left: 42rpx; right: 36rpx; line-height: 1.38; font-size: 31rpx; }
-.session-title { font-size: 78rpx; font-weight: 900; font-style: italic; line-height: 1.15; }
+.session-shell { padding-bottom: calc(148rpx + env(safe-area-inset-bottom)); }
+.session-hero { position: relative; height: 720rpx; overflow: hidden; color: #fff; background: #141414; clip-path: polygon(0 0, 100% 0, 100% 94%, 96% 100%, 0 100%); }
+.session-photo, .session-shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.session-photo-empty { position: absolute; top: 25%; right: 54rpx; color: #d3d2cc; font-size: 25rpx; }
+.session-shade { background: linear-gradient(90deg, rgba(20,20,20,.55), rgba(20,20,20,0) 81%), linear-gradient(0deg, rgba(20,20,20,.88), rgba(20,20,20,.44) 37%, rgba(20,20,20,0) 72%); }
+.session-copy { position: absolute; right: 38rpx; bottom: 40rpx; left: 42rpx; font-size: 30rpx; line-height: 1.43; }
+.session-title { display: -webkit-box; overflow: hidden; max-width: 92%; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-word; font-size: 75rpx; font-weight: 900; font-style: italic; line-height: 1.12; }
+.session-meta { display: flex; min-width: 0; align-items: flex-start; gap: 9rpx; }
+.session-meta image { flex: none; width: 31rpx; height: 31rpx; margin-top: 5rpx; }
+.session-meta text { min-width: 0; overflow-wrap: anywhere; }
 .session-status { display: inline-block; border-radius: 14rpx; padding: 2rpx 34rpx; margin: 8rpx 0 20rpx; background: #fff; color: #141414; font-size: 27rpx; }
 .session-status.available { background: #ccff00; }
-.session-data { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 23rpx 38rpx; background: #fff; }
+.session-data { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 24rpx 38rpx; background: #fff; }
 .session-data > view { padding-left: 16rpx; border-left: 1rpx solid #d7d4cc; }
 .session-data > view:first-child { border: 0; }
 .session-data text { color: #565752; font-size: 26rpx; }
@@ -20,6 +23,7 @@ page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
 .group-banner { margin-top: 24rpx; background: #f2f0ec; min-height: 127rpx; padding: 10rpx 26rpx 10rpx 10rpx; border-radius: 22rpx; display: flex; align-items: center; }
 .group-thumbnail { display: block; flex: none; width: 213rpx; height: 127rpx; margin-right: 38rpx; }
 .group-copy { flex: 1; min-width: 0; }
-.session-bottom { position: fixed; bottom: 0; box-sizing: border-box; width: 100%; padding: 18rpx 30rpx calc(68rpx + env(safe-area-inset-bottom)); background: #f2f0ec; }
+.session-bottom { position: fixed; right: 0; bottom: 0; left: 0; box-sizing: border-box; padding: 16rpx 30rpx calc(22rpx + env(safe-area-inset-bottom)); background: #f2f0ec; }
 .session-bottom button { margin: 0; min-height: 90rpx; background: #ccff00; color: #141414; line-height: 90rpx; font-size: 32rpx; clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%); }
+.session-bottom button::after { border: 0; }
 .session-bottom button[disabled] { background: #dddcd5; color: #565752; }

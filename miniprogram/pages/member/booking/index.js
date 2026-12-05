@@ -15,6 +15,21 @@ function week(now) {
   })
 }
 
+async function loadCourseCovers() {
+  const covers = new Map()
+  let page = 1
+  let pages = 1
+  while (page <= pages) {
+    const result = await request({ path: '/course/list', query: { page, pageSize: 100 }, auth: false })
+    for (const course of result.records) {
+      if (course.coverUrl?.trim()) covers.set(course.id, course.coverUrl.trim())
+    }
+    pages = result.pages
+    page += 1
+  }
+  return covers
+}
+
 Page({
   data: { authorized: false, topInset: 40, nickname: '', upcoming: [], sessions: [], dates: [], types, selectedDate: "", selectedType: 0, scheduleError: "", loading: false, error: '' },
   onLoad() {
@@ -33,6 +48,7 @@ Page({
   onUnload() { this.onHide() },
   refresh() {
     return load(this, async () => {
+      this.courseCovers = null
       const { list } = await request({ path: '/schedule/onsale', query: { limit: 10 } })
       this.upcoming = list
       const now = serverNow()
@@ -57,12 +73,32 @@ Page({
       const sessions = lists.flatMap((result) => result.records)
         .sort((a, b) => (date === today ? closed(a) - closed(b) : 0) || a.startTime.localeCompare(b.startTime))
         .map((row) => ({ ...row, displayTime: row.startTime.slice(11, 16),
+          priceLabel: Number(row.price).toFixed(2),
           stockLabel: [0, 3, 4].includes(row.status) ? ['未开售', '', '', '已结束', '已取消'][row.status] :
             row.remain > 0 ? '余 ' + row.remain + ' 位' : '已满' }))
       this.setData({ sessions })
+      if (sessions.length) await this.applyCourseCovers(sessions, token)
     } catch (error) {
       if (this.sessionQuery === token) this.setData({ scheduleError: error.message })
     }
+  },
+  async applyCourseCovers(sessions, token) {
+    if (!this.courseCovers) {
+      const pending = loadCourseCovers().catch(() => {
+        if (this.courseCovers === pending) this.courseCovers = null
+        return new Map()
+      })
+      this.courseCovers = pending
+    }
+    const covers = await this.courseCovers
+    if (this.sessionQuery === token) {
+      this.setData({ sessions: sessions.map((row) => ({ ...row, courseCover: covers.get(row.courseId) || '' })) })
+    }
+  },
+  photoFailed(event) {
+    const { id, source } = event.currentTarget.dataset
+    const index = this.data.sessions.findIndex((row) => row.id === id && row.courseCover === source)
+    if (index !== -1) this.setData({ ["sessions[" + index + "].courseCover"]: '' })
   },
   pickDate(event) { this.setData({ selectedDate: event.currentTarget.dataset.date }); return this.listSessions() },
   pickType(event) { this.setData({ selectedType: event.currentTarget.dataset.type }); return this.listSessions() },
