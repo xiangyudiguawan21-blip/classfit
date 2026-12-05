@@ -67,6 +67,11 @@ public class JwtTokenMpInterceptor implements HandlerInterceptor {
                 return false;
             }
 
+            if (request.getServletPath().startsWith("/coach/") && role != 1) {
+                writeErrorResponse(response, 1002, "仅教练可访问");
+                return false;
+            }
+
             BaseContext.setUserId(userId);
             BaseContext.setJti(jti);
             return true;
