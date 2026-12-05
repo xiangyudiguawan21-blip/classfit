@@ -1,0 +1,46 @@
+package com.classfit.controller.user;
+
+import com.classfit.annotation.Idempotent;
+import com.classfit.dto.MockPayDTO;
+import com.classfit.result.Result;
+import com.classfit.service.UserPaymentService;
+import com.classfit.vo.MockPayVO;
+import com.classfit.vo.PaymentOrderVO;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/payment")
+@RequiredArgsConstructor
+@Tag(name = "小程序支付接口")
+public class PaymentController {
+
+    private final UserPaymentService userPaymentService;
+
+    /**
+     * 模拟支付（3.5.1）：强制 Idempotency-Key
+     */
+    @Idempotent(biz = "pay")
+    @PostMapping("/mock-pay")
+    @Operation(summary = "模拟支付")
+    public Result<MockPayVO> mockPay(@Valid @RequestBody MockPayDTO dto) {
+        return Result.success(userPaymentService.mockPay(dto));
+    }
+
+    /**
+     * 查询支付单（3.5.2）
+     */
+    @GetMapping("/{orderNo}")
+    @Operation(summary = "查询支付单")
+    public Result<PaymentOrderVO> get(@PathVariable String orderNo) {
+        return Result.success(userPaymentService.getByOrderNo(orderNo));
+    }
+}
