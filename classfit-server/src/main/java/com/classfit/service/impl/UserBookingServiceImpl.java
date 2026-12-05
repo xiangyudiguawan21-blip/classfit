@@ -37,7 +37,9 @@ import com.classfit.mapper.UserCouponMapper;
 import com.classfit.mapper.VenueMapper;
 import com.classfit.result.PageResult;
 import com.classfit.service.UserBookingService;
+import com.classfit.support.BookingOrderPlacer;
 import com.classfit.support.ScheduleStockService;
+import com.classfit.support.WaitlistPromotionService;
 import com.classfit.utils.OrderNoGenerator;
 import com.classfit.utils.PageUtil;
 import com.classfit.vo.BookingCancelVO;
@@ -59,14 +61,12 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -76,8 +76,6 @@ import java.util.concurrent.TimeUnit;
 public class UserBookingServiceImpl implements UserBookingService {
 
     private static final int BOOKING_POINTS = 10;
-    private static final String CHECKIN_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final BookingMapper bookingMapper;
     private final CourseScheduleMapper scheduleMapper;
@@ -94,6 +92,8 @@ public class UserBookingServiceImpl implements UserBookingService {
     private final JdbcTemplate jdbcTemplate;
     private final StringRedisTemplate stringRedisTemplate;
     private final ScheduleStockService scheduleStockService;
+    private final BookingOrderPlacer bookingOrderPlacer;
+    private final WaitlistPromotionService waitlistPromotionService;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
@@ -158,11 +158,9 @@ public class UserBookingServiceImpl implements UserBookingService {
         if (schedule == null) {
             throw new BusinessException(1209, "场次不存在");
         }
-        checkBookable(schedule, now);
         if (isFrozen(userId, now)) {
             throw new BusinessException(1205, "账号因爽约被冻结");
         }
-        ensureNotBooked(userId, schedule.getId());
         checkRateLimit(userId);
 
         int source = parseSource(dto.getSource());
@@ -176,115 +174,11 @@ public class UserBookingServiceImpl implements UserBookingService {
         if (!Boolean.TRUE.equals(locked)) {
             throw new BusinessException(1203, "您已预约该场次，请勿重复下单");
         }
-
-        boolean stockDeducted = false;
         try {
-            PriceResult price = calculatePrice(schedule, dto.getCardId(), dto.getUserCouponId(), userId, now);
-            if (!scheduleStockService.tryDeduct(schedule.getId(), expectedStock(schedule))) {
-                throw new BusinessException(1201, "该场次已约满，可加入候补");
-            }
-            stockDeducted = true;
-
-            // L1 行锁 + 统一容量守卫
-            CourseSchedule lockedSchedule = scheduleMapper.selectByIdForUpdate(schedule.getId());
-            if (lockedSchedule == null) {
-                throw new BusinessException(1209, "场次不存在");
-            }
-            int activeHold = activeHold(lockedSchedule.getId());
-            int groupLocked = groupLocked(lockedSchedule.getId());
-            int booked = lockedSchedule.getBookedCount() == null ? 0 : lockedSchedule.getBookedCount();
-            if (booked + activeHold + groupLocked >= lockedSchedule.getCapacity()) {
-                throw new BusinessException(1201, "该场次已约满，可加入候补");
-            }
-
-            String checkinCode = generateCheckinCode();
-            Booking booking = new Booking();
-            booking.setOrderNo(OrderNoGenerator.generate("B"));
-            booking.setUserId(userId);
-            booking.setScheduleId(lockedSchedule.getId());
-            booking.setVenueId(lockedSchedule.getVenueId());
-            booking.setCourseId(lockedSchedule.getCourseId());
-            booking.setCoachId(lockedSchedule.getCoachId());
-            booking.setCardId(dto.getCardId());
-            booking.setUserCouponId(dto.getUserCouponId());
-            booking.setStatus(price.payAmount.signum() > 0 ? 0 : 1);
-            booking.setTotalAmount(price.total);
-            booking.setDiscountAmount(price.card != null ? BigDecimal.ZERO : price.couponDiscount);
-            booking.setPayAmount(price.payAmount);
-            booking.setPointsEarned(0);
-            LocalDateTime payExpireTime = null;
-            if (price.payAmount.signum() > 0) {
-                payExpireTime = now.plusMinutes(15);
-                if (lockedSchedule.getStartTime().isBefore(payExpireTime)) {
-                    payExpireTime = lockedSchedule.getStartTime();
-                }
-            }
-            booking.setPayExpireTime(payExpireTime);
-            booking.setCheckinCode(checkinCode);
-            booking.setSource(source);
-            booking.setAgentSessionId(dto.getAgentSessionId());
-            booking.setCancelRuleSnapshot(buildCancelRuleSnapshot());
-            booking.setRemark(dto.getRemark() == null ? "" : dto.getRemark());
-            booking.setCreateTime(now);
-            booking.setUpdateTime(now);
-            bookingMapper.insert(booking);
-            stringRedisTemplate.opsForValue()
-                    .set(RedisConstant.CHECKIN_CODE_KEY + checkinCode, String.valueOf(booking.getId()));
-
-            if (price.card != null) {
-                deductCard(price.card, booking, userId, now);
-            }
-            if (price.userCoupon != null) {
-                useCoupon(price.userCoupon, booking, userId, now);
-            }
-
-            String paymentOrderNo = null;
-            if (price.payAmount.signum() > 0) {
-                PaymentOrder payment = new PaymentOrder();
-                payment.setOrderNo(OrderNoGenerator.generate("P"));
-                payment.setUserId(userId);
-                payment.setBizType(2);
-                payment.setBizId(booking.getId());
-                payment.setAmount(price.payAmount);
-                payment.setChannel(1);
-                payment.setStatus(0);
-                payment.setCreateTime(now);
-                payment.setUpdateTime(now);
-                paymentOrderMapper.insert(payment);
-                paymentOrderNo = payment.getOrderNo();
-            }
-
-            int updated = jdbcTemplate.update(
-                    "UPDATE course_schedule SET booked_count = booked_count + 1, version = version + 1 " +
-                            "WHERE id = ? AND booked_count < capacity", lockedSchedule.getId());
-            if (updated == 0) {
-                throw new BusinessException(1201, "该场次已约满，可加入候补");
-            }
-
-            Integer stock = scheduleStockService.read(lockedSchedule.getId());
-            int remain = stock != null ? stock
-                    : Math.max(lockedSchedule.getCapacity() - booked - 1, 0);
-
-            BookingCreateVO vo = new BookingCreateVO();
-            vo.setBookingId(String.valueOf(booking.getId()));
-            vo.setOrderNo(booking.getOrderNo());
-            vo.setStatus(booking.getStatus());
-            vo.setTotalAmount(price.total);
-            vo.setDiscountAmount(booking.getDiscountAmount());
-            vo.setPayAmount(price.payAmount);
-            vo.setCouponDiscount(price.couponDiscount);
-            vo.setDeductCredits(price.deductCredits);
-            vo.setNeedPay(price.payAmount.signum() > 0);
-            vo.setPaymentOrderNo(paymentOrderNo);
-            vo.setExpireTime(payExpireTime);
-            vo.setRemain(remain);
-            vo.setScheduleId(String.valueOf(lockedSchedule.getId()));
-            return vo;
-        } catch (RuntimeException ex) {
-            if (stockDeducted) {
-                scheduleStockService.release(schedule.getId(), expectedStock(schedule));
-            }
-            throw ex;
+            // 落单统一走共享组件（内部处理 Redis 预扣 + L1 容量守卫 + 资产扣减 + 补偿）
+            return bookingOrderPlacer.place(userId, dto.getScheduleId(), dto.getCardId(),
+                    dto.getUserCouponId(), dto.getRemark(), source, dto.getAgentSessionId(),
+                    true, null);
         } finally {
             stringRedisTemplate.delete(lockKey);
         }
@@ -494,13 +388,12 @@ public class UserBookingServiceImpl implements UserBookingService {
         jdbcTemplate.update(
                 "UPDATE course_schedule SET booked_count = GREATEST(booked_count - 1, 0) WHERE id = ?",
                 booking.getScheduleId());
-        Integer bookedAfter = jdbcTemplate.queryForObject(
-                "SELECT booked_count FROM course_schedule WHERE id = ?", Integer.class, booking.getScheduleId());
-        int expectedAfterCancel = Math.max(schedule.getCapacity()
-                - (bookedAfter == null ? 0 : bookedAfter)
-                - activeHold(booking.getScheduleId())
-                - groupLocked(booking.getScheduleId()), 0);
-        scheduleStockService.release(booking.getScheduleId(), expectedAfterCancel);
+
+        // 释放名额：优先触发候补递补，无候补才回补可售库存
+        boolean waitlistNotified = waitlistPromotionService.tryPromote(booking.getScheduleId());
+        if (!waitlistNotified) {
+            releaseStock(booking.getScheduleId());
+        }
 
         BookingCancelVO vo = new BookingCancelVO();
         vo.setBookingId(String.valueOf(booking.getId()));
@@ -515,7 +408,7 @@ public class UserBookingServiceImpl implements UserBookingService {
         vo.setRefundNo(refundNo);
         vo.setRefundStatus(refundStatus);
         vo.setRuleName(ruleName);
-        vo.setWaitlistNotified(false);
+        vo.setWaitlistNotified(waitlistNotified);
         return vo;
     }
 
@@ -628,36 +521,10 @@ public class UserBookingServiceImpl implements UserBookingService {
         return result;
     }
 
-    private void checkBookable(CourseSchedule schedule, LocalDateTime now) {
-        Integer status = schedule.getStatus();
-        if (status == null) {
-            throw new BusinessException(1207, "该场次已结束或已取消");
-        }
-        if (status == 4) {
-            throw new BusinessException(1207, "该场次已结束或已取消");
-        }
-        if (status == 3 || (schedule.getEndTime() != null && !schedule.getEndTime().isAfter(now))) {
-            throw new BusinessException(1207, "该场次已结束或已取消");
-        }
-        if (status == 2) {
-            throw new BusinessException(1201, "该场次已约满，可加入候补");
-        }
-        if (schedule.getSaleTime() != null && now.isBefore(schedule.getSaleTime())) {
-            throw new BusinessException(1206, "该场次尚未开售");
-        }
-        if (status == 0) {
-            throw new BusinessException(1206, "该场次尚未开售");
-        }
-    }
-
     private Availability evaluateAvailability(CourseSchedule schedule, int remain, LocalDateTime now) {
         Availability availability = new Availability();
         Integer status = schedule.getStatus();
-        if (status == null) {
-            availability.canBook = false;
-            availability.code = 1207;
-            availability.msg = "该场次已结束或已取消";
-        } else if (status == 4) {
+        if (status == null || status == 4) {
             availability.canBook = false;
             availability.code = 1207;
             availability.msg = "该场次已结束或已取消";
@@ -748,12 +615,6 @@ public class UserBookingServiceImpl implements UserBookingService {
         }
     }
 
-    private int expectedStock(CourseSchedule schedule) {
-        int capacity = schedule.getCapacity() == null ? 0 : schedule.getCapacity();
-        int booked = schedule.getBookedCount() == null ? 0 : schedule.getBookedCount();
-        return Math.max(capacity - booked - activeHold(schedule.getId()) - groupLocked(schedule.getId()), 0);
-    }
-
     private int activeHold(Long scheduleId) {
         Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM waitlist WHERE schedule_id = ? AND deleted = 0 AND status = 1 " +
@@ -780,43 +641,15 @@ public class UserBookingServiceImpl implements UserBookingService {
         return Math.max(capacity - booked, 0);
     }
 
-    private void deductCard(MembershipCard card, Booking booking, Long userId, LocalDateTime now) {
-        if (Integer.valueOf(1).equals(card.getType())) {
-            int updated = jdbcTemplate.update(
-                    "UPDATE membership_card SET used_credits = used_credits + 1, version = version + 1 " +
-                            "WHERE id = ? AND user_id = ? AND status = 1 AND used_credits < total_credits",
-                    card.getId(), userId);
-            if (updated == 0) {
-                throw new BusinessException(1204, "会员卡剩余次数不足");
-            }
+    private void releaseStock(Long scheduleId) {
+        CourseSchedule schedule = scheduleMapper.selectById(scheduleId);
+        if (schedule == null) {
+            return;
         }
-        Integer used = jdbcTemplate.queryForObject(
-                "SELECT used_credits FROM membership_card WHERE id = ?", Integer.class, card.getId());
-        Integer total = jdbcTemplate.queryForObject(
-                "SELECT total_credits FROM membership_card WHERE id = ?", Integer.class, card.getId());
-        DeductionRecord record = new DeductionRecord();
-        record.setUserId(userId);
-        record.setCardId(card.getId());
-        record.setBookingId(booking.getId());
-        record.setType(1);
-        record.setCredits(Integer.valueOf(1).equals(card.getType()) ? 1 : 0);
-        record.setAmount(BigDecimal.ZERO);
-        record.setBalanceCredits((total == null ? 0 : total) - (used == null ? 0 : used));
-        record.setRemark("预约课程扣次");
-        record.setCreateTime(now);
-        record.setUpdateTime(now);
-        deductionRecordMapper.insert(record);
-    }
-
-    private void useCoupon(UserCoupon userCoupon, Booking booking, Long userId, LocalDateTime now) {
-        int updated = jdbcTemplate.update(
-                "UPDATE user_coupon SET status = 1, used_booking_id = ?, used_at = ? " +
-                        "WHERE id = ? AND user_id = ? AND status = 0",
-                booking.getId(), now, userCoupon.getId(), userId);
-        if (updated == 0) {
-            throw new BusinessException(1401, "优惠券不可用");
-        }
-        jdbcTemplate.update("UPDATE coupon SET used_num = used_num + 1 WHERE id = ?", userCoupon.getCouponId());
+        int expected = Math.max(schedule.getCapacity()
+                - (schedule.getBookedCount() == null ? 0 : schedule.getBookedCount())
+                - activeHold(scheduleId) - groupLocked(scheduleId), 0);
+        scheduleStockService.release(scheduleId, expected);
     }
 
     private RuleMatch matchRule(Booking booking, CourseSchedule schedule, LocalDateTime now) {
@@ -1007,25 +840,6 @@ public class UserBookingServiceImpl implements UserBookingService {
         return list;
     }
 
-    private String buildCancelRuleSnapshot() {
-        List<CancelRule> rules = cancelRuleMapper.selectList(
-                new LambdaQueryWrapper<CancelRule>().eq(CancelRule::getEnabled, 1)
-                        .orderByDesc(CancelRule::getHoursBefore));
-        List<Map<String, Object>> items = new ArrayList<>();
-        for (CancelRule rule : rules) {
-            Map<String, Object> item = new LinkedHashMap<>();
-            item.put("hoursBefore", rule.getHoursBefore());
-            item.put("feeRatio", rule.getFeeRatio());
-            item.put("deductCredits", rule.getDeductCredits());
-            items.add(item);
-        }
-        try {
-            return objectMapper.writeValueAsString(items);
-        } catch (Exception e) {
-            throw new BusinessException(1500, "系统内部错误");
-        }
-    }
-
     private List<BookingDetailVO.CancelRuleItem> parseSnapshot(String snapshot) {
         if (snapshot == null || snapshot.isBlank()) {
             return new ArrayList<>();
@@ -1037,22 +851,6 @@ public class UserBookingServiceImpl implements UserBookingService {
         } catch (Exception e) {
             return new ArrayList<>();
         }
-    }
-
-    private String generateCheckinCode() {
-        for (int attempt = 0; attempt < 5; attempt++) {
-            StringBuilder builder = new StringBuilder(8);
-            for (int i = 0; i < 8; i++) {
-                builder.append(CHECKIN_CHARS.charAt(RANDOM.nextInt(CHECKIN_CHARS.length())));
-            }
-            String code = builder.toString();
-            Long count = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM booking WHERE checkin_code = ?", Long.class, code);
-            if (count == null || count == 0) {
-                return code;
-            }
-        }
-        throw new BusinessException(1500, "系统内部错误");
     }
 
     private LocalDateTime toLocal(Timestamp timestamp) {

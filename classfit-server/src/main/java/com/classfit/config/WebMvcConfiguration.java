@@ -33,7 +33,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // 本地上传文件访问（演示环境；生产替换为 OSS）
+        // 历史本地文件访问（文件存储已切换为阿里云OSS，保留映射兼容旧数据）
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations("file:uploads/");
     }

@@ -4,6 +4,7 @@ import com.classfit.constant.RedisConstant;
 import com.classfit.entity.DeductionRecord;
 import com.classfit.mapper.DeductionRecordMapper;
 import com.classfit.support.ScheduleStockService;
+import com.classfit.support.WaitlistPromotionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -31,6 +32,7 @@ public class PaymentCloseJob {
     private final JdbcTemplate jdbcTemplate;
     private final DeductionRecordMapper deductionRecordMapper;
     private final ScheduleStockService scheduleStockService;
+    private final WaitlistPromotionService waitlistPromotionService;
     private final Clock clock;
 
     @Scheduled(fixedDelayString = "${classfit.job.pay-close-delay:60000}")
@@ -119,15 +121,17 @@ public class PaymentCloseJob {
             }
         }
 
-        // 释放名额
+        // 释放名额：优先触发候补递补，无候补才回补可售库存
         jdbcTemplate.update(
                 "UPDATE course_schedule SET booked_count = GREATEST(booked_count - 1, 0) WHERE id = ?", scheduleId);
-        Integer bookedAfter = jdbcTemplate.queryForObject(
-                "SELECT booked_count FROM course_schedule WHERE id = ?", Integer.class, scheduleId);
-        Integer capacity = jdbcTemplate.queryForObject(
-                "SELECT capacity FROM course_schedule WHERE id = ?", Integer.class, scheduleId);
-        scheduleStockService.release(scheduleId, Math.max(
-                (capacity == null ? 0 : capacity) - (bookedAfter == null ? 0 : bookedAfter), 0));
+        if (!waitlistPromotionService.tryPromote(scheduleId)) {
+            Integer bookedAfter = jdbcTemplate.queryForObject(
+                    "SELECT booked_count FROM course_schedule WHERE id = ?", Integer.class, scheduleId);
+            Integer capacity = jdbcTemplate.queryForObject(
+                    "SELECT capacity FROM course_schedule WHERE id = ?", Integer.class, scheduleId);
+            scheduleStockService.release(scheduleId, Math.max(
+                    (capacity == null ? 0 : capacity) - (bookedAfter == null ? 0 : bookedAfter), 0));
+        }
         return true;
     }
 }
