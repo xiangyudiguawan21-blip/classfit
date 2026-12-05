@@ -53,4 +53,9 @@
         </choose>
         ORDER BY cs.start_time ASC, cs.id ASC
     </select>
+
+    <!-- L1 行锁：约课/取消事务内锁定场次 -->
+    <select id="selectByIdForUpdate" resultType="com.classfit.entity.CourseSchedule">
+        SELECT * FROM course_schedule WHERE id = #{id} AND deleted = 0 FOR UPDATE
+    </select>
 </mapper>

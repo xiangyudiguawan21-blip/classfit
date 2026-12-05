@@ -16,4 +16,9 @@ public interface CourseScheduleMapper extends BaseMapper<CourseSchedule> {
     IPage<SchedulePageVO> selectSchedulePage(Page<SchedulePageVO> page, @Param("dto") SchedulePageQueryDTO dto);
 
     IPage<ScheduleListVO> selectScheduleList(Page<ScheduleListVO> page, @Param("dto") ScheduleListQueryDTO dto);
+
+    /**
+     * L1 行锁：预约/取消事务内锁定场次
+     */
+    CourseSchedule selectByIdForUpdate(@Param("id") Long id);
 }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.classfit.mapper.BookingMapper">
+
+    <!-- 我的预约列表（3.4.3） -->
+    <select id="selectMyPage" resultType="com.classfit.vo.BookingListVO">
+        SELECT
+        b.id, b.order_no AS orderNo, b.schedule_id AS scheduleId,
+        c.name AS courseName, c.type AS courseType,
+        co.real_name AS coachName, v.name AS venueName,
+        s.start_time AS startTime, s.end_time AS endTime,
+        b.status, b.pay_amount AS payAmount,
+        CASE WHEN b.status = 1 THEN b.checkin_code ELSE NULL END AS checkinCode,
+        CASE WHEN b.status IN (0,1) AND s.start_time &gt; NOW() THEN 1 ELSE 0 END AS canCancel,
+        CASE WHEN b.status = 3 AND NOT EXISTS (
+        SELECT 1 FROM review r WHERE r.booking_id = b.id AND r.deleted = 0
+        ) THEN 1 ELSE 0 END AS canReview,
+        b.create_time AS createTime
+        FROM booking b
+        JOIN course_schedule s ON b.schedule_id = s.id AND s.deleted = 0
+        LEFT JOIN course c ON b.course_id = c.id AND c.deleted = 0
+        LEFT JOIN coach co ON b.coach_id = co.id AND co.deleted = 0
+        LEFT JOIN venue v ON b.venue_id = v.id AND v.deleted = 0
+        WHERE b.user_id = #{userId} AND b.deleted = 0
+        <if test="statusList != null and statusList.size() > 0">
+            AND b.status IN
+            <foreach collection="statusList" item="st" open="(" separator="," close=")">#{st}</foreach>
+        </if>
+        <if test="'upcoming'.equals(dto.type)">
+            AND s.start_time &gt;= NOW() AND b.status IN (0, 1)
+        </if>
+        <if test="'history'.equals(dto.type)">
+            AND s.start_time &lt; NOW()
+        </if>
+        <if test="dto.startDate != null"> AND DATE(s.start_time) &gt;= #{dto.startDate} </if>
+        <if test="dto.endDate != null"> AND DATE(s.start_time) &lt;= #{dto.endDate} </if>
+        ORDER BY s.start_time DESC, b.id DESC
+    </select>
+</mapper>

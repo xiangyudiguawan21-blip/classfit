@@ -5,6 +5,7 @@ import com.classfit.constant.RedisConstant;
 import com.classfit.context.BaseContext;
 import com.classfit.exception.BusinessException;
 import com.classfit.result.Result;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +56,10 @@ public class IdempotentAspect {
             if (cached == null || PROCESSING.equals(cached)) {
                 throw new BusinessException(1208, "系统繁忙，请重试");
             }
-            return objectMapper.readValue(cached, Result.class);
+            // 保留金额小数位（49.00 不能回放成 49.0）
+            return objectMapper.readerFor(Result.class)
+                    .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+                    .readValue(cached);
         }
 
         try {
