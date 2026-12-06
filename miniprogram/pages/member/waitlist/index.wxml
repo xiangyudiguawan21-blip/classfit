@@ -1,25 +1,74 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">我的候补</view>
-  <button class="secondary" disabled="{{loading || busy}}" bindtap="refresh">刷新候补</button>
-  <view wx:if="{{message}}" class="panel">{{message}}</view>
-  <view wx:if="{{actionError}}" class="error" role="alert">{{actionError}}</view>
-  <view class="panel stack" wx:for="{{records}}" wx:key="id">
-    <view class="row-title">{{item.courseName}}</view>
-    <view>{{item.startTime}} · {{item.venueName}}</view>
-    <view>{{item.label}}<text wx:if="{{item.status === 0}}"> · 第 {{item.position}} 位 / {{item.waitlistCount}} 人</text></view>
-    <view wx:if="{{item.locked}}">锁位截止 {{item.expireAt}} <text wx:if="{{item.remaining}}">· 剩余 {{item.remaining}}</text></view>
-    <button wx:if="{{item.canConfirm && assetId !== item.id}}" class="secondary" disabled="{{busy || loading || assetLoading}}" data-id="{{item.id}}" bindtap="chooseAssets">选择结算方式</button>
-    <block wx:if="{{item.canConfirm && assetId === item.id}}">
-      <view wx:if="{{assetLoading}}" class="muted">正在查询可用卡券…</view>
-      <picker disabled="{{busy || assetLoading}}" range="{{cardOptions}}" value="{{cardIndex}}" bindchange="chooseCard"><view class="input">{{cardOptions[cardIndex]}}</view></picker>
-      <picker disabled="{{busy || assetLoading}}" range="{{couponOptions}}" value="{{couponIndex}}" bindchange="chooseCoupon"><view class="input">{{couponOptions[couponIndex]}}</view></picker>
-      <view wx:for="{{unusable}}" wx:for-item="coupon" wx:key="userCouponId" class="muted">{{coupon.name}} · {{coupon.reason}}</view>
-    </block>
-    <button wx:if="{{item.canConfirm}}" class="primary" disabled="{{busy || loading || assetLoading}}" data-id="{{item.id}}" bindtap="confirm">确认递补</button>
-    <button wx:if="{{item.active}}" class="secondary" disabled="{{busy || loading}}" data-id="{{item.id}}" bindtap="cancel">{{item.locked ? '放弃锁位' : '退出候补'}}</button>
-    <button wx:if="{{item.convertedBookingId}}" class="secondary" data-url="/pages/member/reservation/index?id={{item.convertedBookingId}}" bindtap="openPage">查看正式预约</button>
+<block wx:if="{{authorized}}">
+  <block wx:if="{{focusId}}">
+    <view wx:for="{{records}}" wx:key="id">
+      <view class="account-hero tx-hero tx-wait-hero">
+        <image wx:if="{{photo}}" class="tx-photo" src="{{photo}}" mode="aspectFill" binderror="clearPhoto" />
+        <view class="hero-shade"></view>
+        <view class="hero-copy">
+          <button class="hero-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息</button>
+          <view class="account-heading">{{item.courseName}}</view>
+          <text class="account-badge {{item.status === 0 ? 'queue' : (item.convertedBookingId ? 'good' : (item.locked ? 'warn' : ''))}}">{{item.status === 0 ? '排队中' : item.label}}</text>
+          <view class="tx-meta"><image src="/assets/icons/clock-white.svg" mode="aspectFit" /><text>{{item.timeLabel}}{{endTime ? '–' + endTime : ''}} · {{item.venueName}} · {{item.coachName}}</text></view>
+        </view>
+        <view class="hero-edge"></view>
+      </view>
+      <view class="tx-content">
+        <view class="tx-card tx-dark">
+          <view class="tx-focus-caption">{{item.status === 0 ? '当前候补排位' : (item.locked ? '递补确认倒计时' : '候补结果')}}</view>
+          <view class="tx-emphasis">{{item.status === 0 ? (item.position ? '第 ' + item.position + ' 位' : '排队中') : (item.locked && item.remaining ? item.remaining : item.label)}}</view>
+          <view class="tx-small" wx:if="{{item.status === 0}}">排位随退课实时更新，有空位时将通知你。</view>
+          <view class="tx-small" wx:elif="{{item.locked}}">{{item.remaining ? '请于 ' + item.expireAt + ' 前确认' : '请刷新排位以确认锁位状态'}}。</view>
+          <view class="tx-small" wx:elif="{{item.status === 3}}">本次候补已失效。可返回约课查看其他场次。</view>
+        </view>
+        <view class="tx-card">
+          <view class="account-heading">候补信息</view>
+          <view class="tx-line"><text>候补单号</text><text>{{item.id}}</text></view>
+          <view class="tx-line"><text>当前状态</text><text>{{item.status === 0 ? '排队等待中' : item.label}}</text></view>
+          <view class="tx-line" wx:if="{{item.status === 0 || item.locked}}"><text>确认时限</text><text>{{item.locked ? item.expireAt : '收到通知后 10 分钟内（不晚于开课前）'}}</text></view>
+          <view class="tx-line" wx:if="{{item.convertedBookingId}}"><text>预约记录号</text><text>{{item.convertedBookingId}}</text></view>
+        </view>
+        <button wx:if="{{item.active}}" class="tx-card tx-entry tx-reminder" data-url="/pages/member/messages/index" bindtap="openPage">
+          <image src="/assets/icons/bell-dark.svg" mode="aspectFit" />
+          <view class="reminder-text">候补空位提醒<view class="muted">有空位时微信通知我，避免错过名额</view></view>
+          <text>去设置 ›</text>
+        </button>
+        <button wx:if="{{item.canConfirm && assetId !== item.id}}" class="tx-outline" disabled="{{busy || loading || assetLoading}}" data-id="{{item.id}}" bindtap="chooseAssets">选择结算方式</button>
+        <view class="tx-card" wx:if="{{item.canConfirm && assetId === item.id}}">
+          <view wx:if="{{assetLoading}}" class="muted">正在查询可用卡券…</view>
+          <picker disabled="{{busy || assetLoading}}" range="{{cardOptions}}" value="{{cardIndex}}" bindchange="chooseCard"><view class="input">{{cardOptions[cardIndex]}}</view></picker>
+          <picker disabled="{{busy || assetLoading}}" range="{{couponOptions}}" value="{{couponIndex}}" bindchange="chooseCoupon"><view class="input">{{couponOptions[couponIndex]}}</view></picker>
+          <view wx:for="{{unusable}}" wx:for-item="coupon" wx:key="userCouponId" class="muted">{{coupon.name}} · {{coupon.reason}}</view>
+        </view>
+        <view wx:if="{{message}}" class="tx-note">{{message}}</view>
+        <view wx:if="{{actionError}}" class="error" role="alert">{{actionError}}</view>
+        <template is="feedback" data="{{loading, error}}" />
+      </view>
+      <view class="tx-actions">
+        <button wx:if="{{item.convertedBookingId}}" class="account-primary" data-url="/pages/member/reservation/index?id={{item.convertedBookingId}}" bindtap="openPage">查看正式预约</button>
+        <button wx:elif="{{item.canConfirm}}" class="account-primary" disabled="{{busy || loading || assetLoading}}" data-id="{{item.id}}" bindtap="confirm">确认递补</button>
+        <button wx:elif="{{item.active}}" class="account-primary" disabled="{{busy || loading}}" bindtap="refreshPosition">刷新排位</button>
+        <button wx:else class="account-primary" bindtap="goBooking">去约课</button>
+        <button wx:if="{{item.active}}" class="tx-outline" disabled="{{busy || loading}}" data-id="{{item.id}}" bindtap="cancel">{{item.locked ? '放弃锁位' : '退出候补'}}</button>
+        <button wx:else class="tx-outline" bindtap="viewBookings">返回我的预约</button>
+      </view>
+    </view>
+    <view wx:if="{{!records.length}}" class="tx-content">
+      <template is="feedback" data="{{loading, error}}" />
+      <view wx:if="{{!loading && !error}}" class="tx-card">未找到这条候补记录。</view>
+      <button wx:if="{{error}}" class="tx-outline" bindtap="refresh">重新加载</button>
+    </view>
+  </block>
+  <view class="tx-content tx-list" wx:else>
+    <view class="account-heading">候补记录</view>
+    <template is="feedback" data="{{loading, error}}" />
+    <button class="tx-card tx-entry" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="openRecord">
+      <view class="tx-line"><text>{{item.courseName}}</text><text class="account-badge {{item.status === 0 ? 'queue' : (item.convertedBookingId ? 'good' : (item.locked ? 'warn' : ''))}}">{{item.label}}</text></view>
+      <view class="tx-small muted">{{item.timeLabel}} · {{item.venueName}}</view>
+      <view class="tx-small">{{item.status === 0 ? '排位第 ' + item.position + ' 位 · ' : (item.remaining ? '剩余 ' + item.remaining + ' · ' : '')}}查看详情 ›</view>
+    </button>
+    <view wx:if="{{!records.length && !loading && !error}}" class="tx-note">暂无候补记录</view>
+    <template is="pagination" data="{{records, more, loading, error}}" />
+    <button class="tx-outline" disabled="{{loading || busy}}" bindtap="refresh">刷新候补</button>
   </view>
-  <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
-</view>
+</block>

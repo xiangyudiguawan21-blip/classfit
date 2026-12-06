@@ -1,8 +1,10 @@
+const env = require('../config/env')
 const { payments, expireUnpaid, notifyBooked } = require('./booking')
 const { cardOrders, activateCard } = require('./assets')
 const { shanghaiTime, timestamp } = require('../services/transaction-time')
 
 const results = new Map()
+const demoFailures = new Set()
 
 // 本地请求替身。真实环境由 /payment 接口裁决支付与关单。
 function paymentSubstitute({ url, method, data, owner, header, response }) {
@@ -38,6 +40,10 @@ function paymentSubstitute({ url, method, data, owner, header, response }) {
   if (payment.status === 1) return response(1203, '该支付单已支付')
   if (payment.status !== 0 || (booking && booking.status !== 0) || data.mockResult === 'fail') {
     return response(1404, '支付失败或支付单状态异常，请刷新后重试')
+  }
+  if (env.MOCK_TRANSACTION_SCENARIO === 'payment-failure' && !demoFailures.has(orderNo)) {
+    demoFailures.add(orderNo)
+    return response(1404, '本次模拟支付失败，请在当前支付单重试')
   }
   payment.status = 1
   payment.payTime = shanghaiTime(now)

@@ -1,34 +1,65 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack">
-  <view class="title">确认约课</view>
+<view wx:if="{{schedule}}" class="account-hero tx-hero tx-checkout-hero">
+  <view class="hero-lime"></view>
+  <image wx:if="{{photo}}" class="tx-photo" src="{{photo}}" mode="aspectFill" binderror="clearPhoto" />
+  <view class="hero-shade"></view>
+  <view class="hero-copy">
+    <button class="hero-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息</button>
+    <view class="account-heading">{{schedule.courseName}}</view>
+    <view class="tx-meta"><image src="/assets/icons/clock-white.svg" mode="aspectFit" />{{time}}</view>
+    <view class="tx-meta"><image src="/assets/icons/pin-white.svg" mode="aspectFit" />{{schedule.venueName}}</view>
+  </view>
+  <view class="hero-edge"></view>
+</view>
+<view class="tx-content">
+  <template is="feedback" data="{{loading, error}}" />
   <block wx:if="{{!result}}">
-    <picker range="{{choices}}" value="{{selected}}" disabled="{{loading || submitting || retrying}}" bindchange="choose">
-      <view class="input">结算方式 · {{choices[selected]}}</view>
-    </picker>
-    <view class="muted" wx:if="{{cardError}}">{{cardError}}</view>
-    <button wx:if="{{cardError && !retrying}}" class="secondary" disabled="{{loading || submitting}}" bindtap="refreshCards">重查可用会员卡</button>
-    <picker range="{{couponOptions}}" value="{{couponSelected}}" disabled="{{loading || submitting || retrying}}" bindchange="chooseCoupon">
-      <view class="input">优惠券 · {{couponOptions[couponSelected]}}</view>
-    </picker>
-    <view class="muted" wx:for="{{unusable}}" wx:key="userCouponId">{{item.name}} · {{item.reason}}</view>
-    <view wx:if="{{couponError}}" class="muted">{{couponError}}</view>
-    <button wx:if="{{couponError && !retrying}}" class="secondary" disabled="{{loading || submitting}}" bindtap="refreshAll">刷新可用优惠券</button>
-    <view class="panel stack" wx:if="{{preview && preview.canBook}}">
-      <view>场次原价 ¥{{preview.totalAmount}}</view>
-      <view wx:if="{{selected > 0}}">会员卡抵扣 ¥{{preview.cardDeduct}}</view>
-      <view wx:if="{{preview.couponDiscount}}">优惠券抵扣 ¥{{preview.couponDiscount}}</view>
-      <view class="money">应付 ¥{{preview.payAmount}}</view>
+    <view class="account-heading">本次使用权益</view>
+    <view>
+      <button class="tx-choice {{!selected && !couponSelected ? 'is-selected' : ''}}" disabled="{{loading || submitting || retrying}}" bindtap="chooseCash">
+        <view class="tx-radio"></view><text class="tx-choice-main">不使用权益</text>
+      </button>
+      <picker range="{{choices}}" value="{{selected}}" disabled="{{loading || submitting || retrying || choices.length < 2}}" bindchange="choose">
+        <view class="tx-choice {{selected ? 'is-selected' : (choices.length < 2 ? 'is-unavailable' : '')}}">
+          <view class="tx-radio"></view><text class="tx-choice-main">次卡权益</text>
+          <text class="tx-choice-value">{{selected ? choices[selected] : (choices.length > 1 ? '请选择 ›' : '无可选卡')}}</text>
+        </view>
+      </picker>
+      <picker range="{{couponOptions}}" value="{{couponSelected}}" disabled="{{loading || submitting || retrying || couponOptions.length < 2}}" bindchange="chooseCoupon">
+        <view class="tx-choice {{couponSelected ? 'is-selected' : (couponOptions.length < 2 ? 'is-unavailable' : '')}}">
+          <view class="tx-radio"></view><text class="tx-choice-main">优惠券权益</text>
+          <text class="tx-choice-value">{{couponSelected ? couponOptions[couponSelected] : (couponOptions.length > 1 ? '请选择 ›' : '无可用券')}}</text>
+        </view>
+      </picker>
     </view>
-    <template is="feedback" data="{{loading, error}}" />
-    <button wx:if="{{duplicate}}" class="primary" bindtap="viewBookings">查看我的预约</button>
-    <button wx:elif="{{retrying || (preview && preview.canBook)}}" class="primary" loading="{{submitting}}" disabled="{{loading || submitting}}" bindtap="submit">{{retrying ? '重试本次提交' : '提交预约'}}</button>
-    <button wx:elif="{{error}}" class="secondary" disabled="{{loading}}" bindtap="refresh">重新预结算</button>
+    <view wx:if="{{unusable.length}}" class="tx-note muted tx-small">
+      <view class="tx-invalid" wx:for="{{unusable}}" wx:key="userCouponId">{{item.name}} · {{item.reason}}</view>
+    </view>
+    <view wx:if="{{cardError || couponError}}" class="muted tx-small">{{cardError || couponError}}</view>
+    <button wx:if="{{(cardError || couponError) && !retrying}}" class="tx-link" disabled="{{loading || submitting}}" bindtap="refreshCards">刷新可用卡券</button>
+    <view class="tx-card tx-dark" wx:if="{{preview && preview.canBook}}">
+      <view class="account-heading">本次费用</view>
+      <view class="tx-line"><text>课程金额</text><text>¥{{totalLabel}}</text></view>
+      <view class="tx-line"><text>使用权益</text><text>{{selected ? choices[selected] : (couponSelected ? couponOptions[couponSelected] : '未使用')}}</text></view>
+      <view class="tx-line" wx:if="{{preview.cardDeduct}}"><text>会员卡抵扣</text><text>−¥{{cardDeductionLabel}}</text></view>
+      <view class="tx-line" wx:if="{{preview.couponDiscount}}"><text>优惠券抵扣</text><text>−¥{{couponDiscountLabel}}</text></view>
+      <view class="tx-line tx-rule tx-price-row"><text>应付</text><text class="tx-emphasis tx-amount">¥{{payLabel}}</text></view>
+    </view>
+    <view wx:if="{{preview && preview.canBook}}">
+      <view class="tx-result-title"><text class="tx-tick">✓</text>预约资格通过</view>
+      <view class="tx-small muted">最终名额、可用权益与实付金额以提交确认为准。</view>
+    </view>
   </block>
-  <view class="panel stack" wx:else>
-    <view class="row-title">{{result.needPay ? '预约待支付' : '预约已确认'}}</view>
+  <view class="tx-card" wx:else>
+    <view class="account-heading">{{result.needPay ? '预约待支付' : '预约已确认'}}</view>
     <view>{{result.orderNo}}</view>
     <view wx:if="{{result.deductCredits}}">已扣次 {{result.deductCredits}} 次</view>
-    <button wx:if="{{result.needPay}}" class="primary" bindtap="viewPayment">前往收银台</button>
-    <button wx:else class="primary" bindtap="viewBookings">查看我的预约</button>
   </view>
+</view>
+<view class="tx-actions">
+  <button wx:if="{{result && result.needPay}}" class="account-primary" bindtap="viewPayment">前往收银台</button>
+  <button wx:elif="{{result || duplicate}}" class="account-primary" bindtap="viewBookings">查看我的预约</button>
+  <button wx:elif="{{retrying || (preview && preview.canBook)}}" class="account-primary" loading="{{submitting}}" disabled="{{loading || submitting}}" bindtap="submit">{{retrying ? '重试本次提交' : '提交预约'}}</button>
+  <button wx:elif="{{error}}" class="tx-outline" disabled="{{loading}}" bindtap="refresh">重新预结算</button>
+  <button wx:else class="account-primary" disabled>提交预约</button>
 </view>

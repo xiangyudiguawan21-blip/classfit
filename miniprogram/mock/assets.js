@@ -1,3 +1,4 @@
+const env = require('../config/env')
 const { schedules, paginate } = require('./catalog')
 const { timestamp, shanghaiTime } = require('../services/transaction-time')
 
@@ -116,10 +117,16 @@ function activateCard(order, now) {
   recordDeduction(card, 6, card.totalCredits, null, card.price, '购卡入账', now)
 }
 
+let visualCouponsSeeded = false
+
 function assetResponse({ path, method, query, data, owner, header, response, ok, now }) {
   if (!/^\/(card|coupon)\//.test(path)) return
   if (owner.role !== 0) return response(1002, '仅会员可访问')
   const mine = memberCards(owner, now)
+  if (!visualCouponsSeeded && env.MOCK_TRANSACTION_SCENARIO === 'visual' && owner.userId === demoMember) {
+    visualCouponsSeeded = true
+    for (const template of templates) issuePointsCoupon(owner, template.id, now)
+  }
   const held = coupons.filter((row) => row.userId === owner.userId)
   if (path === '/card/list' && method === 'GET') {
     return ok(paginate(mine.filter((card) => matches(card.status, query.status)).map(cardView), query))

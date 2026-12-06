@@ -3,7 +3,7 @@ const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, timestamp, validDeadline } = require('../../../services/transaction-time')
 const { bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, cacheCardOrder } = require('../../../services/booking-state')
-const { load, pageUrl } = require('../../../services/transaction-page')
+const { load, pageUrl, openPage } = require('../../../services/transaction-page')
 
 
 Page({
@@ -35,9 +35,14 @@ Page({
       this.operation = null
       this.setData({ retrying: false })
     }
-    this.setData({ order, pending, deadline, cardPurchase, groupPurchase, groupDeadline: groupPurchase ? validDeadline(group?.expireTime) : null, label: paymentStatuses[order.status],
+    const scope = { 1: '会员卡订单支付', 2: '预约订单支付', 3: '拼团订单支付' }[order.bizType] || '订单支付'
+    this.setData({
+      order, pending, deadline, cardPurchase, groupPurchase, scope, amount: Number(order.amount).toFixed(2),
+      groupDeadline: groupPurchase ? validDeadline(group?.expireTime) : '',
+      label: paymentStatuses[order.status],
       cardLabel: ['未生效', '可用', '已用完', '已过期', '已退款'][order.cardStatus] || '',
-      bookingLabel: bookingStatuses[order.bookingStatus] || '' })
+      bookingLabel: bookingStatuses[order.bookingStatus] || '',
+    })
     this.tick()
   },
   canPayAt(now) {
@@ -50,8 +55,11 @@ Page({
     const now = serverNow()
     const { clockReady, deadline, loading, paying } = this.data
     const expired = Boolean(clockReady && deadline && now >= timestamp(deadline))
-    this.setData({ remaining: clockReady ? countdown(deadline, now) : '', expired, canSubmit: this.canPayAt(now) })
-    if (expired && !this.checkedExpiry && !loading && !paying) {
+    const activity = this.data.groupDeadline
+    const activityExpired = Boolean(clockReady && activity && now >= timestamp(activity))
+    this.setData({ remaining: clockReady ? countdown(deadline, now) : '',
+      groupRemaining: clockReady ? countdown(activity, now) : '', expired, activityExpired, canSubmit: this.canPayAt(now) })
+    if ((expired || (this.data.pending && activityExpired)) && !this.checkedExpiry && !loading && !paying) {
       this.checkedExpiry = true
       this.refresh()
     }
@@ -67,6 +75,13 @@ Page({
       this.group = order.bizType === 3 && this.groupBuyId ?
         await request({ path: '/group-buy/' + encodeURIComponent(this.groupBuyId) }) : null
       this.showOrder(order)
+      if (this.group?.courseName) this.setData({ subject: this.group.courseName })
+      else if (order.bizId && !this.subjectRequested && [1, 2].includes(order.bizType)) {
+        this.subjectRequested = true
+        const resource = order.bizType === 1 ? 'card' : 'booking'
+        request({ path: '/' + resource + '/' + encodeURIComponent(order.bizId) })
+          .then((detail) => this.setData({ subject: detail.name || detail.schedule?.courseName || '' }), () => {})
+      }
     })
   },
   async pay() {
@@ -91,6 +106,7 @@ Page({
       this.tick()
     }
   },
+  openPage,
   viewGroup() {
     if (wx.navigateBack && getCurrentPages().length > 1) return wx.navigateBack()
     wx.redirectTo({ url: this.groupBuyId ? pageUrl('member/group', { id: this.groupBuyId }) : pageUrl('member/groups', {}) })

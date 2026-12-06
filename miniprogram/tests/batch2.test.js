@@ -443,3 +443,44 @@ test('教练新建草稿请求超时后可回列表核对，当前页不重复�
   await form.save()
   assert.equal(calls.length, 1)
 })
+
+test('第二轮截图预设支持三档结算金额和候补列表、三个独立详情及原预约', async () => {
+  const scenario = env.MOCK_TRANSACTION_SCENARIO
+  env.MOCK_TRANSACTION_SCENARIO = 'visual'
+  try {
+    await signin()
+    const checkout = await mount('member/checkout', { scheduleId: '1847362910283746701' })
+    assert.equal(checkout.data.payLabel, '49.00')
+    assert.match(checkout.data.unusable[0].reason, /未达门槛/)
+    await checkout.chooseCoupon(event({}, '1'))
+    assert.equal(checkout.data.payLabel, '39.00')
+    await checkout.choose(event({}, '1'))
+    assert.equal(checkout.data.payLabel, '0.00')
+
+    const list = await mount('member/waitlist')
+    assert.equal(list.data.records.length, 3)
+    const [expired, offered, queued] = [3, 1, 0].map((status) => list.data.records.find((row) => row.status === status))
+    assert.ok(expired && offered && queued)
+    list.openRecord(event({ id: queued.id }))
+    assert.equal(navigation.at(-1), '/pages/member/waitlist/index?id=' + queued.id)
+    const queuedPage = await mount('member/waitlist', { id: queued.id })
+    assert.equal(queuedPage.data.records.length, 1)
+    assert.equal(queuedPage.data.records[0].position, 2)
+    modalQueue.push(true)
+    await queuedPage.cancel(event({ id: queued.id }))
+    assert.equal(queuedPage.data.records[0].label, '已取消')
+
+    const expiredPage = await mount('member/waitlist', { id: expired.id })
+    assert.equal(expiredPage.data.records[0].active, false)
+    const offeredPage = await mount('member/waitlist', { id: offered.id })
+    assert.equal(offeredPage.data.records[0].remaining, '00:10:00')
+    modalQueue.push(true)
+    await offeredPage.confirm(event({ id: offered.id }))
+    const bookingId = offeredPage.data.records[0].convertedBookingId
+    assert.match(bookingId, /^\d{19}$/)
+    assert.equal(navigation.at(-1), '/pages/member/reservation/index?id=' + bookingId)
+    assert.equal((await read('/booking/' + bookingId)).schedule.courseName, '基础瑜伽')
+  } finally {
+    env.MOCK_TRANSACTION_SCENARIO = scenario
+  }
+})

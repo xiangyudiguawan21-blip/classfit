@@ -104,6 +104,8 @@ test('拼团收银台请求替身核对审核状态和双时钟，并保留超�
   await page.refresh()
   assert.equal(page.data.deadline, payExpireTime)
   assert.equal(page.data.groupDeadline, expireTime)
+  assert.equal(page.data.remaining, '00:15:00')
+  assert.equal(page.data.groupRemaining, '02:00:00')
   assert.equal(page.data.canSubmit, true)
   now = timestamp(payExpireTime)
   assert.equal(page.canPayAt(now), false)

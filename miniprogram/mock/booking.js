@@ -1,3 +1,4 @@
+const env = require('../config/env')
 const { schedules, scheduleView } = require('./catalog')
 const { timestamp, shanghaiTime } = require('../services/transaction-time')
 
@@ -14,6 +15,7 @@ const cancelRules = [
 function insertBooking(owner, row, quote, now, fixture = false) {
   const sequence = String(++serial).padStart(6, '0')
   const orderTail = shanghaiTime(now).replace(/\D/g, '') + sequence
+  const paymentWindow = env.MOCK_TRANSACTION_SCENARIO === 'payment-expiry' ? 30000 : 900000
   const booking = {
     id: '1847362910284' + sequence,
     userId: owner.userId,
@@ -37,7 +39,7 @@ function insertBooking(owner, row, quote, now, fixture = false) {
     cancelPenalty: 0,
     refund: null,
     createTime: shanghaiTime(now),
-    expireTime: quote.needPay ? shanghaiTime(Math.min(now + 900000, timestamp(row.startTime))) : null,
+    expireTime: quote.needPay ? shanghaiTime(Math.min(now + paymentWindow, timestamp(row.startTime))) : null,
     payment: quote.needPay ? { orderNo: 'P' + orderTail, status: 0, channel: 1, payTime: null } : null,
   }
   row.bookedCount += 1
@@ -54,7 +56,7 @@ function notifyBooked(booking) {
 
 function expireUnpaid(now) {
   for (const booking of bookings) {
-    if (booking.status === 0 && now > timestamp(booking.expireTime)) {
+    if (booking.status === 0 && now >= timestamp(booking.expireTime)) {
       booking.status = 2
       booking.payment.status = 2
       booking.schedule.bookedCount -= 1

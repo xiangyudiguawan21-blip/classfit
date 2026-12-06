@@ -25,6 +25,7 @@ beforeEach(() => {
   for (const file of mockFiles) delete require.cache[require.resolve('../mock/' + file)]
   env.USE_MOCK = true
   env.BASE_URL = ''
+  env.MOCK_TRANSACTION_SCENARIO = 'standard'
   mounted = []
   navigation = []
   storage = new Map()
@@ -435,7 +436,7 @@ test('无缓存直接使用支付查询提供的有效截止时间', async () =>
   assert.equal(payment.data.deadline, futureDeadline)
   assert.equal(payment.data.remaining, '00:15:00')
   assert.equal(payment.data.canSubmit, true)
-  assert.equal(calls.at(-1).path, '/payment/' + resumedOrderNo)
+  assert.equal(calls.findLast(({ path }) => path.startsWith('/payment/')).path, '/payment/' + resumedOrderNo)
 })
 
 test('截止缺失、无效、到期或关单时禁用支付且不发请求', async () => {
@@ -533,4 +534,29 @@ test('请求替身核对支付失败与待支付超时关单', async () => {
   assert.equal(query.status, 2)
   assert.equal(query.bookingStatus, 2)
   assert.equal(query.expireTime, null)
+})
+
+test('第二轮支付预设可在同一订单失败后支付，或依据服务端截止自动关单', async () => {
+  await signIn()
+  env.MOCK_TRANSACTION_SCENARIO = 'payment-failure'
+  const checkout = await mount('member/checkout', { scheduleId: scheduleIds[0] })
+  await checkout.submit()
+  const orderNo = checkout.data.result.paymentOrderNo
+  const payment = await mount('member/payment', { orderNo })
+  await payment.pay()
+  assert.match(payment.data.error, /模拟支付失败/)
+  assert.equal(payment.data.order.orderNo, orderNo)
+  assert.equal(payment.data.canSubmit, true)
+  await payment.pay()
+  assert.equal(payment.data.label, '已支付')
+
+  env.MOCK_TRANSACTION_SCENARIO = 'payment-expiry'
+  const shortCheckout = await mount('member/checkout', { scheduleId: scheduleIds[1] })
+  await shortCheckout.submit()
+  const shortPayment = await mount('member/payment', { orderNo: shortCheckout.data.result.paymentOrderNo })
+  assert.equal(shortPayment.data.remaining, '00:00:30')
+  now += 30000
+  await shortPayment.refresh()
+  assert.equal(shortPayment.data.label, '已关闭')
+  assert.equal(shortPayment.data.canSubmit, false)
 })

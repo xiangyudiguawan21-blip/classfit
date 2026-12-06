@@ -1,5 +1,5 @@
 const { requireRole } = require('../../../services/navigation')
-const { listPage, pageUrl } = require('../../../services/transaction-page')
+const { listPage, pageUrl, load } = require('../../../services/transaction-page')
 const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, timestamp, shanghaiTime } = require('../../../services/transaction-time')
@@ -18,7 +18,9 @@ function view(row, ready) {
   const now = serverNow()
   const start = typeof row.startTime === 'string' ? timestamp(row.startTime) : NaN
   const remaining = locked && ready && valid ? countdown(value, now) : ''
-  return { ...row, label: row.convertedBookingId ? '已转正' : ['候补中', '已递补', '已取消', '已过期'][row.status],
+  const date = row.startTime?.slice(0, 10)
+  const day = date === shanghaiTime(now).slice(0, 10) ? '今天' : date || ''
+  return { ...row, timeLabel: row.startTime ? day + ' ' + row.startTime.slice(11, 16) : '', label: row.convertedBookingId ? '已转正' : ['候补中', '已递补', '已取消', '已过期'][row.status],
     active: row.status === 0 || locked, locked, remaining,
     canConfirm: locked && ready && valid && now <= expires && (!Number.isFinite(start) || now < start) }
 }
@@ -28,9 +30,10 @@ listPage({
   decorate: (row, page) => view(row, page.clockReady),
   data: { busy: false, message: '', actionError: '', focusId: '', assetId: '', assetLoading: false, cardIndex: 0, couponIndex: 0, cardOptions: [], couponOptions: [], unusable: [] },
   setup(options) {
-    this.setData({ focusId: options.id || '' })
+    const focusId = options.id || ''
+    this.setData({ focusId })
+    wx.setNavigationBarTitle?.({ title: focusId ? '候补详情' : '我的候补' })
     this.confirmations = new Map()
-    this.offered = new Set()
     this.cards = []
     this.coupons = []
   },
@@ -43,11 +46,48 @@ listPage({
       const clock = syncClock().then(() => { this.clockReady = true; this.tick() }, () => {})
       await this.refresh()
       await clock
+      if (this.data.focusId && !this.summaryLoaded) this.loadSummary()
       if (!this.active) return
       this.timer = setInterval(() => this.tick(), 1000)
       this.poller = setInterval(() => this.poll(), 10000)
-      await this.offer()
     },
+    async loadSummary() {
+      const row = this.data.records[0]
+      if (!row?.scheduleId) return
+      try {
+        const detail = await request({ path: '/schedule/' + encodeURIComponent(row.scheduleId) })
+        this.setData({ endTime: detail.endTime?.slice(11, 16) || '' })
+        if (detail.courseId) {
+          const course = await request({ path: '/course/' + encodeURIComponent(detail.courseId), auth: false })
+          this.setData({ photo: course.coverUrl?.trim() || '' })
+        }
+        this.summaryLoaded = true
+      } catch (_) {
+        // 场次不可读时继续展示候补记录已有的课程与时间。
+      }
+    },
+    clearPhoto() { this.setData({ photo: '' }) },
+    viewBookings() { wx.switchTab({ url: '/pages/member/reservations/index' }) },
+    goBooking() { wx.switchTab({ url: '/pages/member/booking/index' }) },
+    openRecord(event) {
+      wx.navigateTo({ url: pageUrl('member/waitlist', { id: event.currentTarget.dataset.id }) })
+    },
+    refresh() {
+      const { focusId } = this.data
+      if (!focusId) return this.fetchPage(1)
+      return load(this, async () => {
+        let row
+        let page = 1
+        let pages
+        do {
+          const result = await request({ path: '/waitlist/my', query: { page: page++, pageSize: 100 } })
+          row = result.records.find((item) => item.id === focusId)
+          pages = result.pages
+        } while (!row && page <= pages)
+        this.setData({ records: row ? [view(row, this.clockReady)] : [], more: false })
+      })
+    },
+    refreshPosition() { return this.poll() },
     onHide() {
       this.active = false
       clearInterval(this.timer)
@@ -79,19 +119,9 @@ listPage({
           (update[1].status === 1 && !update[1].convertedBookingId && !update[1].expireAt))
         if (reconcile) await this.refresh()
         else this.setData({ records: this.data.records.map((row) => view({ ...row, ...byId.get(row.id) }, this.clockReady)) })
-        await this.offer()
       } catch (error) {
         if (this.active) this.setData({ actionError: error.message })
       } finally { this.polling = false }
-    },
-    async offer() {
-      if (!this.active || this.data.busy || this.data.assetId) return
-      const candidates = this.data.records.filter((item) => item.canConfirm && !this.offered.has(item.id))
-      const row = candidates.find((item) => item.id === this.data.focusId) || candidates[0]
-      if (row) {
-        this.offered.add(row.id)
-        await this.confirm({ currentTarget: { dataset: { id: row.id } } })
-      }
     },
     async chooseAssets(event) {
       const { id } = event.currentTarget.dataset

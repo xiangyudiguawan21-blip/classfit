@@ -1,4 +1,5 @@
-const { schedules, paginate } = require('./catalog')
+const env = require('../config/env')
+const { schedules, paginate, courses } = require('./catalog')
 const { preview, insertBooking } = require('./booking')
 const { timestamp, shanghaiTime } = require('../services/transaction-time')
 
@@ -39,9 +40,40 @@ function view(row) {
   return { ...publicFields, position: row.status === 0 ? queue.indexOf(row) + 1 : null, waitlistCount: queue.length }
 }
 
+function seedVisualWaitlist(owner, now) {
+  const userId = '1847362910283746305'
+  if (env.MOCK_TRANSACTION_SCENARIO !== 'visual' || owner.userId !== userId ||
+      schedules.some((row) => row.id === '1847362910283746781')) return
+
+  const courseId = '1847362910283746681'
+  const courseName = '基础瑜伽'
+  const base = schedules[0]
+  courses.push({ id: courseId, name: courseName, type: 1, difficulty: 1, durationMinutes: 60,
+    coverUrl: '/assets/account/yoga-waitlist-hero.png', coachName: base.coachName, status: 1 })
+
+  const fixtures = [
+    { suffix: 1, status: 0, startOffset: 3600000, bookedCount: 1 },
+    { suffix: 2, status: 1, startOffset: 5400000, bookedCount: 1, expireAt: shanghaiTime(now + 600000) },
+    { suffix: 3, status: 3, startOffset: -7200000, bookedCount: 0, expireAt: shanghaiTime(now - 7200000) },
+  ]
+  for (const { suffix, status, startOffset, bookedCount, expireAt = null } of fixtures) {
+    const row = { ...base, id: '184736291028374678' + suffix, courseId, courseName, courseType: 1,
+      startTime: shanghaiTime(now + startOffset), endTime: shanghaiTime(now + startOffset + 3600000),
+      price: 0, capacity: 1, bookedCount, waitlistCount: 0 }
+    schedules.push(row)
+    const { id: scheduleId, coachName, venueName, startTime } = row
+    const record = { id: '184736291028649000' + suffix, userId, scheduleId, courseName, coachName, venueName, startTime,
+      status, expireAt, createTime: shanghaiTime(now - (suffix === 3 ? 10800000 : 30000 * suffix)) }
+    // An existing queue entry gives the screenshot member a real second position.
+    if (suffix === 1) records.push({ ...record, id: '1847362910286490004', userId: '1847362910283746306' })
+    records.push(record)
+  }
+}
+
 function waitlistResponse({ path, method, query, data, owner, header, now, response, ok }) {
   if (!/^\/waitlist(?:\/|$)/.test(path)) return
   if (owner.role !== 0) return response(1002, '仅会员可候补')
+  seedVisualWaitlist(owner, now)
   schedules.forEach((row) => advanceWaitlist(row, now))
   const mine = records.filter((row) => row.userId === owner.userId)
   if (path === '/waitlist/my' && method === 'GET') {

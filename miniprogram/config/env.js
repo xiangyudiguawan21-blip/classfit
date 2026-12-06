@@ -6,6 +6,8 @@ module.exports = {
   USE_MOCK: true,
   // demo 为演示会员准备预约、候补及拼团截图；standard 使用常规 Mock。
   MOCK_RESERVATIONS_SCENARIO: 'standard',
+  // 第二轮截图：visual、payment-failure、payment-expiry。standard 使用常规 Mock。
+  MOCK_TRANSACTION_SCENARIO: 'standard',
   // 训练首页截图状态：empty、existing、partial、draft。仅影响离线 Mock。
   MOCK_TRAINING_SCENARIO: 'empty',
   // 微信后台的真实模板 ID，以 API 3.1.10 的模板标识为键。

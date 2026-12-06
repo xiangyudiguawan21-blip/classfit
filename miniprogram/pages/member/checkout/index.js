@@ -1,7 +1,9 @@
+const env = require('../../../config/env')
 const { requireRole } = require('../../../services/navigation')
 const { request, createRequest } = require('../../../services/request')
 const { cacheDeadline, openPayment } = require('../../../services/booking-state')
-const { load } = require('../../../services/transaction-page')
+const { shanghaiTime } = require('../../../services/transaction-time')
+const { load, openPage } = require('../../../services/transaction-page')
 const { loadCards, cardChoices, loadCoupons, couponChoices } = require('../../../services/checkout-assets')
 
 Page({
@@ -19,8 +21,29 @@ Page({
   onShow() {
     if (!requireRole(0) || this.initialized) return
     this.initialized = true
+    this.loadSummary()
     return this.refreshCards()
   },
+  async loadSummary() {
+    try {
+      const schedule = await request({ path: '/schedule/' + encodeURIComponent(this.scheduleId) })
+      const date = schedule.startTime.slice(0, 10)
+      const day = date === (schedule.serverTime || shanghaiTime(Date.now())).slice(0, 10) ? '今天' : date.slice(5)
+      const time = day + ' ' + schedule.startTime.slice(11, 16) + ' – ' + schedule.endTime.slice(11, 16)
+      this.setData({ schedule, time })
+      if (env.USE_MOCK && schedule.courseId === '1847362910283746601') {
+        this.setData({ photo: '/assets/account/boxing-checkout-hero.png' })
+      } else if (schedule.courseId) {
+        const course = await request({ path: '/course/' + encodeURIComponent(schedule.courseId), auth: false })
+        this.setData({ photo: course.coverUrl?.trim() || '' })
+      }
+    } catch (_) {
+      // 课程摘要与预结算独立，保留已加载的数据。
+    }
+  },
+  clearPhoto() { this.setData({ photo: '' }) },
+  openPage,
+  chooseCash() { return this.choose({ detail: { value: 0 } }) },
   async refreshCards() {
     if (this.data.loading || this.operation) return
     this.setData({ loading: true, cardError: '' })
@@ -78,6 +101,10 @@ Page({
       }
       this.setData({
         preview, duplicate: preview.failCode === 1203,
+        totalLabel: Number(preview.totalAmount).toFixed(2),
+        payLabel: Number(preview.payAmount).toFixed(2),
+        cardDeductionLabel: Number(preview.cardDeduct).toFixed(2),
+        couponDiscountLabel: Number(preview.couponDiscount).toFixed(2),
         error: preview.canBook ? '' : preview.failMsg || '该场次暂不可约',
       })
     })
