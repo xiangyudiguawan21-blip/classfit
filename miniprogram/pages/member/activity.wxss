@@ -1,0 +1,24 @@
+page { color:#141414; background:#f2f0ec; }
+.activity { display:flex; flex-direction:column; gap:24rpx; padding:30rpx 30rpx calc(34rpx + env(safe-area-inset-bottom)); }
+.activity.actions-space { padding-bottom:calc(228rpx + env(safe-area-inset-bottom)); }
+.activity-card { border:2rpx solid #d6d5ce; border-radius:28rpx; padding:28rpx 30rpx; background:#fff; }
+.activity-dark { padding:34rpx 30rpx; border-radius:30rpx; color:#fff; background:#141414; }
+.activity-dark .activity-note { color:#d4d4d4; }
+.activity-heading { display:flex; align-items:center; gap:13rpx; font-size:34rpx; font-weight:800; font-style:italic; }
+.activity-heading::before { content:''; flex:none; width:9rpx; height:34rpx; background:#ccff00; transform:skewX(-17deg); }
+.activity-title { font-size:34rpx; font-weight:800; overflow-wrap:anywhere; }
+.activity-note { color:#5e5e5e; font-size:26rpx; line-height:1.5; overflow-wrap:anywhere; }
+.activity-row { display:flex; justify-content:space-between; align-items:center; gap:14rpx; }
+.activity-copy { flex:1; min-width:0; }
+.activity-button { display:flex; align-items:center; justify-content:center; min-height:82rpx; margin:0; padding:0 20rpx; border:2rpx solid transparent; border-radius:16rpx; background:#ccff00; color:#141414; font-size:30rpx; line-height:1.3; }
+.activity-button::after { border:0; }
+.activity-button.outline { border-color:#141414; background:#fff; }
+.activity-button[disabled] { border-color:transparent; color:#5e5e5e; background:#e5e4dd; }
+.activity-small { min-height:62rpx; flex:none; font-size:26rpx; font-weight:650; }
+.activity-badge { flex:none; padding:8rpx 22rpx; border-radius:999rpx; background:#e5e4dd; color:#565752; font-size:24rpx; }
+.activity-badge.good { background:#e5f1e8; color:#135c3a; }
+.activity-badge.warn { background:#fff0b8; color:#724e00; }
+.activity-badge.info { background:#e7f0fa; color:#225881; }
+.activity-fixed { position:fixed; z-index:3; right:0; bottom:0; left:0; display:flex; flex-direction:column; gap:14rpx; padding:16rpx 30rpx calc(20rpx + env(safe-area-inset-bottom)); background:#f2f0ec; }
+.activity-separator + .activity-separator { border-top:2rpx solid #e5e4dd; }
+.activity-arrow { flex:none; width:30rpx; height:30rpx; }

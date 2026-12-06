@@ -1,0 +1,26 @@
+<import src="../../transaction.wxml" />
+<view wx:if="{{authorized}}" class="activity">
+  <view class="activity-card activity-row month-label">
+    <button disabled="{{!prev || loading}}" data-offset="-1" bindtap="shift">‹ 上月</button><text>{{monthLabel}}</text>
+    <button disabled="{{!next || loading}}" data-offset="1" bindtap="shift">下月 ›</button>
+  </view>
+  <template is="feedback" data="{{loading,error}}" />
+  <button wx:if="{{error}}" class="activity-button outline" bindtap="refresh">重试</button>
+  <view wx:if="{{stats}}" class="calendar-stats">
+    <view class="activity-card"><view class="activity-note">本月完成</view><view>{{stats.doneCount}} 次</view></view>
+    <view class="activity-card"><view class="activity-note">累计时长</view><view>{{stats.totalMinutes}} 分钟</view></view>
+    <view class="activity-card"><view class="activity-note">连续训练</view><view>{{stats.streakDays}} 天</view></view>
+  </view>
+  <view wx:if="{{days.length}}" class="activity-card calendar-grid">
+    <view wx:for="{{weekdays}}" wx:key="*this" class="weekday">{{item}}</view>
+    <view wx:for="{{days}}" wx:key="date" class="calendar-cell {{date === item.date ? 'selected' : ''}}" data-date="{{item.date}}" bindtap="pick">
+      <text wx:if="{{!item.blank}}">{{item.number}}</text><view wx:if="{{item.hasTraining}}" class="calendar-dot"></view>
+    </view>
+  </view>
+  <view wx:if="{{days.length}}" class="activity-heading">{{dateLabel}}训练记录</view>
+  <view wx:if="{{days.length && !items.length}}" class="activity-card activity-note">当天暂无训练记录。</view>
+  <view wx:for="{{items}}" wx:key="key" class="activity-card activity-row" data-url="{{item.url}}" bindtap="openPage">
+    <view class="activity-copy"><view class="activity-title">{{item.courseName}}</view><view class="activity-note">{{item.time}} · {{item.venueName}} · {{item.coachName}}</view></view>
+    <text wx:if="{{item.badge}}" class="activity-badge {{item.badge.tone}}">{{item.badge.label}}</text>
+  </view>
+</view>

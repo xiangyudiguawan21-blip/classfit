@@ -1,0 +1,15 @@
+@import "../activity.wxss";
+.month-label { padding:9rpx 24rpx; font-size:30rpx; font-weight:750; }
+.month-label button { margin:0; padding:0 5rpx; color:#5e5e5e; background:#fff; font-size:26rpx; }
+.month-label button[disabled] { color:#a2a19d; }
+.month-label button::after { border:0; }
+.calendar-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12rpx; text-align:center; font-size:31rpx; font-weight:750; }
+.calendar-stats .activity-card { padding:24rpx 5rpx; }
+.calendar-stats .activity-note { font-weight:400; font-size:23rpx; }
+.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10rpx 4rpx; padding:19rpx; text-align:center; }
+.weekday,.calendar-cell { padding:13rpx 0; font-size:27rpx; }
+.weekday { color:#5e5e5e; }
+.calendar-cell { display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:47rpx; border-radius:15rpx; }
+.calendar-cell.selected { background:#ccff00; font-weight:750; }
+.calendar-dot { width:9rpx; height:9rpx; border-radius:50%; background:#99bc00; }
+.selected .calendar-dot { background:#141414; }

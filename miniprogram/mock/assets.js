@@ -91,6 +91,18 @@ function returnAssets(booking, refundCredits, now) {
   return true
 }
 
+function issuePointsCoupon(owner, couponId, now) {
+  const template = templates.find((row) => row.id === couponId)
+  if (!template || !template.remainStock || now > timestamp(template.endTime)) return null
+  const { id: templateId, name, type, thresholdAmount, discountAmount, discountRatio, validDays } = template
+  const coupon = { id: id(), userId: owner.userId, couponId: templateId, name, type, thresholdAmount, discountAmount, discountRatio,
+    source: 2, status: 0, validFrom: shanghaiTime(now), expiredAt: shanghaiTime(now + validDays * day),
+    receivedAt: shanghaiTime(now), usedBookingId: null }
+  coupons.push(coupon)
+  template.remainStock -= 1
+  return coupon
+}
+
 function activateCard(order, now) {
   const card = order.card
   const end = new Date(now + 8 * 3600000)
@@ -184,4 +196,4 @@ function assetResponse({ path, method, query, data, owner, header, response, ok,
   return ok(result)
 }
 
-module.exports = { assetResponse, bookingCard, bookingCoupon, useAssets, returnAssets, cardOrders, activateCard }
+module.exports = { assetResponse, bookingCard, bookingCoupon, useAssets, returnAssets, cardOrders, activateCard, issuePointsCoupon }

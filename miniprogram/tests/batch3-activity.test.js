@@ -1,0 +1,112 @@
+const assert = require('node:assert/strict')
+const { beforeEach, afterEach, test } = require('node:test')
+const env = require('../config/env')
+const { login } = require('../services/auth')
+const { clearSession } = require('../services/session')
+const { request, createRequest } = require('../services/request')
+const { timestamp, shanghaiTime } = require('../services/transaction-time')
+
+const realNow = Date.now
+const base = timestamp('2026-12-06 12:00:00')
+const read = (path, query) => request({ path, query })
+const post = (path, data) => request({ path, method: 'POST', data })
+
+beforeEach(async () => {
+  Date.now = () => base
+  for (const key of ['training-drafts', 'training', 'points', 'transport', 'catalog', 'booking', 'reservations',
+    'assets', 'waitlist', 'groups', 'notifications', 'reviews', 'coach-courses']) {
+    delete require.cache[require.resolve('../mock/' + key)]
+  }
+  env.USE_MOCK = true
+  env.MOCK_TRAINING_SCENARIO = 'empty'
+  const storage = new Map()
+  global.wx = {
+    getStorageSync: (key) => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+    removeStorageSync: (key) => storage.delete(key),
+    showToast() {},
+    request() { assert.fail('Mock 不得发出真实请求') },
+  }
+  clearSession()
+  await login({ phone: '13800000003', password: 'ClassFit@123' })
+})
+afterEach(() => { Date.now = realNow })
+
+test('积分签到单日一次，兑换复用幂等键、扣分并发券', async () => {
+  assert.equal((await read('/points/balance')).points, 680)
+  assert.equal((await post('/points/sign-in')).points, 685)
+  await assert.rejects(post('/points/sign-in'), { code: 1203 })
+  const { records: [good, insufficient] } = await read('/points/goods')
+  assert.equal(insufficient.canExchange, false)
+  await assert.rejects(post('/points/exchange', { goodsId: insufficient.id }), { code: 1402 })
+  const exchange = createRequest({ path: '/points/exchange', method: 'POST', data: { goodsId: good.id } })
+  const result = await exchange()
+  assert.deepEqual(await exchange(), result)
+  assert.equal((await read('/points/balance')).points, 485)
+  const wallet = await read('/coupon/my')
+  assert.equal(wallet.records.find((row) => row.id === result.userCouponId).source, 2)
+  assert.equal((await read('/points/records')).records[0].changePoints, -200)
+})
+
+test('训练日历和统计按同月返回，超范围月份受限', async () => {
+  const month = '2026-12'
+  const calendar = await read('/training/calendar', { month })
+  const stats = await read('/training/stats', { month })
+  assert.equal(calendar.days.length, 31)
+  assert.equal(calendar.days.find((entry) => entry.date === '2026-12-06').items.length, 2)
+  assert.equal(calendar.doneCount, stats.doneCount)
+  assert.equal(stats.totalMinutes, stats.doneCount * 60)
+  await assert.rejects(read('/training/calendar', { month: '2026-08' }), { code: 1003 })
+})
+
+test('计划部分执行可幂等重放，放弃保留原预约及候补', async () => {
+  assert.deepEqual((await read('/plan/list')).records, [])
+  const result = await post('/plan', { name: '验证计划', goal: '减脂', weeks: 1,
+    items: [{ dayIndex: 1, courseType: '力量' }, { dayIndex: 1, courseType: '搏击' }, { dayIndex: 1, courseType: '瑜伽' }] })
+  for (const row of require('../mock/catalog').schedules) {
+    const hours = row.id.endsWith('6702') ? 27 : row.id.endsWith('6706') ? 26 : 1
+    row.startTime = shanghaiTime(base + hours * 3600000)
+  }
+  const execute = createRequest({ path: '/plan/' + result.planId + '/execute', method: 'POST', data: { autoWaitlist: true } })
+  const executed = await execute()
+  assert.deepEqual(executed.items.map((item) => item.result), ['BOOKED', 'WAITLIST', 'SKIPPED'])
+  assert.deepEqual(await execute(), executed)
+  const bookingId = executed.items[0].bookingId
+  const waitlistId = executed.items[1].waitlistId
+  const closed = await request({ path: '/plan/' + result.planId, method: 'DELETE' })
+  assert.equal(closed.keptBookingCount, 1)
+  const plan = await read('/plan/' + result.planId)
+  assert.equal(plan.status, 3)
+  assert.equal(plan.items[0].bookingId, bookingId)
+  assert.equal(plan.items[1].waitlistId, waitlistId)
+  assert.ok((await read('/booking/' + bookingId)).status < 2)
+  assert.equal((await read('/waitlist/my')).records[0].id, waitlistId)
+})
+
+test('AI 草稿确认才落库，可重放且过期草稿被拒绝', async () => {
+  const fixtures = require('../mock/training-drafts')
+  const member = '1847362910283746305'
+  const draft = fixtures.createFixture(member, base)
+  assert.equal((await read('/plan/list')).total, 0)
+  const confirm = createRequest({ path: '/plan', method: 'POST', data: { draftId: draft.draftId } })
+  const result = await confirm()
+  assert.equal(result.source, 1)
+  assert.deepEqual(await confirm(), result)
+  const expired = fixtures.createFixture(member, base - 31 * 60000)
+  await assert.rejects(post('/plan', { draftId: expired.draftId }), { code: 1003 })
+})
+
+test('部分结果截图预设和放弃确认文案', async () => {
+  env.MOCK_TRAINING_SCENARIO = 'partial'
+  const { records: [plan] } = await read('/plan/list')
+  let definition
+  global.Page = (page) => { definition = page }
+  require('../pages/member/plan/index')
+  const page = { ...definition, data: structuredClone(definition.data), setData(patch) { Object.assign(this.data, patch) } }
+  page.onLoad({ id: plan.id })
+  await page.onShow()
+  assert.equal(page.data.partial, true)
+  assert.equal(page.data.waiting, 1)
+  page.ask({ currentTarget: { dataset: { action: 'abandon' } } })
+  assert.equal(page.data.dialog.message, '已有预约和候补保留。')
+})

@@ -86,7 +86,8 @@ function respond({ url, method, data = {}, header }) {
   const batch2 = require('./waitlist').waitlistResponse(scoped) || require('./notifications').notificationsResponse(scoped) ||
     require('./assets').assetResponse(scoped) || require('./reviews').reviewsResponse(scoped) || require('./groups').groupsResponse(scoped)
   if (batch2) return batch2
-  return response(1500, '此接口暂无离线模拟')
+  return require('./points').pointsResponse(scoped) || require('./training').trainingResponse(scoped) ||
+    response(1500, '此接口暂无离线模拟')
 }
 
 module.exports = { respond }

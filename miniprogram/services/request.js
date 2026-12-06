@@ -7,6 +7,8 @@ const idField = /^(?:id|ids|checkinBy|.*Ids?)$/
 const idempotentWrites = [
   /^\/booking$/,
   /^\/payment\/mock-pay$/,
+  /^\/points\/exchange$/,
+  /^\/plan\/[^/]+\/execute$/,
   /^\/coupon\/receive$/,
   /^\/card\/purchase$/,
   /^\/waitlist\/[^/]+\/confirm$/,

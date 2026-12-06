@@ -1,1 +1,42 @@
-<include src="../tab.wxml" />
+<import src="../../transaction.wxml" />
+<view wx:if="{{authorized}}">
+  <view class="training-hero" style="padding-top:{{topInset}}px">
+    <image class="training-hero-photo" src="/assets/training/kettle.jpg" mode="aspectFill" />
+    <view class="training-angle"></view>
+    <view class="training-wordmark">ClassFit</view>
+    <view class="training-heading activity-heading">训练</view>
+    <button class="training-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息</button>
+  </view>
+  <view class="activity">
+    <template is="feedback" data="{{loading,error}}" />
+    <button wx:if="{{error}}" class="activity-button outline" bindtap="refresh">重试</button>
+    <view wx:if="{{plans.length || !loading && !error}}" class="activity-dark">
+      <view class="activity-row">
+        <view class="activity-heading">本人正式计划</view>
+        <text wx:if="{{plans.length}}" class="activity-badge {{plans[0].badge.tone}}">{{plans[0].badge.label}}</text>
+      </view>
+      <block wx:if="{{plans.length}}">
+        <view class="training-plan-name">{{plans[0].name}}</view>
+        <view class="activity-note">已完成 {{plans[0].doneCount || 0}} / {{plans[0].itemCount}} 次 · {{plans[0].goal}}</view>
+        <button class="activity-button training-main-action" data-url="{{plans[0].url}}" bindtap="openPage">查看计划详情</button>
+      </block>
+      <block wx:else>
+        <view class="training-empty"><image src="/assets/icons/tab-bookings-default.png" mode="aspectFit" /><view>暂无已确认的训练计划</view></view>
+        <button class="activity-button" data-url="/pages/member/plan-create/index" bindtap="openPage">新建训练计划</button>
+      </block>
+    </view>
+    <button wx:if="{{mockDraft}}" class="activity-button outline" data-url="/pages/member/plan-create/index?preview=mock" bindtap="openPage">预览 AI 训练计划草稿</button>
+    <view class="training-links">
+      <button class="activity-card" data-url="/pages/member/training-calendar/index" bindtap="openPage">训练日历与统计 <text>›</text></button>
+      <button class="activity-card" bindtap="openAssistant">课程助手 <text>›</text></button>
+    </view>
+    <block wx:if="{{plans.length}}">
+      <view wx:if="{{plans.length > 1}}" class="activity-heading">其他训练计划</view>
+      <view wx:for="{{plans}}" wx:key="id" wx:if="{{index > 0}}" class="activity-card activity-row" data-url="{{item.url}}" bindtap="openPage">
+        <view class="activity-title activity-copy">{{item.name}}</view><text class="activity-badge {{item.badge.tone}}">{{item.badge.label}}</text>
+      </view>
+      <button wx:if="{{more}}" class="activity-button outline" disabled="{{loading}}" bindtap="loadMore">更多计划</button>
+      <button class="activity-button outline" data-url="/pages/member/plan-create/index" bindtap="openPage">新建训练计划</button>
+    </block>
+  </view>
+</view>
