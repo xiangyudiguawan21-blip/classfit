@@ -1,5 +1,6 @@
 package com.classfit.service;
 
+import com.classfit.support.NotificationOutbox;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.classfit.context.BaseContext;
 import com.classfit.dto.AdminBookingRefundDTO;
@@ -42,6 +43,7 @@ public class BookingRefundService {
     private final BookingRefundBenefits benefits;
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final NotificationOutbox notificationEvents;
 
     @Transactional
     public AdminBookingRefundVO apply(Long bookingId, AdminBookingRefundDTO dto) {
@@ -178,6 +180,7 @@ public class BookingRefundService {
         benefits.reversePoints(booking, refund.getId(), now);
         jdbc.update("UPDATE refund_record SET status = 1, refund_time = ? WHERE id = ?", now, refundId);
         jdbc.update("UPDATE booking SET status = 6 WHERE id = ?", booking.getId());
+        notificationEvents.refunded(booking.getUserId(), refundId, refund.getRefundNo());
     }
 
     private Booking lockBooking(Long id) {

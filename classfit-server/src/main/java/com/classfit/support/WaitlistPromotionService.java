@@ -6,10 +6,14 @@ import com.classfit.entity.Waitlist;
 import com.classfit.mapper.CourseScheduleMapper;
 import com.classfit.mapper.WaitlistMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -19,9 +23,9 @@ import java.util.Set;
  * 候补递补触发（3.6 / 5.6）：
  * 名额释放时在 L1 锁内取队首置 status=1 并设置 expire_at=MIN(now+10min, start_time)，锁位即出队。
  * 已到开课时间不再新发递补；返回 true 表示已递补，false 表示无有效候补（调用方回补可售库存）。
- * TODO: 递补通知随 mq_outbox 批次接入。
  */
 @Component
+@Slf4j
 @RequiredArgsConstructor
 public class WaitlistPromotionService {
 
@@ -30,6 +34,7 @@ public class WaitlistPromotionService {
     private final JdbcTemplate jdbcTemplate;
     private final StringRedisTemplate stringRedisTemplate;
     private final Clock clock;
+    private final NotificationOutbox notificationEvents;
 
     @Transactional(rollbackFor = Exception.class)
     public boolean tryPromote(Long scheduleId) {
@@ -71,7 +76,17 @@ public class WaitlistPromotionService {
             if (updated == 0) {
                 continue;
             }
-            stringRedisTemplate.opsForZSet().remove(queueKey, member); // 锁位即出队
+            notificationEvents.waitlistPromoted(waitlist.getUserId(), waitlistId, expireAt);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        stringRedisTemplate.opsForZSet().remove(queueKey, member);
+                    } catch (DataAccessException ex) {
+                        log.warn("候补已锁位，缓存队列清理失败 waitlistId={}", waitlistId, ex);
+                    }
+                }
+            });
             return true;
         }
         return false;

@@ -1,5 +1,6 @@
 package com.classfit.job;
 
+import com.classfit.support.NotificationOutbox;
 import com.classfit.constant.RedisConstant;
 import com.classfit.entity.DeductionRecord;
 import com.classfit.mapper.DeductionRecordMapper;
@@ -10,7 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import com.classfit.mapper.CourseScheduleMapper;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -22,7 +24,6 @@ import java.util.Map;
  * 每分钟扫描 booking.status=0 且 pay_expire_time < now() 的订单，原子置 2（系统取消）、
  * 关支付单、按取消口径退券/退次、回补库存。历史 pay_expire_time 为空的订单按
  * create_time + 15min 兜底扫描（只关单，不回写）。
- * TODO: 释放名额后触发候补递补（随 3.6 候补批次接入）。
  */
 @Slf4j
 @Component
@@ -34,6 +35,9 @@ public class PaymentCloseJob {
     private final ScheduleStockService scheduleStockService;
     private final WaitlistPromotionService waitlistPromotionService;
     private final Clock clock;
+    private final NotificationOutbox notificationEvents;
+    private final CourseScheduleMapper scheduleMapper;
+    private final TransactionTemplate transactions;
 
     @Scheduled(fixedDelayString = "${classfit.job.pay-close-delay:60000}")
     public void closeExpiredPending() {
@@ -50,11 +54,11 @@ public class PaymentCloseJob {
         for (Map<String, Object> row : rows) {
             Long bookingId = ((Number) row.get("id")).longValue();
             try {
-                if (closeOne(bookingId,
+                if (Boolean.TRUE.equals(transactions.execute(status -> closeOne(bookingId,
                         ((Number) row.get("user_id")).longValue(),
                         ((Number) row.get("schedule_id")).longValue(),
                         (Number) row.get("card_id"),
-                        (Number) row.get("user_coupon_id"))) {
+                        (Number) row.get("user_coupon_id"))))) {
                     closed++;
                 }
             } catch (Exception e) {
@@ -66,13 +70,13 @@ public class PaymentCloseJob {
         }
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    public boolean closeOne(Long bookingId, Long userId, Long scheduleId,
+    private boolean closeOne(Long bookingId, Long userId, Long scheduleId,
                             Number cardId, Number userCouponId) {
         LocalDateTime now = LocalDateTime.now(clock);
+        scheduleMapper.selectByIdForUpdate(scheduleId);
         int updated = jdbcTemplate.update(
                 "UPDATE booking SET status = 2, cancel_time = ?, cancel_source = 2 " +
-                        "WHERE id = ? AND status = 0",
+                        "WHERE id = ? AND status = 0 AND deleted = 0",
                 now, bookingId);
         if (updated == 0) {
             return false;
@@ -132,6 +136,7 @@ public class PaymentCloseJob {
             scheduleStockService.release(scheduleId, Math.max(
                     (capacity == null ? 0 : capacity) - (bookedAfter == null ? 0 : bookedAfter), 0));
         }
+        notificationEvents.bookingCancelled(userId, bookingId, "您的预约因超过支付时限已自动取消。");
         return true;
     }
 }

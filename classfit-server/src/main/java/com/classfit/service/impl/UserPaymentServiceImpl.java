@@ -1,5 +1,6 @@
 package com.classfit.service.impl;
 
+import com.classfit.support.NotificationOutbox;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.classfit.context.BaseContext;
 import com.classfit.dto.MockPayDTO;
@@ -57,6 +58,7 @@ public class UserPaymentServiceImpl implements UserPaymentService {
     private final JdbcTemplate jdbcTemplate;
     private final ScheduleStockService scheduleStockService;
     private final Clock clock;
+    private final NotificationOutbox notificationEvents;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -158,6 +160,8 @@ public class UserPaymentServiceImpl implements UserPaymentService {
             if (bookingUpdated == 0) {
                 throw new BusinessException(1404, "支付单状态异常，请刷新后重试");
             }
+            CourseSchedule schedule = scheduleMapper.selectById(booking.getScheduleId());
+            notificationEvents.bookingConfirmed(userId, booking.getId(), schedule == null ? null : schedule.getStartTime());
             vo.setBookingId(String.valueOf(booking.getId()));
             vo.setBookingStatus(1);
         } else {

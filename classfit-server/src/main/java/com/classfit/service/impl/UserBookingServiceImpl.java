@@ -1,5 +1,6 @@
 package com.classfit.service.impl;
 
+import com.classfit.support.NotificationOutbox;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
@@ -97,6 +98,7 @@ public class UserBookingServiceImpl implements UserBookingService {
     private final WaitlistPromotionService waitlistPromotionService;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private final NotificationOutbox notificationEvents;
 
     // ------------------------------------------------------------------ preview
 
@@ -400,6 +402,9 @@ public class UserBookingServiceImpl implements UserBookingService {
             releaseStock(booking.getScheduleId());
         }
 
+        notificationEvents.bookingCancelled(userId, booking.getId(), refundNo == null
+                ? "您的团课预约已取消，可在预约详情查看结果。"
+                : "您的团课预约已取消，退款正在处理，可在预约详情查看进度。");
         BookingCancelVO vo = new BookingCancelVO();
         vo.setBookingId(String.valueOf(booking.getId()));
         vo.setStatus(finalStatus);

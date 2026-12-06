@@ -64,6 +64,7 @@ public class BookingOrderPlacer {
     private final ScheduleStockService scheduleStockService;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private final NotificationOutbox notificationEvents;
 
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
     public BookingCreateVO place(Long userId, Long scheduleId, Long cardId, Long userCouponId,
@@ -175,6 +176,9 @@ public class BookingOrderPlacer {
             throw new BusinessException(1201, "该场次已约满，可加入候补");
         }
 
+        if (booking.getStatus() == 1) {
+            notificationEvents.bookingConfirmed(userId, booking.getId(), locked.getStartTime());
+        }
         Integer stock = scheduleStockService.read(locked.getId());
         int remain = stock != null ? stock : Math.max(locked.getCapacity() - booked - 1, 0);
 

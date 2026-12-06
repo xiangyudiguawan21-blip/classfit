@@ -1,5 +1,6 @@
 package com.classfit.service.impl;
 
+import com.classfit.support.NotificationOutbox;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -46,6 +47,7 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
     private final JdbcTemplate jdbcTemplate;
     private final RefundExecutor refundExecutor;
     private final Clock clock;
+    private final NotificationOutbox notificationEvents;
 
     /**
      * 分页查询场次/排课（4.5.1）：日期跨度不得超过 31 天
@@ -238,34 +240,42 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
             BigDecimal refundAmount = BigDecimal.ZERO;
             int affectedBookings = 0;
             List<Map<String, Object>> bookings = jdbcTemplate.queryForList(
-                    "SELECT id, status, pay_amount FROM booking WHERE schedule_id = ? AND status IN (0,1) AND deleted = 0",
+                    "SELECT id, user_id, status, pay_amount FROM booking WHERE schedule_id = ? AND status IN (0,1) AND deleted = 0",
                     dto.getId());
             for (Map<String, Object> row : bookings) {
                 long bookingId = ((Number) row.get("id")).longValue();
                 int bookingStatus = ((Number) row.get("status")).intValue();
                 BigDecimal payAmount = (BigDecimal) row.get("pay_amount");
                 if (payAmount == null) payAmount = BigDecimal.ZERO;
-                affectedBookings++;
 
                 if (bookingStatus == 0 || payAmount.signum() == 0) {
                     // 待支付或无需现金退款：直接置 2 已取消并关闭支付单
-                    jdbcTemplate.update(
+                    int changed = jdbcTemplate.update(
                             "UPDATE booking SET status = 2, cancel_time = ?, cancel_source = 2, cancel_penalty = 0, " +
                                     "liability_type = 3, cancel_reason = ? WHERE id = ? AND status = ?",
                             now, reason, bookingId, bookingStatus);
+                    if (changed != 1) {
+                        continue;
+                    }
                     jdbcTemplate.update(
                             "UPDATE payment_order SET status = 2, close_time = ? WHERE biz_type = 2 AND biz_id = ? AND status = 0",
                             now, bookingId);
                     // TODO: 次卡订单退整次（deduction_record.type=2）待 booking 模块接入
                 } else {
                     // 有实付现金：置 5 退款中并触发原路退款
-                    jdbcTemplate.update(
+                    int changed = jdbcTemplate.update(
                             "UPDATE booking SET status = 5, cancel_time = ?, cancel_source = 2, cancel_penalty = 0, " +
                                     "liability_type = 3, cancel_reason = ? WHERE id = ? AND status = 1",
                             now, reason, bookingId);
+                    if (changed != 1) {
+                        continue;
+                    }
                     refundExecutor.executeRefund(bookingId, payAmount);
                     refundAmount = refundAmount.add(payAmount);
                 }
+                affectedBookings++;
+                notificationEvents.bookingCancelled(((Number) row.get("user_id")).longValue(), bookingId,
+                        "您预约的场次已取消，请在预约详情查看处理结果。");
             }
 
             // 已取消预约不再计入有效占座，维护 booked_count 与 5.2 容量口径一致
