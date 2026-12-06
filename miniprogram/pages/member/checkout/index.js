@@ -10,8 +10,9 @@ Page({
     couponOptions: ['不使用优惠券'], couponSelected: 0, unusable: [], couponError: '',
     submitting: false, retrying: false, result: null, duplicate: false,
   },
-  onLoad({ scheduleId }) {
+  onLoad({ scheduleId, agentSessionId }) {
     this.scheduleId = scheduleId
+    this.agentSessionId = agentSessionId
     this.cards = []
     this.coupons = []
   },
@@ -85,7 +86,8 @@ Page({
     if (this.data.loading || this.data.submitting || this.data.result || this.data.duplicate) return
     if (!this.operation && !(this.data.preview && this.data.preview.canBook)) return
     if (!this.operation) {
-      this.operation = createRequest({ path: '/booking', method: 'POST', data: { ...this.payload(), source: 'miniapp' } })
+      const origin = this.agentSessionId ? { source: 'agent', agentSessionId: this.agentSessionId } : { source: 'miniapp' }
+      this.operation = createRequest({ path: '/booking', method: 'POST', data: { ...this.payload(), ...origin } })
     }
     this.setData({ submitting: true, error: '' })
     try {

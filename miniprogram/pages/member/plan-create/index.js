@@ -15,7 +15,10 @@ const choices = [days, types, intensities]
 Page({
   data: { name: '', goals, goalIndex: 0, weeksIndex: 0, periods, choices, items: [], busy: false, error: '', authorized: false, draft: null },
   onLoad(options = {}) {
-    this.getOpenerEventChannel?.()?.on('planDraft', (draft) => this.showDraft(draft))
+    this.fromAssistant = options.preview === 'assistant'
+    this.opener = this.getOpenerEventChannel?.()
+    this.opener?.on('planDraft', (draft) => this.showDraft(draft))
+    if (this.fromAssistant) this.setData({ awaitingDraft: !this.data.draft })
     if (options.preview === 'mock' && env.USE_MOCK && env.MOCK_TRAINING_SCENARIO === 'draft') {
       const session = getSession()
       if (session?.role === 0) this.showDraft(require('../../../mock/training-drafts').createFixture(session.userId, serverNow()))
@@ -23,7 +26,7 @@ Page({
   },
   showDraft(draft) {
     if (!draft?.draftId || !Array.isArray(draft.items)) return
-    this.setData({ draft })
+    this.setData({ draft, awaitingDraft: false })
     wx.setNavigationBarTitle({ title: '训练计划草稿' })
   },
   onShow() { this.setData({ authorized: Boolean(requireRole(0)) }) },
@@ -38,7 +41,7 @@ Page({
   },
   remove(event) { this.setData({ items: this.data.items.filter((item) => item.key !== event.currentTarget.dataset.key) }) },
   async submit() {
-    if (this.data.busy) return
+    if (this.data.busy || this.data.awaitingDraft) return
     const { draft, items, goalIndex, weeksIndex } = this.data
     const name = this.data.name.trim()
     if (draft && !(serverNow() < timestamp(draft.expireAt))) {
@@ -59,7 +62,15 @@ Page({
     this.setData({ busy: true, error: '' })
     try {
       const result = await this.create()
-      wx.redirectTo({ url: pageUrl('member/plan', { id: result.planId }) })
+      if (this.fromAssistant) {
+        this.opener?.emit('closeDraft')
+        wx.switchTab({
+          url: '/pages/member/training/index',
+          fail: () => wx.redirectTo({ url: pageUrl('member/plan', { id: result.planId }) }),
+        })
+      } else {
+        wx.redirectTo({ url: pageUrl('member/plan', { id: result.planId }) })
+      }
     } catch (error) {
       this.setData({ error: error.message })
     } finally {
@@ -67,6 +78,8 @@ Page({
     }
   },
   leave() {
-    if (!this.data.busy) wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/member/training/index' }) })
+    if (this.data.busy) return
+    if (this.fromAssistant) this.opener?.emit('closeDraft')
+    wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/member/training/index' }) })
   },
 })

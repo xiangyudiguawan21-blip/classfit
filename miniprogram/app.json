@@ -31,7 +31,8 @@
     "pages/member/points/index",
     "pages/member/training-calendar/index",
     "pages/member/plan/index",
-    "pages/member/plan-create/index"
+    "pages/member/plan-create/index",
+    "pages/member/assistant/index"
   ],
   "window": {
     "navigationBarTitleText": "ClassFit",

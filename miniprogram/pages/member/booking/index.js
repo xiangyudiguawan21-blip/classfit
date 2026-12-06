@@ -103,7 +103,7 @@ Page({
   pickDate(event) { this.setData({ selectedDate: event.currentTarget.dataset.date }); return this.listSessions() },
   pickType(event) { this.setData({ selectedType: event.currentTarget.dataset.type }); return this.listSessions() },
   search(event) { wx.navigateTo({ url: pageUrl('member/courses', { keyword: event.detail.value.trim() }) }) },
-  openAssistant() { wx.showToast({ title: '课程助手暂未开放', icon: 'none' }) },
+  openAssistant() { wx.navigateTo({ url: '/pages/member/assistant/index' }) },
   tick() {
     const now = serverNow()
     this.setData({ upcoming: (this.upcoming || []).map((row) => ({ ...row, remaining: countdown(row.saleTime, now) })) })

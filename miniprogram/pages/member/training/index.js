@@ -27,5 +27,5 @@ Page({
     })
   },
   openPage,
-  openAssistant() { wx.showToast({ title: '课程助手暂未开放', icon: 'none' }) },
+  openAssistant() { wx.navigateTo({ url: '/pages/member/assistant/index' }) },
 })

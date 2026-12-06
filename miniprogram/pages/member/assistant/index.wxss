@@ -1,0 +1,50 @@
+page { height: 100%; background: #f1efeb; }
+.assistant-screen { height: 100%; display: flex; flex-direction: column; color: #141414; }
+.assistant-screen button { margin: 0; line-height: 1.25; }
+.assistant-screen button::after { border: 0; }
+.session-bar { display: flex; align-items: center; gap: 20rpx; padding: 12rpx 32rpx; background: white; border-top: 2rpx solid #d8d7d1; border-bottom: 2rpx solid #d8d7d1; }
+.session-bar button { padding: 10rpx 0; font-size: 24rpx; background: transparent; color: #595957; }
+.session-current { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-action { flex: none; }
+.session-bar .strong, .strong { font-weight: 700; color: #141414; }
+.session-bar button[disabled] { opacity: .44; }
+.feed { flex: 1; height: 0; }
+.feed-inner { padding: 30rpx 30rpx 24rpx; }
+.empty { padding: 56rpx 12rpx; text-align: center; color: #666; font-size: 28rpx; }
+.bubble-row { display: flex; gap: 16rpx; align-items: center; margin-bottom: 42rpx; }
+.bubble-row.user { justify-content: flex-end; padding-left: 82rpx; }
+.bubble { min-width: 0; border-radius: 24rpx; padding: 22rpx 24rpx; background: #fff; border: 2rpx solid #d8d7d1; font-size: 26rpx; white-space: pre-wrap; overflow-wrap: break-word; }
+.user .bubble { background: #ccff00; border-color: #ccff00; }
+.avatar { flex: 0 0 64rpx; height: 64rpx; border-radius: 50%; background: #151515; display: grid; place-items: center; }
+.user .avatar { background: #e5e5df; }
+.avatar image { width: 34rpx; height: 34rpx; }
+.slash { width: 10rpx; height: 34rpx; transform: skewX(-17deg); background: #ccff00; flex: none; }
+.chat-note { font-size: 24rpx; color: #5c5c5c; line-height: 1.45; }
+.stream-status { margin: 12rpx 0 20rpx 80rpx; }
+.draft-card { border-radius: 30rpx; overflow: hidden; margin: 12rpx 0 36rpx; background: white; border: 2rpx solid #d8d7d1; }
+.draft-header { position: relative; overflow: hidden; background: #141414; color: white; padding: 24rpx 30rpx; min-height: 78rpx; }
+.draft-media { position: absolute; right: -12rpx; top: 0; width: 36%; height: 100%; overflow: hidden; border-left: 14rpx solid #ccff00; transform: skewX(-8deg); transform-origin: bottom; }
+.draft-photo { position: absolute; right: 0; bottom: 0; width: 170%; height: 230%; }
+.draft-title, .draft-summary { position: relative; width: 61%; }
+.draft-title { font-size: 30rpx; font-weight: 700; display: flex; align-items: center; gap: 20rpx; }
+.draft-summary { margin-top: 8rpx; color: #ddd; font-size: 23rpx; }
+.draft-content { padding: 18rpx 30rpx 24rpx; }
+.draft-row { display: flex; align-items: center; gap: 22rpx; min-height: 84rpx; margin: 0 0 8rpx; font-size: 25rpx; }
+.draft-item { flex: 1; min-width: 0; }
+.draft-row image { width: 18rpx; height: 24rpx; }
+.lime { color: #111; background: #ccff00; border-radius: 16rpx; padding: 0; }
+.preview { width: 100%; min-height: 76rpx; font-size: 30rpx; }
+.interruption { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin: 26rpx 0; padding: 20rpx 22rpx; border-radius: 22rpx; background: #fff0ba; border: 2rpx solid #8a5e00; font-size: 23rpx; }
+.interruption .strong { color: #755000; font-size: 26rpx; }
+.retry { flex: none; font-size: 24rpx; font-weight: 700; padding: 16rpx 22rpx; }
+.sources, .schedule, .session-record { background: #fff; border: 2rpx solid #d8d7d1; border-radius: 18rpx; padding: 18rpx; font-size: 24rpx; }
+.sources { margin: -24rpx 0 30rpx 80rpx; }
+.assistant-screen .schedule, .assistant-screen .session-record { text-align: left; width: 100%; margin-bottom: 14rpx; }
+.session-record text { display: block; margin-top: 8rpx; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more { background: transparent; color: #595957; font-size: 23rpx; padding: 14rpx; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 12rpx; padding-bottom: 16rpx; }
+.suggestions button { font-size: 22rpx; background: white; border-radius: 40rpx; padding: 14rpx 20rpx; }
+.composer { display: flex; gap: 14rpx; padding: 16rpx 30rpx calc(16rpx + env(safe-area-inset-bottom)); border-top: 2rpx solid #d8d7d1; background: white; }
+.composer input { flex: 1; min-width: 0; height: 76rpx; border-radius: 50rpx; box-sizing: border-box; padding: 0 28rpx; background: #f1efeb; font-size: 25rpx; }
+.send { display: grid; place-items: center; flex: none; width: 76rpx; height: 76rpx; border-radius: 50%; font-size: 34rpx; }
+.send[disabled] { background: #e8e8e4; color: #777; }

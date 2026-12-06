@@ -1,5 +1,6 @@
 <view wx:if="{{authorized}}" class="activity actions-space">
-  <view wx:if="{{draft}}" class="activity-card create-form">
+  <view wx:if="{{awaitingDraft}}" class="activity-note">正在读取训练计划草稿…</view>
+  <view wx:elif="{{draft}}" class="activity-card create-form">
     <view class="activity-row"><view class="activity-title">{{draft.name}}</view><text class="activity-badge warn">AI 草稿</text></view>
     <view class="activity-note">{{draft.goal}}</view>
     <view class="activity-heading">训练安排</view>
@@ -26,7 +27,7 @@
   </view>
   <view wx:if="{{error}}" class="error">{{error}}</view>
   <view class="activity-fixed">
-    <button class="activity-button" disabled="{{busy}}" loading="{{busy}}" bindtap="submit">确认创建计划</button>
+    <button class="activity-button" disabled="{{busy || awaitingDraft}}" loading="{{busy}}" bindtap="submit">确认创建计划</button>
     <button class="activity-button outline" disabled="{{busy}}" bindtap="leave">{{draft ? '暂不采用' : '放弃草稿'}}</button>
   </view>
 </view>

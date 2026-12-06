@@ -1,0 +1,80 @@
+<template name="bubble">
+  <view class="bubble-row {{role}}">
+    <view class="avatar" wx:if="{{role === 'assistant'}}"><view class="slash" /></view>
+    <view class="bubble">{{content}}</view>
+    <view class="avatar" wx:if="{{role === 'user'}}"><image src="/assets/icons/user-dark.svg" mode="aspectFit" /></view>
+  </view>
+</template>
+
+<view class="assistant-screen" wx:if="{{authorized}}">
+  <view class="session-bar">
+    <button class="session-current" aria-label="查看会话列表" bindtap="toggleSessions">当前会话 · {{title}} {{listOpen ? '⌃' : '⌄'}}</button>
+    <button class="session-action strong" disabled="{{busy || loading}}" bindtap="newSession">新会话</button>
+    <button class="session-action" disabled="{{busy || loading || !sessionId}}" bindtap="clearSession">清空会话</button>
+  </view>
+
+  <scroll-view wx:if="{{listOpen}}" class="feed" scroll-y>
+    <view class="feed-inner">
+      <view class="empty" wx:if="{{sessionLoading}}">正在读取会话…</view>
+      <view class="empty" wx:if="{{!sessions.length && !sessionLoading && !error}}">暂无历史会话</view>
+      <button wx:for="{{sessions}}" wx:key="sessionId" class="session-record" data-id="{{item.sessionId}}" data-title="{{item.title}}" bindtap="selectSession">
+        <view>{{item.title}}</view><text>{{item.lastMessage}}</text>
+      </button>
+      <button wx:if="{{sessionMore}}" class="more" disabled="{{sessionLoading}}" bindtap="moreSessions">更多会话</button>
+      <button wx:if="{{error}}" class="more" disabled="{{sessionLoading}}" bindtap="reloadSessions">重试</button>
+      <view wx:if="{{error}}" class="chat-note">{{error}}</view>
+    </view>
+  </scroll-view>
+
+  <scroll-view wx:else class="feed" scroll-y scroll-into-view="{{scrollTarget}}">
+    <view class="feed-inner">
+      <button wx:if="{{historyMore}}" class="more" disabled="{{loading || busy}}" bindtap="older">查看更早消息</button>
+      <view wx:if="{{!messages.length && !live && !loading}}" class="empty">想了解哪门课程，或做一份训练计划？</view>
+      <view class="chat-note" wx:if="{{loading}}">正在读取会话…</view>
+      <view class="chat-note" wx:if="{{error}}">{{error}}</view>
+      <block wx:for="{{messages}}" wx:key="messageId" wx:for-item="row">
+        <template wx:if="{{row.content}}" is="bubble" data="{{role: row.role, content: row.content}}" />
+        <view wx:if="{{row.sources.length}}" class="sources">
+          <view class="strong">参考资料</view>
+          <view wx:for="{{row.sources}}" wx:key="docId">{{item.title}}</view>
+        </view>
+        <button wx:for="{{row.schedules}}" wx:key="scheduleId" class="schedule" disabled="{{busy}}" data-id="{{item.scheduleId}}" bindtap="book">
+          <view>{{item.courseName}} <text>›</text></view>
+          <view class="chat-note">{{item.startTime}} · 余 {{item.remain}} 位</view>
+        </button>
+      </block>
+      <template wx:if="{{live.message}}" is="bubble" data="{{role: 'user', content: live.message}}" />
+      <template wx:if="{{live.text}}" is="bubble" data="{{role: 'assistant', content: live.text}}" />
+      <view wx:if="{{status}}" class="chat-note stream-status">{{status}}</view>
+      <view wx:if="{{notice}}" class="chat-note">{{notice}}</view>
+      <view wx:if="{{failed}}" class="interruption">
+        <view><view class="strong">{{notice ? '回复未完整生成' : '连接中断，回复未完整生成'}}</view><view>可重新生成本次建议，原提问已保留</view></view>
+        <button class="lime retry" bindtap="retry">重新生成</button>
+      </view>
+      <view wx:if="{{draft}}" class="draft-card">
+        <view class="draft-header">
+          <view class="draft-media"><image class="draft-photo" src="/assets/training/kettle.jpg" mode="aspectFill" /></view>
+          <view class="draft-title"><view class="slash"></view>{{draft.name}}</view>
+          <view class="draft-summary">{{draft.goal}} · {{draft.items.length}} 项训练<text wx:if="{{draft.weeks}}"> · 约 {{draft.weeks}} 周</text></view>
+        </view>
+        <view class="draft-content">
+          <view wx:for="{{draft.items}}" wx:key="*this" class="draft-row" role="button" bindtap="preview">
+            <text class="strong">第 {{index + 1}} 次</text>
+            <view class="draft-item"><view class="strong">{{item.courseName || item.courseType}}</view><view class="chat-note">{{item.note || '第 ' + item.dayIndex + ' 天'}}</view></view>
+            <image src="/assets/icons/next-dark.svg" mode="aspectFit" />
+          </view>
+          <button class="lime preview" bindtap="preview">预览训练计划草稿</button>
+        </view>
+      </view>
+      <view wx:if="{{suggestions.length && !busy}}" class="suggestions">
+        <button wx:for="{{suggestions}}" wx:key="*this" data-text="{{item}}" bindtap="suggest">{{item}}</button>
+      </view>
+      <view id="latest"><view id="latest-end"></view></view>
+    </view>
+  </scroll-view>
+
+  <view class="composer" wx:if="{{!listOpen}}">
+    <input value="{{input}}" maxlength="2000" confirm-type="send" placeholder="输入你的训练目标、需求或问题…" bindinput="changeInput" bindconfirm="send" />
+    <button class="lime send" aria-label="发送" disabled="{{busy || loading || !input}}" bindtap="send">➤</button>
+  </view>
+</view>

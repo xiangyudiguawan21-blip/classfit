@@ -147,4 +147,9 @@ async function request(options) {
   return createRequest(options)()
 }
 
-module.exports = { createRequest, request, setUnauthorizedHandlers }
+async function recoverStreamSession(session) {
+  const recovered = await recoverUnauthorized(session)
+  return recovered?.userId === session.userId
+}
+
+module.exports = { createRequest, request, setUnauthorizedHandlers, getDeviceId, recoverStreamSession }

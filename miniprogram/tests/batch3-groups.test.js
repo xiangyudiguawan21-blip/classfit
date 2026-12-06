@@ -3,7 +3,7 @@ const { test } = require('node:test')
 const { login, register } = require('../services/auth')
 const { request, createRequest } = require('../services/request')
 const { saveSession } = require('../services/session')
-const { timestamp, shanghaiTime } = require('../services/transaction-time')
+const { timestamp, shanghaiTime, countdown } = require('../services/transaction-time')
 const env = require('../config/env')
 
 test('两个成员各自付款后才成团，个人超时和活动结束分别关单', async (t) => {
@@ -23,7 +23,21 @@ test('两个成员各自付款后才成团，个人超时和活动结束分别�
   assert.match(group.paymentOrderId, /^\d{19}$/)
   const payTime = group.payExpireTime
   assert.ok(timestamp(group.expireTime) > timestamp(payTime))
+  let detail
+  global.Page = (definition) => { detail = { ...definition, data: { ...definition.data },
+    setData(values) { Object.assign(this.data, values) } } }
+  require('../pages/member/group/index')
+  detail.onLoad({ id: group.groupBuyId })
+  await detail.refresh()
+  assert.equal(detail.data.activity, countdown(group.expireTime, now))
+  assert.equal(detail.data.personal, countdown(payTime, now))
+  assert.notEqual(detail.data.activity, detail.data.personal)
+  assert.equal(detail.data.canPay, true)
   await pay(group.paymentOrderNo)
+  await detail.refresh()
+  assert.ok(detail.data.activity)
+  assert.equal(detail.data.personal, '')
+  assert.equal(detail.data.canPay, false)
   now += 60000
   const other = await register({ phone: '13800000062', password: 'ClassFit@123' })
   const join = (id) => createRequest({ path: '/group-buy/' + id + '/join', method: 'POST', data: {} })()
