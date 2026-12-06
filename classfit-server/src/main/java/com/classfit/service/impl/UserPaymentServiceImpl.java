@@ -17,6 +17,7 @@ import com.classfit.mapper.MembershipCardMapper;
 import com.classfit.mapper.PaymentOrderMapper;
 import com.classfit.mapper.RefundRecordMapper;
 import com.classfit.service.UserPaymentService;
+import com.classfit.support.CardPaymentWindow;
 import com.classfit.support.ScheduleStockService;
 import com.classfit.utils.OrderNoGenerator;
 import com.classfit.vo.MockPayVO;
@@ -83,6 +84,18 @@ public class UserPaymentServiceImpl implements UserPaymentService {
             throw new BusinessException(1404, "支付单状态异常，请刷新后重试");
         }
 
+        if (Integer.valueOf(1).equals(order.getBizType())) {
+            // 与购卡超时关单争用支付单行锁，拿锁后再校验付款期限。
+            order = paymentOrderMapper.selectOne(new LambdaQueryWrapper<PaymentOrder>()
+                    .eq(PaymentOrder::getId, order.getId()).last("FOR UPDATE"));
+            if (order == null || !Integer.valueOf(0).equals(order.getStatus())) {
+                if (order != null && Integer.valueOf(1).equals(order.getStatus())) {
+                    throw new BusinessException(1203, "该支付单已支付，请勿重复操作");
+                }
+                throw new BusinessException(1404, "支付单状态异常，请刷新后重试");
+            }
+        }
+
         LocalDateTime now = LocalDateTime.now(clock);
         String transactionNo = "T" + OrderNoGenerator.generate("");
 
@@ -96,7 +109,8 @@ public class UserPaymentServiceImpl implements UserPaymentService {
         if (Integer.valueOf(1).equals(order.getBizType())) {
             // 购卡：membership_card 0→1，回填有效期
             MembershipCard card = membershipCardMapper.selectById(order.getBizId());
-            if (card == null) {
+            if (card == null || order.getCreateTime() == null
+                    || !now.isBefore(CardPaymentWindow.expiresAt(order.getCreateTime()))) {
                 throw new BusinessException(1404, "支付单状态异常，请刷新后重试");
             }
             LocalDateTime validFrom = now;
@@ -107,12 +121,23 @@ public class UserPaymentServiceImpl implements UserPaymentService {
                 validUntil = validFrom.plusYears(1);
             }
             int cardUpdated = jdbcTemplate.update(
-                    "UPDATE membership_card SET status = 1, valid_from = ?, valid_until = ? " +
-                            "WHERE id = ? AND user_id = ? AND status = 0",
+                    "UPDATE membership_card SET status = 1, valid_from = ?, valid_until = ?, version = version + 1 " +
+                            "WHERE id = ? AND user_id = ? AND status = 0 AND deleted = 0",
                     validFrom, validUntil, card.getId(), userId);
             if (cardUpdated == 0) {
                 throw new BusinessException(1404, "支付单状态异常，请刷新后重试");
             }
+            DeductionRecord purchaseRecord = new DeductionRecord();
+            purchaseRecord.setUserId(userId);
+            purchaseRecord.setCardId(card.getId());
+            purchaseRecord.setType(6);
+            purchaseRecord.setAmount(order.getAmount());
+            purchaseRecord.setCredits(card.getTotalCredits());
+            purchaseRecord.setBalanceCredits(card.getTotalCredits());
+            purchaseRecord.setRemark("购卡入账");
+            purchaseRecord.setCreateTime(now);
+            deductionRecordMapper.insert(purchaseRecord);
+
             vo.setCardId(String.valueOf(card.getId()));
             vo.setCardStatus(1);
         } else if (Integer.valueOf(2).equals(order.getBizType())) {

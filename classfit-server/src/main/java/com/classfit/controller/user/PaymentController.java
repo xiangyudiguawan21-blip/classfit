@@ -7,6 +7,8 @@ import com.classfit.service.UserPaymentService;
 import com.classfit.vo.MockPayVO;
 import com.classfit.vo.PaymentOrderVO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +32,9 @@ public class PaymentController {
      */
     @Idempotent(biz = "pay")
     @PostMapping("/mock-pay")
-    @Operation(summary = "模拟支付")
+    @Operation(summary = "模拟支付",
+            parameters = @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true,
+                    description = "模拟支付使用独立的 UUID，同一次支付重试沿用原值"))
     public Result<MockPayVO> mockPay(@Valid @RequestBody MockPayDTO dto) {
         return Result.success(userPaymentService.mockPay(dto));
     }
