@@ -1,6 +1,11 @@
 package com.classfit.config;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.classfit.constant.RedisConstant;
+import com.classfit.entity.CourseSchedule;
+import com.classfit.mapper.CourseScheduleMapper;
+import com.classfit.support.ScheduleCapacity;
+import com.classfit.support.ScheduleStockService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -10,6 +15,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +36,10 @@ public class DataInitializer implements ApplicationRunner {
     private final JdbcTemplate jdbcTemplate;
     private final StringRedisTemplate stringRedisTemplate;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final CourseScheduleMapper schedules;
+    private final ScheduleCapacity capacity;
+    private final ScheduleStockService stock;
+    private final Clock clock;
 
     @Override
     public void run(ApplicationArguments args) {
@@ -61,21 +72,13 @@ public class DataInitializer implements ApplicationRunner {
         log.info("DataInitializer: 已加密回写 {} 个种子账号初始密码", updated);
     }
 
-    /** 未来场次库存预热：expected = capacity - booked_count（SET NX 防覆盖） */
+    /** 启动时按统一容量口径回源，保留已有库存值。 */
     private void initScheduleStock() {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT id, capacity, booked_count FROM course_schedule " +
-                        "WHERE deleted = 0 AND status IN (0,1,2) AND end_time > NOW()");
-        for (Map<String, Object> row : rows) {
-            long id = ((Number) row.get("id")).longValue();
-            int capacity = ((Number) row.get("capacity")).intValue();
-            int booked = ((Number) row.get("booked_count")).intValue();
-            int expected = Math.max(capacity - booked, 0);
-            String key = RedisConstant.SCHEDULE_STOCK_KEY + id;
-            Boolean created = stringRedisTemplate.opsForValue().setIfAbsent(key, String.valueOf(expected));
-            if (Boolean.TRUE.equals(created)) {
-                log.info("DataInitializer: 预热场次库存 {} = {}", key, expected);
-            }
+        LocalDateTime now = LocalDateTime.now(clock);
+        var rows = schedules.selectList(Wrappers.<CourseSchedule>lambdaQuery()
+                .in(CourseSchedule::getStatus, 1, 2).gt(CourseSchedule::getEndTime, now));
+        for (CourseSchedule schedule : rows) {
+            stock.warm(schedule.getId(), capacity.available(schedule, now));
         }
     }
 

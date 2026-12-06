@@ -62,6 +62,7 @@ public class BookingOrderPlacer {
     private final JdbcTemplate jdbcTemplate;
     private final StringRedisTemplate stringRedisTemplate;
     private final ScheduleStockService scheduleStockService;
+    private final ScheduleCapacity capacity;
     private final ObjectMapper objectMapper;
     private final Clock clock;
     private final NotificationOutbox notificationEvents;
@@ -79,22 +80,12 @@ public class BookingOrderPlacer {
         ensureNotBooked(userId, scheduleId);
         PriceResult price = calculatePrice(schedule, cardId, userCouponId, userId, now);
 
-        boolean stockDeducted = false;
-        if (deductRedisStock) {
-            if (!scheduleStockService.tryDeduct(scheduleId, expectedStock(schedule, excludeHoldWaitlistId))) {
-                throw new BusinessException(1201, "该场次已约满，可加入候补");
-            }
-            stockDeducted = true;
+        if (deductRedisStock && !scheduleStockService.tryDeduct(scheduleId,
+                capacity.available(schedule, now, excludeHoldWaitlistId))) {
+            throw new BusinessException(1201, "该场次已约满，可加入候补");
         }
-        try {
-            return placeLocked(userId, schedule, price, cardId, userCouponId,
-                    remark, source, agentSessionId, now, excludeHoldWaitlistId);
-        } catch (RuntimeException ex) {
-            if (stockDeducted) {
-                scheduleStockService.release(scheduleId, expectedStock(schedule, excludeHoldWaitlistId));
-            }
-            throw ex;
-        }
+        return placeLocked(userId, schedule, price, cardId, userCouponId,
+                remark, source, agentSessionId, now, excludeHoldWaitlistId);
     }
 
     private BookingCreateVO placeLocked(Long userId, CourseSchedule schedule, PriceResult price,
@@ -107,8 +98,9 @@ public class BookingOrderPlacer {
             throw new BusinessException(1209, "场次不存在");
         }
         int booked = locked.getBookedCount() == null ? 0 : locked.getBookedCount();
-        if (booked + activeHold(locked.getId(), excludeHoldWaitlistId) + groupLocked(locked.getId())
-                >= locked.getCapacity()) {
+        LocalDateTime lockedNow = LocalDateTime.now(clock);
+        checkBookable(locked, lockedNow);
+        if (capacity.available(locked, lockedNow, excludeHoldWaitlistId) == 0) {
             throw new BusinessException(1201, "该场次已约满，可加入候补");
         }
 
@@ -225,31 +217,6 @@ public class BookingOrderPlacer {
         if (count != null && count > 0) {
             throw new BusinessException(1203, "您已预约该场次，请勿重复下单");
         }
-    }
-
-    private int expectedStock(CourseSchedule schedule, Long excludeHoldWaitlistId) {
-        int capacity = schedule.getCapacity() == null ? 0 : schedule.getCapacity();
-        int booked = schedule.getBookedCount() == null ? 0 : schedule.getBookedCount();
-        return Math.max(capacity - booked - activeHold(schedule.getId(), excludeHoldWaitlistId)
-                - groupLocked(schedule.getId()), 0);
-    }
-
-    private int activeHold(Long scheduleId, Long excludeWaitlistId) {
-        Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM waitlist WHERE schedule_id = ? AND deleted = 0 AND status = 1 " +
-                        "AND converted_booking_id IS NULL AND expire_at > NOW() " +
-                        "AND (? IS NULL OR id <> ?)",
-                Integer.class, scheduleId, excludeWaitlistId, excludeWaitlistId);
-        return count == null ? 0 : count;
-    }
-
-    private int groupLocked(Long scheduleId) {
-        Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM group_buy_member m JOIN group_buy g ON m.group_id = g.id " +
-                        "WHERE g.schedule_id = ? AND g.deleted = 0 AND g.status = 0 AND g.expire_time > NOW() " +
-                        "AND m.deleted = 0 AND m.status = 0 AND m.booking_id IS NULL",
-                Integer.class, scheduleId);
-        return count == null ? 0 : count;
     }
 
     private PriceResult calculatePrice(CourseSchedule schedule, Long cardId, Long couponId,

@@ -14,6 +14,7 @@ import com.classfit.entity.User;
 import com.classfit.exception.BusinessException;
 import com.classfit.mapper.*;
 import com.classfit.result.PageResult;
+import com.classfit.support.CheckinWindow;
 import com.classfit.support.CoachAccess;
 import com.classfit.utils.PageUtil;
 import com.classfit.vo.*;
@@ -34,8 +35,6 @@ import java.util.UUID;
 public class CoachWorkbenchService {
     public static final String POINTS_EVENT = "booking.checkin.points";
 
-    private static final int WINDOW_MINUTES = 30;
-    private static final int MAKEUP_HOURS = 24;
     private static final int CHECKIN_POINTS = 10;
 
     private final CoachAccess coachAccess;
@@ -55,9 +54,9 @@ public class CoachWorkbenchService {
                 coach.getId(), selected.atStartOfDay(), selected.plusDays(1).atStartOfDay());
         for (CoachScheduleVO schedule : schedules.getRecords()) {
             LocalDateTime start = schedule.getStartTime();
-            schedule.setCheckinStartTime(start.minusMinutes(WINDOW_MINUTES));
-            schedule.setRegularCheckinEndTime(start.plusMinutes(WINDOW_MINUTES));
-            schedule.setMakeupDeadline(schedule.getRegularCheckinEndTime().plusHours(MAKEUP_HOURS));
+            schedule.setCheckinStartTime(CheckinWindow.opensAt(start));
+            schedule.setRegularCheckinEndTime(CheckinWindow.regularEndsAt(start));
+            schedule.setMakeupDeadline(CheckinWindow.makeupEndsAt(start));
         }
         return PageUtil.toPageResult(schedules);
     }
@@ -115,8 +114,8 @@ public class CoachWorkbenchService {
 
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime start = schedule.getStartTime();
-        LocalDateTime regularEnd = start.plusMinutes(WINDOW_MINUTES);
-        if (now.isBefore(start.minusMinutes(WINDOW_MINUTES)) || now.isAfter(regularEnd.plusHours(MAKEUP_HOURS))) {
+        LocalDateTime regularEnd = CheckinWindow.regularEndsAt(start);
+        if (now.isBefore(CheckinWindow.opensAt(start)) || now.isAfter(CheckinWindow.makeupEndsAt(start))) {
             throw new BusinessException(1207, "不在核销有效时间窗口内");
         }
         int type = now.isAfter(regularEnd) ? 2 : 1;

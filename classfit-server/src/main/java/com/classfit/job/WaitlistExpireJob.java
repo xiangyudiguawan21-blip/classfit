@@ -2,6 +2,7 @@ package com.classfit.job;
 
 import com.classfit.entity.CourseSchedule;
 import com.classfit.mapper.CourseScheduleMapper;
+import com.classfit.support.ScheduleCapacity;
 import com.classfit.support.ScheduleStockService;
 import com.classfit.support.WaitlistPromotionService;
 import lombok.RequiredArgsConstructor;
@@ -9,64 +10,56 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
-import java.util.List;
+import java.time.Clock;
+import java.time.LocalDateTime;
 
-/**
- * 候补锁位超时巡检（3.6 / 5.6）：每 15 秒扫描 status=1 且 expire_at<now 的未转正候补，
- * 置 3 已过期（不扣信用分），并顺延下一位；无有效候补时按容量口径回补可售库存。
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class WaitlistExpireJob {
-
-    private final JdbcTemplate jdbcTemplate;
-    private final CourseScheduleMapper scheduleMapper;
-    private final ScheduleStockService scheduleStockService;
-    private final WaitlistPromotionService waitlistPromotionService;
+    private final JdbcTemplate jdbc;
+    private final CourseScheduleMapper schedules;
+    private final ScheduleCapacity capacity;
+    private final ScheduleStockService stock;
+    private final WaitlistPromotionService promotion;
+    private final TransactionTemplate transactions;
+    private final Clock clock;
 
     @Scheduled(fixedDelayString = "${classfit.job.waitlist-expire-delay:15000}")
     public void expireHolding() {
-        List<Long> ids = jdbcTemplate.queryForList(
-                "SELECT id FROM waitlist WHERE deleted = 0 AND status = 1 " +
-                        "AND converted_booking_id IS NULL AND expire_at < NOW() LIMIT 100",
-                Long.class);
-        int expired = 0;
-        for (Long id : ids) {
+        var due = jdbc.query("""
+                SELECT id, schedule_id FROM waitlist
+                WHERE deleted = 0 AND status = 1 AND converted_booking_id IS NULL AND expire_at < ?
+                ORDER BY expire_at, id LIMIT 100
+                """, (rs, row) -> new Hold(rs.getLong(1), rs.getLong(2)), LocalDateTime.now(clock));
+        for (Hold hold : due) {
             try {
-                Long scheduleId = jdbcTemplate.queryForObject(
-                        "SELECT schedule_id FROM waitlist WHERE id = ?", Long.class, id);
-                int updated = jdbcTemplate.update(
-                        "UPDATE waitlist SET status = 3 WHERE id = ? AND status = 1 " +
-                                "AND converted_booking_id IS NULL AND expire_at < NOW()", id);
-                if (updated == 0) {
-                    continue;
-                }
-                jdbcTemplate.update(
-                        "UPDATE course_schedule SET waitlist_count = GREATEST(waitlist_count - 1, 0) WHERE id = ?",
-                        scheduleId);
-                if (!waitlistPromotionService.tryPromote(scheduleId)) {
-                    releaseStock(scheduleId);
-                }
-                expired++;
-            } catch (Exception e) {
-                log.error("候补锁位超时处理失败 id={}", id, e);
+                transactions.executeWithoutResult(status -> expire(hold));
+            } catch (RuntimeException ex) {
+                log.error("候补锁位超时处理失败 id={}", hold.id(), ex);
             }
-        }
-        if (expired > 0) {
-            log.info("WaitlistExpireJob: 本轮过期候补锁位 {} 笔", expired);
         }
     }
 
-    private void releaseStock(Long scheduleId) {
-        CourseSchedule schedule = scheduleMapper.selectById(scheduleId);
-        if (schedule == null) {
+    private void expire(Hold hold) {
+        CourseSchedule schedule = schedules.selectByIdForUpdate(hold.scheduleId());
+        LocalDateTime now = LocalDateTime.now(clock);
+        int updated = jdbc.update("""
+                UPDATE waitlist SET status = 3
+                WHERE id = ? AND deleted = 0 AND status = 1 AND converted_booking_id IS NULL AND expire_at < ?
+                """, hold.id(), now);
+        if (updated != 1 || schedule == null) {
             return;
         }
-        Integer booked = jdbcTemplate.queryForObject(
-                "SELECT booked_count FROM course_schedule WHERE id = ?", Integer.class, scheduleId);
-        int expected = Math.max(schedule.getCapacity() - (booked == null ? 0 : booked), 0);
-        scheduleStockService.release(scheduleId, expected);
+        jdbc.update("UPDATE course_schedule SET waitlist_count = GREATEST(waitlist_count - 1, 0) WHERE id = ?",
+                hold.scheduleId());
+        if (schedule.getStatus() < 3 && schedule.getStartTime().isAfter(now)
+                && !promotion.tryPromote(hold.scheduleId())) {
+            stock.release(hold.scheduleId(), capacity.available(schedule, now));
+        }
     }
+
+    private record Hold(Long id, Long scheduleId) {}
 }
