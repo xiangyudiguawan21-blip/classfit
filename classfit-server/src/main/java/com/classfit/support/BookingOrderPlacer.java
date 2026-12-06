@@ -287,23 +287,8 @@ public class BookingOrderPlacer {
             if (coupon == null) {
                 throw new BusinessException(1401, "优惠券不可用");
             }
-            if (coupon.getThresholdAmount() != null
-                    && result.total.compareTo(coupon.getThresholdAmount()) < 0) {
-                throw new BusinessException(1401, "未满 "
-                        + coupon.getThresholdAmount().stripTrailingZeros().toPlainString() + " 元，该券不可用");
-            }
-            BigDecimal discount;
-            if (Integer.valueOf(1).equals(coupon.getType())) {
-                discount = coupon.getDiscountAmount() == null
-                        ? BigDecimal.ZERO : coupon.getDiscountAmount().min(result.total);
-            } else if (Integer.valueOf(2).equals(coupon.getType())) {
-                BigDecimal ratio = coupon.getDiscountRatio() == null
-                        ? BigDecimal.ONE : coupon.getDiscountRatio();
-                discount = result.total.multiply(BigDecimal.ONE.subtract(ratio))
-                        .setScale(2, RoundingMode.HALF_UP);
-            } else {
-                throw new BusinessException(1401, "该券不适用于约课");
-            }
+            BigDecimal discount = CouponPricing.bookingDiscount(coupon.getType(), coupon.getThresholdAmount(),
+                    coupon.getDiscountAmount(), coupon.getDiscountRatio(), result.total);
             result.coupon = coupon;
             result.userCoupon = userCoupon;
             result.couponDiscount = discount.min(result.total);
