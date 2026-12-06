@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/schedule")
 @RequiredArgsConstructor
-@Tag(name = "小程序课表接口")
+@Tag(name = "课表")
 public class UserScheduleController {
 
     private final UserScheduleService userScheduleService;

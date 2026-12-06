@@ -28,7 +28,6 @@ public class CommonController {
      * 服务器时间（3.1.9）：公开接口，用于开售/待支付/候补倒计时对时
      */
     @GetMapping("/time")
-    @Tag(name = "获取服务器时间")
     public Result<ServerTimeVO> time() {
         LocalDateTime now = LocalDateTime.now(clock);
         return Result.success(ServerTimeVO.builder()

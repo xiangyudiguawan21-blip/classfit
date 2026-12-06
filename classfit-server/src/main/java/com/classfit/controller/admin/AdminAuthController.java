@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/admin")
 @RequiredArgsConstructor
-@Tag(name="管理员认证接口")
+@Tag(name = "管理员认证")
 public class AdminAuthController {
 
 

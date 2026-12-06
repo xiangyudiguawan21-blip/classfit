@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/booking")
 @RequiredArgsConstructor
-@Tag(name = "小程序约课接口")
+@Tag(name = "约课与订单")
 public class UserBookingController {
 
     private final UserBookingService userBookingService;

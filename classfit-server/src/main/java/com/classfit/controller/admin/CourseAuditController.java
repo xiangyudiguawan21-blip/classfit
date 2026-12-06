@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/admin/course/audit")
 @RequiredArgsConstructor
-@Tag(name = "课程审核接口")
+@Tag(name = "课程审核")
 public class CourseAuditController {
 
     /*

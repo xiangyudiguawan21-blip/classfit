@@ -34,7 +34,7 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping("/coach")
 @RequiredArgsConstructor
-@Tag(name = "小程序教练工作台接口")
+@Tag(name = "教练工作台")
 @SecurityScheme(name = "coachBearer", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT",
         description = "使用教练账号通过 POST /user/login 获取的 token")
 @SecurityRequirement(name = "coachBearer")

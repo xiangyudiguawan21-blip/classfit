@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/admin/venue")
 @RequiredArgsConstructor
-@Tag(name="场馆管理接口")
+@Tag(name = "场馆管理")
 public class VenueController {
 
     private final VenueService venueService;

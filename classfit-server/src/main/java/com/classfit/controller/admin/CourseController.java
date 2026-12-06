@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/admin/course")
 @RequiredArgsConstructor
-@Tag(name = "课程管理接口")
+@Tag(name = "课程管理")
 public class CourseController {
 
     private final CourseService courseService;

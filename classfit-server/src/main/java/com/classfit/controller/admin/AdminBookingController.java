@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/admin/booking")
 @RequiredArgsConstructor
-@Tag(name = "管理端预约与退款接口")
+@Tag(name = "预约与退款管理")
 @SecurityScheme(name = "bookingAdminBearer", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT",
         description = "使用 POST /admin/login 返回的管理员 token")
 @SecurityRequirement(name = "bookingAdminBearer")

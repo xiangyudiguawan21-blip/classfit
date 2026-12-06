@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/waitlist")
 @RequiredArgsConstructor
-@Tag(name = "小程序候补接口")
+@Tag(name = "候补")
 public class UserWaitlistController {
 
     private final UserWaitlistService userWaitlistService;

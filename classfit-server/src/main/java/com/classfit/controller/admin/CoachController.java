@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/admin/coach")
 @RequiredArgsConstructor
-@Tag(name = "教练管理接口")
+@Tag(name = "教练管理")
 public class CoachController {
 
     private final CoachService coachService;

@@ -31,9 +31,22 @@ knife4j:
 
 springdoc:
   group-configs:
-    - group: 管理后台接口
+    # A端：Web 网页后台，平台管理员使用
+    - group: A端-平台管理后台
       paths-to-match: /admin/**
-    - group: 小程序端接口
+    # B端：小程序教练端，内部员工、业务员、客服等业务人员使用。
+    # 教练复用用户体系登录（同一 token），故把登录相关接口也挂到本分组，
+    # 保证在 B 端文档内即可完成「登录 → 调试」闭环
+    - group: B端-教练小程序
+      paths-to-match:
+        - /coach/**
+        - /user/login
+        - /user/wxLogin
+        - /user/info
+        - /user/logout
+        - /upload
+    # C端：小程序用户端，顾客/普通用户使用
+    - group: C端-用户小程序
       paths-to-match:
         - /user/**
         - /venue/**
@@ -51,8 +64,9 @@ springdoc:
         - /group-buy/**
         - /notification/**
         - /chat/**
-        - /coach/**
         - /subscribe
-        - /upload
+    # 三端共用的公共接口（服务器时间、通用文件上传等）
     - group: 公共接口
-      paths-to-match: /common/**
+      paths-to-match:
+        - /common/**
+        - /upload

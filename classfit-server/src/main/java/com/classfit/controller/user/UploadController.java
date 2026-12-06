@@ -15,7 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/upload")
 @RequiredArgsConstructor
-@Tag(name = "小程序文件上传接口")
+@Tag(name = "文件上传")
 public class UploadController {
 
     private final FileStorageService fileStorageService;

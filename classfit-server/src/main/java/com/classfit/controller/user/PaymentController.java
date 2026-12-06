@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/payment")
 @RequiredArgsConstructor
-@Tag(name = "小程序支付接口")
+@Tag(name = "支付")
 public class PaymentController {
 
     private final UserPaymentService userPaymentService;

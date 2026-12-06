@@ -21,7 +21,7 @@ import java.math.BigDecimal;
 @RestController
 @RequestMapping("/venue")
 @RequiredArgsConstructor
-@Tag(name = "小程序场馆接口")
+@Tag(name = "场馆")
 public class UserVenueController {
 
     private final UserVenueService userVenueService;

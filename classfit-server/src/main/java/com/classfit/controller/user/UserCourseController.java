@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/course")
 @RequiredArgsConstructor
-@Tag(name = "小程序课程接口")
+@Tag(name = "课程")
 public class UserCourseController {
 
     private final UserCourseService userCourseService;

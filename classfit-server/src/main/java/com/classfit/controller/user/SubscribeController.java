@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/subscribe")
 @RequiredArgsConstructor
-@Tag(name = "小程序订阅消息接口")
+@Tag(name = "订阅消息")
 public class SubscribeController {
 
     private final UserAccountService userAccountService;

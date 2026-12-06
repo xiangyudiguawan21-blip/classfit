@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/admin/schedule")
 @RequiredArgsConstructor
-@Tag(name = "场次/排课管理接口")
+@Tag(name = "排课与场次管理")
 public class ScheduleController {
 
     private final ScheduleService scheduleService;

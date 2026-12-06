@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/user")
 @RequiredArgsConstructor
-@Tag(name = "小程序账号接口")
+@Tag(name = "账号与登录")
 public class UserAccountController {
 
     private final UserAccountService userAccountService;
