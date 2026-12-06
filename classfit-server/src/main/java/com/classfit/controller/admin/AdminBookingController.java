@@ -13,11 +13,8 @@ import com.classfit.vo.AdminBookingRefundVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +25,6 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/admin/booking")
 @RequiredArgsConstructor
 @Tag(name = "预约与退款管理")
-@SecurityScheme(name = "bookingAdminBearer", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT",
-        description = "使用 POST /admin/login 返回的管理员 token")
-@SecurityRequirement(name = "bookingAdminBearer")
 public class AdminBookingController {
     private final AdminBookingQueryService queries;
     private final BookingRefundService refunds;

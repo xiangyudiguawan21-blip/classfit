@@ -340,9 +340,13 @@ public class UserBookingServiceImpl implements UserBookingService {
             RuleMatch match = matchRule(booking, schedule, now);
             penalty = match.penalty;
             ruleName = match.name;
-            if (penalty.signum() > 0 && !Boolean.TRUE.equals(dto.getConfirmPenalty())) {
-                throw new BusinessException(1003,
-                        "取消将扣除 " + penalty.setScale(2, RoundingMode.HALF_UP) + " 元，请确认后重试");
+            boolean chargeCredit = match.deductCredits && canChargeCancellationCredit(booking, now);
+            if ((penalty.signum() > 0 || chargeCredit) && !Boolean.TRUE.equals(dto.getConfirmPenalty())) {
+                String charge = chargeCredit ? "1 次会员卡权益" : penalty.setScale(2, RoundingMode.HALF_UP) + " 元";
+                throw new BusinessException(1003, "取消将扣除 " + charge + "，请确认后重试");
+            }
+            if (chargeCredit) {
+                chargeCancellationCredit(booking, now);
             }
             BigDecimal paid = booking.getPayAmount() == null ? BigDecimal.ZERO : booking.getPayAmount();
             refundAmount = paid.subtract(penalty).max(BigDecimal.ZERO)
@@ -690,6 +694,7 @@ public class UserBookingServiceImpl implements UserBookingService {
         RuleMatch match = new RuleMatch();
         match.feeRatio = feeRatio;
         match.penalty = penalty;
+        match.deductCredits = feeRatio.signum() > 0 && Integer.valueOf(1).equals(matched.getDeductCredits());
         match.name = ruleName(matched.getHoursBefore());
         return match;
     }
@@ -699,6 +704,40 @@ public class UserBookingServiceImpl implements UserBookingService {
                 new LambdaQueryWrapper<CancelRule>().eq(CancelRule::getEnabled, 1)
                         .eq(CancelRule::getHoursBefore, hoursBefore).last("LIMIT 1"));
         return rules.isEmpty() ? "取消规则" : rules.get(0).getName();
+    }
+
+    private boolean canChargeCancellationCredit(Booking booking, LocalDateTime now) {
+        if (booking.getCardId() == null) {
+            return false;
+        }
+        MembershipCard card = membershipCardMapper.selectById(booking.getCardId());
+        return card != null && booking.getUserId().equals(card.getUserId())
+                && card.getType() == 1 && card.getStatus() == 1 && card.getUsedCredits() < card.getTotalCredits()
+                && (card.getValidUntil() == null || card.getValidUntil().isAfter(now));
+    }
+
+    private void chargeCancellationCredit(Booking booking, LocalDateTime now) {
+        int updated = jdbcTemplate.update("""
+                UPDATE membership_card SET used_credits = used_credits + 1, version = version + 1
+                WHERE id = ? AND user_id = ? AND deleted = 0 AND type = 1 AND status = 1
+                  AND used_credits < total_credits AND (valid_until IS NULL OR valid_until > ?)
+                """, booking.getCardId(), booking.getUserId(), now);
+        if (updated == 0) {
+            return;
+        }
+        Integer balance = jdbcTemplate.queryForObject("SELECT total_credits - used_credits FROM membership_card WHERE id = ?",
+                Integer.class, booking.getCardId());
+        DeductionRecord record = new DeductionRecord();
+        record.setUserId(booking.getUserId());
+        record.setCardId(booking.getCardId());
+        record.setBookingId(booking.getId());
+        record.setType(1);
+        record.setAmount(BigDecimal.ZERO);
+        record.setCredits(1);
+        record.setBalanceCredits(balance);
+        record.setRemark("按预约取消规则额外扣次");
+        record.setCreateTime(now);
+        deductionRecordMapper.insert(record);
     }
 
     private int returnCard(Booking booking, Long userId, LocalDateTime now, CourseSchedule schedule) {
@@ -877,6 +916,7 @@ public class UserBookingServiceImpl implements UserBookingService {
     private static class RuleMatch {
         private BigDecimal feeRatio = BigDecimal.ZERO;
         private BigDecimal penalty = BigDecimal.ZERO;
+        private boolean deductCredits;
         private String name;
     }
 

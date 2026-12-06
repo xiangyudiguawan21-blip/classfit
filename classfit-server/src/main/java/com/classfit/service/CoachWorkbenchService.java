@@ -3,7 +3,6 @@ package com.classfit.service;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.classfit.context.BaseContext;
 import com.classfit.dto.CoachCheckinDTO;
 import com.classfit.dto.PageQueryDTO;
 import com.classfit.entity.Booking;
@@ -15,6 +14,7 @@ import com.classfit.entity.User;
 import com.classfit.exception.BusinessException;
 import com.classfit.mapper.*;
 import com.classfit.result.PageResult;
+import com.classfit.support.CoachAccess;
 import com.classfit.utils.PageUtil;
 import com.classfit.vo.*;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +38,7 @@ public class CoachWorkbenchService {
     private static final int MAKEUP_HOURS = 24;
     private static final int CHECKIN_POINTS = 10;
 
-    private final CoachMapper coachMapper;
+    private final CoachAccess coachAccess;
     private final CourseScheduleMapper scheduleMapper;
     private final CoachWorkbenchMapper workbenchMapper;
     private final BookingMapper bookingMapper;
@@ -49,7 +49,7 @@ public class CoachWorkbenchService {
     private final Clock clock;
 
     public PageResult<CoachScheduleVO> schedules(LocalDate date, PageQueryDTO page) {
-        Coach coach = currentCoach();
+        Coach coach = coachAccess.currentCoach();
         LocalDate selected = date == null ? LocalDate.now(clock) : date;
         var schedules = workbenchMapper.schedules(new Page<>(page.getPage(), page.getPageSize()),
                 coach.getId(), selected.atStartOfDay(), selected.plusDays(1).atStartOfDay());
@@ -63,7 +63,7 @@ public class CoachWorkbenchService {
     }
 
     public PageResult<CoachStudentVO> students(Long scheduleId, String status, PageQueryDTO page) {
-        Coach coach = currentCoach();
+        Coach coach = coachAccess.currentCoach();
         requireSchedule(scheduleMapper.selectById(scheduleId), coach, "无权查看该场次学员");
         List<Integer> statuses;
         try {
@@ -81,7 +81,7 @@ public class CoachWorkbenchService {
 
     @Transactional
     public CoachCheckinVO checkin(CoachCheckinDTO dto) {
-        Coach coach = currentCoach();
+        Coach coach = coachAccess.currentCoach();
         String code = dto.getCheckinCode();
         Long bookingId = dto.getBookingId();
         if (bookingId == null && (code == null || code.isBlank())) {
@@ -159,22 +159,6 @@ public class CoachWorkbenchService {
         return new CoachCheckinVO(booking.getId(), schedule.getId(), booking.getUserId(),
                 student == null ? "" : student.getNickname(), 3, type, reason, now, coach.getUserId(),
                 CHECKIN_POINTS, course == null ? "" : course.getName(), start);
-    }
-
-    private Coach currentCoach() {
-        Long userId = BaseContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(1001, "登录已过期，请重新登录");
-        }
-        User user = userMapper.selectById(userId);
-        if (user == null || !Integer.valueOf(1).equals(user.getRole())) {
-            throw new BusinessException(1002, "仅教练可访问");
-        }
-        Coach coach = coachMapper.selectOne(Wrappers.<Coach>lambdaQuery().eq(Coach::getUserId, userId));
-        if (coach == null || !Integer.valueOf(1).equals(coach.getStatus())) {
-            throw new BusinessException(1004, "教练已停用");
-        }
-        return coach;
     }
 
     private void requireSchedule(CourseSchedule schedule, Coach coach, String message) {

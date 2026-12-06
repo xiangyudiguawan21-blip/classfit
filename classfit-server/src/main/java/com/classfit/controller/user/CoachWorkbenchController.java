@@ -11,11 +11,8 @@ import com.classfit.vo.CoachStudentVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,9 +32,6 @@ import java.time.LocalDate;
 @RequestMapping("/coach")
 @RequiredArgsConstructor
 @Tag(name = "教练工作台")
-@SecurityScheme(name = "coachBearer", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT",
-        description = "使用教练账号通过 POST /user/login 获取的 token")
-@SecurityRequirement(name = "coachBearer")
 public class CoachWorkbenchController {
     private final CoachWorkbenchService service;
 
