@@ -1,15 +1,49 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">我的预约</view>
-  <button class="secondary" data-url="/pages/member/waitlist/index" bindtap="openPage">我的候补</button>
-  <picker range="{{filters}}" value="{{filter}}" disabled="{{loading}}" bindchange="chooseStatus">
-    <view class="input">预约状态 · {{filters[filter]}}</view>
-  </picker>
-  <view class="panel stack" wx:for="{{records}}" wx:key="id" data-url="/pages/member/reservation/index?id={{item.id}}" bindtap="openPage" role="button">
-    <view class="row-title">{{item.courseName}}</view>
-    <view class="muted">{{item.startTime}} · {{item.venueName}}</view>
-    <view>{{item.statusLabel}} · ¥{{item.payAmount}}</view>
+<view wx:if="{{authorized}}" class="records-screen">
+  <view class="account-hero records-hero">
+    <image class="records-hero-photo" src="/assets/account/reservations-hero.png" mode="aspectFill" />
+    <view class="hero-shade"></view><view class="hero-lime"></view>
+    <view class="hero-copy">
+      <button class="hero-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息<text wx:if="{{unread}}" class="unread-dot"></text></button>
+      <view class="records-subtitle">近期课程与候补安排</view>
+    </view>
+    <view class="hero-edge"></view>
   </view>
-  <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
+  <view class="records-content">
+    <view class="records-tabs">
+      <button wx:for="{{sections}}" wx:key="label" class="records-tab {{section === index ? 'selected' : ''}}" data-section="{{index}}" disabled="{{loading}}" bindtap="chooseSection">{{item.label}}</button>
+    </view>
+    <picker wx:if="{{section === 0 && showOrders}}" range="{{filters}}" value="{{filter}}" disabled="{{loading}}" bindchange="chooseStatus">
+      <view class="records-filter">预约状态 · {{filters[filter]}} <text>⌄</text></view>
+    </picker>
+    <block wx:for="{{records}}" wx:key="id">
+      <view class="record-card" role="button" data-url="{{item.url}}" bindtap="openPage">
+        <view class="record-media">
+          <image wx:if="{{item.photo}}" src="{{item.photo}}" mode="aspectFill" data-id="{{item.id}}" data-source="{{item.photo}}" binderror="photoFailed" />
+          <image wx:else class="record-placeholder" src="/assets/icons/tab-booking-default.png" mode="aspectFit" />
+        </view>
+        <view class="record-copy">
+          <view class="record-heading"><text>{{item.courseName}}</text><text class="record-badge {{item.tone}}">{{item.statusLabel}}</text></view>
+          <view wx:if="{{item.time}}" class="record-meta"><image src="/assets/icons/clock-white.svg" mode="aspectFit" />{{item.time}}</view>
+          <view wx:if="{{item.location}}" class="record-meta"><image src="/assets/icons/pin-dark.svg" mode="aspectFit" />{{item.location}}</view>
+          <view class="record-foot"><text class="{{section === 0 ? 'record-price' : 'record-summary'}}">{{item.summary}}</text><text class="record-link">查看详情 ›</text></view>
+          <button wx:if="{{item.orderUrl}}" class="record-order" data-url="{{item.orderUrl}}" catchtap="openPage">查看正式预约 ›</button>
+        </view>
+      </view>
+    </block>
+    <template is="feedback" data="{{loading,error}}" />
+    <button wx:if="{{error}}" class="secondary" bindtap="refresh">重新加载</button>
+    <view wx:if="{{!records.length && !loading && !error}}" class="records-empty">
+      <view>{{sections[section].empty}}</view>
+      <button class="account-primary" bindtap="browse">去约课</button>
+    </view>
+    <button wx:if="{{more}}" class="secondary records-more" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
+    <button wx:if="{{section !== 0 && records.length}}" class="secondary records-more" data-url="{{sections[section].url}}" bindtap="openPage">{{section === 1 ? '管理候补' : '我的拼团记录'}}</button>
+    <button wx:if="{{section === 0}}" class="records-orders" bindtap="openOrders" aria-label="订单查询，按预约状态筛选">
+      <image class="orders-photo" src="/assets/account/order-hero.png" mode="aspectFill" />
+      <image class="orders-icon" src="/assets/icons/order-white.svg" mode="aspectFit" />
+      <view><view class="account-heading">订单查询</view><view class="orders-note">查看预约与支付记录</view></view>
+      <text class="orders-next">›</text>
+    </button>
+  </view>
 </view>

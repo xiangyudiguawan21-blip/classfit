@@ -40,4 +40,17 @@ function openPayment(orderNo, freshOrder = false) {
   else wx.navigateTo({ url })
 }
 
-module.exports = { bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment, cacheCardOrder, storedCardOrder }
+let orderListOwner
+
+function openBookingOrders() {
+  orderListOwner = getSession()?.userId
+  wx.switchTab({ url: '/pages/member/reservations/index', fail() { orderListOwner = undefined } })
+}
+
+function takeBookingOrders() {
+  const requested = Boolean(orderListOwner && orderListOwner === getSession()?.userId)
+  orderListOwner = undefined
+  return requested
+}
+
+module.exports = { openBookingOrders, takeBookingOrders, bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment, cacheCardOrder, storedCardOrder }

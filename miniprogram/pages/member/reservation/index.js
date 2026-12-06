@@ -1,6 +1,7 @@
+const env = require('../../../config/env')
 const { requireRole } = require('../../../services/navigation')
 const { request } = require('../../../services/request')
-const { bookingStatuses, openPayment } = require('../../../services/booking-state')
+const { bookingStatuses, paymentStatuses, openPayment } = require('../../../services/booking-state')
 const { serverNow } = require('../../../services/clock')
 const { timestamp } = require('../../../services/transaction-time')
 const { load, openPage } = require('../../../services/transaction-page')
@@ -34,7 +35,17 @@ Page({
     const rules = (detail.cancelRuleSnapshot || []).map((rule) => ({
       ...rule, percent: Math.round(rule.feeRatio * 10000) / 100,
     }))
+    const { startTime, endTime, venueName, coachName, courseName, coverUrl } = detail.schedule
+    const start = startTime || ''
+    const day = start.slice(0, 10)
+    const time = [start.slice(11, 16), endTime?.slice(11, 16)].filter(Boolean).join('–')
+    const heroPhoto = coverUrl || (env.USE_MOCK && courseName === '燃脂搏击' ? '/assets/account/boxing-reservation-hero.png' : '')
     this.setData({
+      heroPhoto, slotLabel: [[day, time].filter(Boolean).join(' '), venueName, coachName].filter(Boolean).join(' · '),
+      heroLabel: detail.status === 1 ? '预约已确认' : bookingStatuses[detail.status],
+      statusTone: [1, 3, 6].includes(detail.status) ? 'good' : [0, 5].includes(detail.status) ? 'warn' : '',
+      amountLabel: detail.payAmount == null ? '' : Number(detail.payAmount).toFixed(2),
+      paymentLabel: paymentStatuses[detail.payment?.status],
       detail, rules, pendingMakeup, label: bookingStatuses[detail.status],
       liability: liability[detail.liabilityType], checkinLabel: checkinTypes[detail.checkinType],
       refundLabel: detail.refund ? refundStatuses[detail.refund.refundStatus ?? detail.refund.status] : '',
@@ -48,6 +59,8 @@ Page({
     })
   },
   openPage,
+  backToReservations() { wx.switchTab({ url: '/pages/member/reservations/index' }) },
+  photoFailed() { this.setData({ heroPhoto: '' }) },
   resumePayment() {
     const { detail } = this.data
     if (detail.status !== 0 || !detail.payment) return
@@ -56,7 +69,7 @@ Page({
   showQr() {
     if (this.data.qrVisible || !this.data.detail || this.data.detail.status !== 1) return
     this.qrGeneration = (this.qrGeneration || 0) + 1
-    this.setData({ qrVisible: true, qrError: '' })
+    this.setData({ qrVisible: true, qrError: '' }, () => wx.pageScrollTo?.({ selector: '#reservation-checkin', duration: 230, fail() {} }))
     this.qrTimer = setInterval(() => this.fetchQr(), 60000)
     this.qrClock = setInterval(() => {
       if (this.data.qr && serverNow() > timestamp(this.data.qr.expireTime)) {

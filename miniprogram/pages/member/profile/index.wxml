@@ -1,12 +1,36 @@
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">我的</view>
-  <view class="panel row-title">{{nickname || '会员'}}</view>
-  <button class="secondary" data-url="/pages/member/waitlist/index" bindtap="openPage">我的候补</button>
-  <button class="secondary" data-url="/pages/member/messages/index" bindtap="openPage">消息中心{{unread ? ' · ' + unread + ' 条未读' : ''}}</button>
-  <button class="secondary" data-url="/pages/member/cards/index" bindtap="openPage">会员卡与扣次流水</button>
-  <button class="secondary" data-url="/pages/member/points/index" bindtap="openPage">积分与兑换</button>
-  <button class="secondary" data-url="/pages/member/coupons/index?mine=1" bindtap="openPage">优惠券</button>
-  <button class="secondary" data-url="/pages/member/reviews/index" bindtap="openPage">我的评价</button>
-  <button class="secondary" data-url="/pages/member/groups/index" bindtap="openPage">我的拼团</button>
-  <button class="secondary" bindtap="signOut">退出登录</button>
+<view wx:if="{{authorized}}" class="profile-screen">
+  <view class="account-hero profile-hero">
+    <image class="profile-photo" src="/assets/account/profile-hero.png" mode="aspectFill" />
+    <view class="hero-shade"></view><view class="hero-lime"></view>
+    <view class="hero-copy profile-copy">
+      <view class="profile-brand">
+        <text class="account-heading wordmark">ClassFit</text>
+        <button class="hero-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息<text wx:if="{{unread}}" class="profile-unread">{{unread > 99 ? '99+' : unread}}</text></button>
+      </view>
+      <view class="account-heading profile-title">我的</view>
+      <view class="profile-identity">
+        <view class="profile-avatar"><image src="/assets/icons/user-dark.svg" mode="aspectFit" /></view>
+        <view class="profile-identity-copy"><view>{{nickname || '会员'}}</view><text wx:if="{{nickname}}">会员</text></view>
+      </view>
+    </view>
+    <view class="hero-edge"></view>
+  </view>
+
+  <view class="profile-content">
+    <view class="profile-panel">
+      <view class="account-heading">我的资产</view>
+      <view class="profile-assets">
+        <button class="profile-asset" data-url="/pages/member/cards/index" bindtap="openPage"><image src="/assets/icons/card-dark.svg" mode="aspectFit" />会员卡与购卡</button>
+        <button class="profile-asset" data-url="/pages/member/coupons/index?mine=1" bindtap="openPage"><image src="/assets/icons/coupon-dark.svg" mode="aspectFit" />优惠券</button>
+        <button class="profile-asset" data-url="/pages/member/points/index" bindtap="openPage"><image src="/assets/icons/points-dark.svg" mode="aspectFit" />积分与兑换</button>
+      </view>
+    </view>
+
+    <view class="profile-panel profile-menu">
+      <button class="profile-row" bindtap="showIdentity"><view class="profile-icon"><image src="/assets/icons/user-dark.svg" mode="aspectFit" /></view><view class="profile-row-copy"><view>本人资料</view><view>查看当前账号身份</view></view><image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" /></button>
+      <button class="profile-row" bindtap="showOrders"><view class="profile-icon"><image src="/assets/icons/order-dark.svg" mode="aspectFit" /></view><view class="profile-row-copy"><view>订单查询</view><view>查看预约与支付记录</view></view><image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" /></button>
+      <button class="profile-row" data-url="/pages/member/reviews/index" bindtap="openPage"><view class="profile-icon"><image src="/assets/icons/points-dark.svg" mode="aspectFit" /></view><view class="profile-row-copy"><view>我的评价</view></view><image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" /></button>
+    </view>
+    <button class="profile-row profile-logout" bindtap="signOut"><view class="profile-row-copy">退出登录</view><image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" /></button>
+  </view>
 </view>

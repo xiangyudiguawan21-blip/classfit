@@ -1,0 +1,27 @@
+@import "../account-visual.wxss";
+.detail-hero { min-height: 225rpx; }
+.detail-photo { position: absolute; right: 0; top: 0; width: 60%; height: calc(100% - 36rpx); }
+.detail-hero-copy { padding: 24rpx 32rpx 49rpx; }
+.detail-message { float: right; margin-left: 12rpx; }
+.course-title { font-size: 44rpx; word-break: break-word; margin-bottom: 12rpx; }
+.detail-meta { display: flex; align-items: center; gap: 10rpx; font-size: 24rpx; line-height: 1.4; margin-top: 13rpx; }
+.detail-meta image { flex: none; width: 25rpx; height: 25rpx; }
+.detail-content { display: flex; flex-direction: column; gap: 22rpx; padding: 4rpx 30rpx calc(188rpx + env(safe-area-inset-bottom)); }
+.detail-card { padding: 23rpx 28rpx; background: #fff; border: 1px solid #d8d6d0; border-radius: 26rpx; display: flex; flex-direction: column; gap: 18rpx; }
+.detail-field { display: flex; align-items: flex-start; gap: 12rpx; justify-content: space-between; font-size: 27rpx; color: #595957; }
+.detail-field > text:first-child { flex: none; }
+.detail-field > text:last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; color: #141414; }
+.detail-field > .detail-good { color: #12633b !important; }
+.detail-field.divider { padding-top: 17rpx; border-top: 1px solid #e2dfd7; }
+.detail-reminder { margin: 0; flex-direction: row; align-items: center; gap: 13rpx; line-height: 1.35; text-align: left; font-size: 25rpx; color: #141414; }
+.detail-reminder::after, .detail-secondary button::after { border: 0; }
+.detail-reminder image { width: 30rpx; height: 30rpx; }
+.reminder-copy { flex: 1; font-weight: 650; }
+.reminder-copy .muted { font-size: 23rpx; font-weight: 400; }
+.detail-reminder > text { flex: none; }
+.detail-qr { width: 224px; height: 224px; max-width: 100%; margin: auto; }
+.detail-qr-text { text-align: center; font-size: 24rpx; color: #565752; }
+.detail-actions { position: fixed; left: 0; right: 0; bottom: 0; background: #f4f2ee; z-index: 2; padding: 12rpx 30rpx calc(12rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12rpx; border-top: 1px solid #e1dfd7; }
+.detail-secondary { display: flex; gap: 14rpx; }
+.detail-secondary button { flex: 1; padding: 0; margin: 0; min-height: 68rpx; line-height: 68rpx; border: 1px solid #141414; border-radius: 14rpx; background: #fff; color: #141414; font-size: 27rpx; }
+.detail-secondary button[disabled] { opacity: .55; }

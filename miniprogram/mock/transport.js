@@ -76,6 +76,7 @@ function respond({ url, method, data = {}, header }) {
   }
   if (!owner) return response(1001, '请先登录')
   const context = { url, method, response, data, header, owner }
+  require('./reservation-visuals').seedReservationVisuals({ ...context, now: Date.now(), query: {}, ok: (result) => response(0, 'ok', result) })
   const booking = bookingResponse(context) || paymentSubstitute(context) || reservationsResponse(context) || coachResponse(context)
   if (booking) return booking
   const [path, search = ''] = url.split('?')
