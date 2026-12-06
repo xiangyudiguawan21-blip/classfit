@@ -241,7 +241,7 @@ Page({
     this.openingDraft = true
     wx.navigateTo({
       url: pageUrl('member/plan-create', { preview: 'assistant' }),
-      events: { closeDraft: () => {
+      events: { draftConfirmed: () => {
         if (!this.unloaded && this.data.draft?.draftId === draft.draftId) this.setData({ draft: null })
       } },
       success: ({ eventChannel }) => eventChannel.emit('planDraft', draft),

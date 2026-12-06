@@ -63,7 +63,7 @@ Page({
     try {
       const result = await this.create()
       if (this.fromAssistant) {
-        this.opener?.emit('closeDraft')
+        this.opener?.emit('draftConfirmed')
         wx.switchTab({
           url: '/pages/member/training/index',
           fail: () => wx.redirectTo({ url: pageUrl('member/plan', { id: result.planId }) }),
@@ -79,7 +79,6 @@ Page({
   },
   leave() {
     if (this.data.busy) return
-    if (this.fromAssistant) this.opener?.emit('closeDraft')
     wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/member/training/index' }) })
   },
 })

@@ -183,9 +183,10 @@ test('Mock 从正式入口收到 plan，预览采用后返回训练列表，并�
   assert.equal(draft.items.length, 3)
   assert.equal((await read('/plan/list')).records.length, 0)
 
-  const preview = page('plan-create')
+  let preview
   wx.navigateTo = ({ url, events, success, complete }) => {
     assert.equal(url, '/pages/member/plan-create/index?preview=assistant')
+    preview = page('plan-create')
     const listeners = {}
     preview.getOpenerEventChannel = () => ({
       on: (name, callback) => { listeners[name] = callback },
@@ -196,6 +197,14 @@ test('Mock 从正式入口收到 plan，预览采用后返回训练列表，并�
     success({ eventChannel: { emit: (name, value) => listeners[name](value) } })
     complete()
   }
+  assistant.preview()
+  assert.equal(preview.data.draft.draftId, draft.draftId)
+  let backed
+  wx.navigateBack = () => { backed = true }
+  preview.leave()
+  assert.equal(backed, true)
+  assert.equal(assistant.data.draft.draftId, draft.draftId)
+  assert.equal((await read('/plan/list')).records.length, 0)
   assistant.preview()
   assert.equal(preview.data.draft.draftId, draft.draftId)
   wx.switchTab = ({ url }) => { destination = url }
