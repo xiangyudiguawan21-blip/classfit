@@ -21,4 +21,7 @@ public @interface Idempotent {
 
     /** 结果缓存时长（秒），默认 10 分钟 */
     int ttlSeconds() default 600;
+
+    /** 可选的路径参数名，用于按具体资源隔离幂等结果。 */
+    String pathVariable() default "";
 }

@@ -19,6 +19,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.servlet.HandlerMapping;
+
+import java.util.Map;
 
 import java.time.Duration;
 
@@ -47,7 +50,7 @@ public class IdempotentAspect {
             throw new BusinessException(1001, "登录已过期，请重新登录");
         }
 
-        String redisKey = RedisConstant.IDEM_PREFIX + idempotent.biz() + ":" + userId + ":" + clientKey;
+        String redisKey = RedisConstant.IDEM_PREFIX + idempotent.biz() + ":" + userId + resourceScope(idempotent.pathVariable()) + ":" + clientKey;
         Duration ttl = Duration.ofSeconds(idempotent.ttlSeconds());
 
         Boolean acquired = stringRedisTemplate.opsForValue().setIfAbsent(redisKey, PROCESSING, ttl);
@@ -73,6 +76,19 @@ public class IdempotentAspect {
             stringRedisTemplate.delete(redisKey);
             throw ex;
         }
+    }
+
+    private String resourceScope(String variableName) {
+        if (variableName.isEmpty()) {
+            return "";
+        }
+        ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        Object variables = attributes == null ? null
+                : attributes.getRequest().getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
+        if (variables instanceof Map<?, ?> pathVariables && pathVariables.get(variableName) != null) {
+            return ":" + pathVariables.get(variableName);
+        }
+        throw new IllegalStateException("Missing idempotency path variable " + variableName);
     }
 
     private String resolveClientKey() {
