@@ -1,4 +1,5 @@
 const chat = require('../../../services/chat-stream')
+const { readDraft, saveDraft, removeDraft } = require('../../../services/chat-drafts')
 const { mergeMessages } = require('../../../services/chat-events')
 const { requireRole } = require('../../../services/navigation')
 const { getSession } = require('../../../services/session')
@@ -70,6 +71,7 @@ Page({
         this.setData({ loading: true, error: '' })
         try {
           await request({ path: '/chat/session/' + encodeURIComponent(sessionId), method: 'DELETE' })
+          removeDraft(owner, sessionId)
           if (!this.unloaded && getSession()?.userId === owner) this.reset()
         } catch (error) {
           if (!this.unloaded) this.setData({ error: error.message })
@@ -119,8 +121,9 @@ Page({
     try {
       const result = await chat.history(id, cursor)
       if (this.unloaded || getSession()?.userId !== owner) return
+      const draft = cursor ? this.data.draft : readDraft(owner, id)
       if (!cursor) this.reset()
-      this.setData({ sessionId: id, title, historyMore: result.hasMore,
+      this.setData({ sessionId: id, title, draft, historyMore: result.hasMore,
         messages: mergeMessages(result.messages, cursor ? this.data.messages : []), scrollTarget: cursor ? '' : 'latest' })
     } catch (error) {
       if (!this.unloaded) this.setData({ error: error.message })
@@ -174,6 +177,7 @@ Page({
         if (typeof data.draftId === 'string' && validDeadline(data.expireAt) && Array.isArray(data.items) &&
             data.draftId !== this.data.draft?.draftId) {
           turn.draft = data
+          saveDraft(this.owner, this.data.sessionId, data)
           this.setData({ draft: data, scrollTarget: 'latest' })
         }
         break
@@ -189,6 +193,7 @@ Page({
   },
   complete({ sessionId, messageId, suggestions }, recovered) {
     const { message, text, sources, schedules, draft } = this.turn
+    if (draft) saveDraft(this.owner, sessionId, draft)
     const messages = recovered || mergeMessages(this.data.messages, [
       { messageId: 'local-' + messageId, role: 'user', content: message },
       { messageId, role: 'assistant', content: text, sources, schedules },
@@ -232,9 +237,11 @@ Page({
     this.setData({ failed: true, busy: false, status: '' })
   },
   preview() {
-    const draft = this.data.draft
-    if (!draft || this.openingDraft) return
+    const { draft, sessionId } = this.data
+    const owner = this.owner
+    if (!draft || this.openingDraft || this.data.busy) return
     if (!(serverNow() < timestamp(draft.expireAt))) {
+      removeDraft(owner, sessionId, draft.draftId)
       this.setData({ draft: null, notice: '草稿已过期，请重新生成。' })
       return
     }
@@ -242,6 +249,7 @@ Page({
     wx.navigateTo({
       url: pageUrl('member/plan-create', { preview: 'assistant' }),
       events: { draftConfirmed: () => {
+        removeDraft(owner, sessionId, draft.draftId)
         if (!this.unloaded && this.data.draft?.draftId === draft.draftId) this.setData({ draft: null })
       } },
       success: ({ eventChannel }) => eventChannel.emit('planDraft', draft),

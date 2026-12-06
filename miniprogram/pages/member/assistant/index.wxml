@@ -63,7 +63,7 @@
             <view class="draft-item"><view class="strong">{{item.courseName || item.courseType}}</view><view class="chat-note">{{item.note || '第 ' + item.dayIndex + ' 天'}}</view></view>
             <image src="/assets/icons/next-dark.svg" mode="aspectFit" />
           </view>
-          <button class="lime preview" bindtap="preview">预览训练计划草稿</button>
+          <button class="lime preview" disabled="{{busy}}" bindtap="preview">预览训练计划草稿</button>
         </view>
       </view>
       <view wx:if="{{suggestions.length && !busy}}" class="suggestions">
