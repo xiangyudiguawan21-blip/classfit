@@ -1,6 +1,7 @@
 package com.classfit.support;
 
 import com.classfit.constant.RedisConstant;
+import com.classfit.mapper.UserMapper;
 import com.classfit.properties.JwtProperties;
 import com.classfit.utils.JwtUtil;
 import io.jsonwebtoken.Claims;
@@ -20,6 +21,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 public class AuthHelper {
 
     private final JwtProperties jwtProperties;
+    private final UserMapper users;
+    private final MpSessionEpoch sessions;
     private final StringRedisTemplate stringRedisTemplate;
 
     public Long optionalMpUserId() {
@@ -44,7 +47,10 @@ public class AuthHelper {
             if (!Boolean.TRUE.equals(stringRedisTemplate.hasKey(RedisConstant.LOGIN_TOKEN_KEY + jti))) {
                 return null;
             }
-            return Long.valueOf(claims.get("userId", String.class));
+            Long id = Long.valueOf(claims.get("userId", String.class));
+            var user = users.selectById(id);
+            return user != null && Integer.valueOf(1).equals(user.getStatus()) && sessions.matches(user, claims)
+                    ? id : null;
         } catch (Exception e) {
             return null;
         }

@@ -1,5 +1,6 @@
 package com.classfit.service.impl;
 
+import com.classfit.support.MemberFreezePolicy;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.classfit.constant.RedisConstant;
@@ -46,6 +47,7 @@ public class UserScheduleServiceImpl implements UserScheduleService {
     private final JdbcTemplate jdbcTemplate;
     private final AuthHelper authHelper;
     private final Clock clock;
+    private final MemberFreezePolicy freezePolicy;
 
     @Override
     public PageResult<ScheduleListVO> page(ScheduleListQueryDTO dto) {
@@ -260,7 +262,7 @@ public class UserScheduleServiceImpl implements UserScheduleService {
         }
 
         Long userId = authHelper.optionalMpUserId();
-        if (canBook && userId != null && isFrozen(userId, now)) {
+        if (canBook && userId != null && freezePolicy.isFrozen(userId, now)) {
             canBook = false;
             reason = "FROZEN";
         }
@@ -325,16 +327,6 @@ public class UserScheduleServiceImpl implements UserScheduleService {
             rank = stringRedisTemplate.opsForZSet().rank(queueKey, String.valueOf(waitlistId));
         }
         return rank == null ? null : (int) (rank + 1);
-    }
-
-    private boolean isFrozen(Long userId, LocalDateTime now) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT freeze_until FROM user WHERE id = ? AND deleted = 0", userId);
-        if (rows.isEmpty()) {
-            return false;
-        }
-        LocalDateTime freezeUntil = toLocal((Timestamp) rows.get(0).get("freeze_until"));
-        return freezeUntil != null && freezeUntil.isAfter(now);
     }
 
     private int remain(Long scheduleId, Integer capacity, Integer bookedCount) {

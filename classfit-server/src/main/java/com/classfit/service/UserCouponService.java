@@ -16,6 +16,7 @@ import com.classfit.mapper.CouponPageMapper;
 import com.classfit.mapper.CourseScheduleMapper;
 import com.classfit.mapper.MembershipCardMapper;
 import com.classfit.mapper.UserCouponMapper;
+import com.classfit.mapper.UserMapper;
 import com.classfit.result.PageResult;
 import com.classfit.support.CouponPricing;
 import com.classfit.support.CouponStock;
@@ -40,6 +41,7 @@ import java.util.stream.Collectors;
 public class UserCouponService {
     private final CouponMapper coupons;
     private final UserCouponMapper userCoupons;
+    private final UserMapper users;
     private final CouponPageMapper pages;
     private final CourseScheduleMapper schedules;
     private final MembershipCardMapper cards;
@@ -74,6 +76,13 @@ public class UserCouponService {
     @Transactional
     public Received receive(Long couponId) {
         Long userId = currentUserId();
+        var user = users.selectById(userId);
+        if (user == null || Integer.valueOf(0).equals(user.getStatus())) {
+            throw new BusinessException(1004, "账号已被禁用");
+        }
+        if (user.getFreezeUntil() != null && user.getFreezeUntil().isAfter(LocalDateTime.now(clock))) {
+            throw new BusinessException(1205, "账号因爽约被冻结");
+        }
         stock.limitRequests(userId);
         stock.lockClaim(userId, couponId);
         Coupon template = coupons.selectOne(Wrappers.<Coupon>lambdaQuery()

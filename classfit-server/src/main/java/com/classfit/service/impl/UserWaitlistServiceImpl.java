@@ -1,5 +1,6 @@
 package com.classfit.service.impl;
 
+import com.classfit.support.MemberFreezePolicy;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -50,6 +51,7 @@ public class UserWaitlistServiceImpl implements UserWaitlistService {
     private final WaitlistPromotionService waitlistPromotionService;
     private final BookingOrderPlacer bookingOrderPlacer;
     private final Clock clock;
+    private final MemberFreezePolicy freezePolicy;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -69,7 +71,7 @@ public class UserWaitlistServiceImpl implements UserWaitlistService {
         if (!schedule.getStartTime().isAfter(now)) {
             throw new BusinessException(1207, "该场次已结束或已取消");
         }
-        if (isFrozen(userId, now)) {
+        if (freezePolicy.isFrozen(userId, now)) {
             throw new BusinessException(1205, "账号因爽约被冻结");
         }
         // 已有有效预约则引导直接看预约
@@ -222,6 +224,10 @@ public class UserWaitlistServiceImpl implements UserWaitlistService {
             throw new BusinessException(1303, "递补确认已超时，名额已顺延");
         }
 
+        if (freezePolicy.isFrozen(userId, now)) {
+            throw new BusinessException(1205, "账号因爽约被冻结");
+        }
+
         // 转正落单：名额来自锁位，不再扣 Redis 公共库存；容量校验排除本笔锁位
         BookingCreateVO created = bookingOrderPlacer.place(
                 userId, waitlist.getScheduleId(), dto.getCardId(), dto.getUserCouponId(),
@@ -328,17 +334,6 @@ public class UserWaitlistServiceImpl implements UserWaitlistService {
     private int countQueue(String queueKey) {
         Long size = stringRedisTemplate.opsForZSet().size(queueKey);
         return size == null ? 0 : size.intValue();
-    }
-
-    private boolean isFrozen(Long userId, LocalDateTime now) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT freeze_until FROM user WHERE id = ? AND deleted = 0", userId);
-        if (rows.isEmpty()) {
-            return false;
-        }
-        java.sql.Timestamp ts = (java.sql.Timestamp) rows.get(0).get("freeze_until");
-        LocalDateTime freezeUntil = ts == null ? null : ts.toLocalDateTime();
-        return freezeUntil != null && freezeUntil.isAfter(now);
     }
 
     private List<Integer> parseStatuses(String status) {

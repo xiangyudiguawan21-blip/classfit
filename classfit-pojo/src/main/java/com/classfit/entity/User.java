@@ -23,6 +23,7 @@ public class User {
     private Integer creditScore;
     private Integer points;
     private LocalDateTime lastLoginTime;
+    private String extJson;
     @TableLogic
     private Integer deleted;
     private LocalDateTime createTime;

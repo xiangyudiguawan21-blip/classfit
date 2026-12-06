@@ -36,7 +36,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,7 +49,6 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     private static final String USER_LOGIN_FAIL_KEY = "login:fail:user:";
     private static final String DEMO_SMS_CODE = "123456";
-    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final Map<String, String> TEMPLATE_NAMES = new LinkedHashMap<>();
 
     static {
@@ -109,7 +107,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         vo.setUserId(String.valueOf(user.getId()));
         vo.setNickname(user.getNickname());
         vo.setRole(user.getRole());
-        vo.setToken(mpTokenService.issue(user.getId(), user.getRole()));
+        vo.setToken(mpTokenService.issue(user));
         return vo;
     }
 
@@ -141,10 +139,6 @@ public class UserAccountServiceImpl implements UserAccountService {
             throw new BusinessException(1004, "账号已被禁用");
         }
         LocalDateTime now = LocalDateTime.now(clock);
-        if (user.getFreezeUntil() != null && user.getFreezeUntil().isAfter(now)) {
-            throw new BusinessException(1004,
-                    "账号已被冻结，解冻时间 " + user.getFreezeUntil().format(TIME_FMT));
-        }
         stringRedisTemplate.delete(failKey);
 
         User update = new User();
@@ -153,7 +147,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         userMapper.updateById(update);
 
         UserLoginVO vo = new UserLoginVO();
-        vo.setToken(mpTokenService.issue(user.getId(), user.getRole()));
+        vo.setToken(mpTokenService.issue(user));
         vo.setUserId(String.valueOf(user.getId()));
         vo.setRole(user.getRole());
         vo.setNickname(user.getNickname());
@@ -207,7 +201,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         userMapper.updateById(update);
 
         WxLoginVO vo = new WxLoginVO();
-        vo.setToken(mpTokenService.issue(user.getId(), role));
+        vo.setToken(mpTokenService.issue(user));
         vo.setUserId(String.valueOf(user.getId()));
         vo.setRole(role);
         vo.setIsNewUser(isNewUser);

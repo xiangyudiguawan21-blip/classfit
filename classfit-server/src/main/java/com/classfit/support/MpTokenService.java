@@ -1,6 +1,7 @@
 package com.classfit.support;
 
 import com.classfit.constant.RedisConstant;
+import com.classfit.entity.User;
 import com.classfit.properties.JwtProperties;
 import com.classfit.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -22,15 +23,19 @@ public class MpTokenService {
     private static final long DEFAULT_TTL_MILLIS = 7L * 24 * 60 * 60 * 1000;
 
     private final JwtProperties jwtProperties;
+    private final MpSessionEpoch sessions;
     private final StringRedisTemplate stringRedisTemplate;
 
-    public String issue(Long userId, Integer role) {
+    public String issue(User user) {
+        Long userId = user.getId();
+        Integer role = user.getRole();
         String jti = UUID.randomUUID().toString().replace("-", "");
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", String.valueOf(userId));
         claims.put("role", role == null ? 0 : role);
         claims.put("terminal", "mp");
         claims.put("jti", jti);
+        claims.put(MpSessionEpoch.CLAIM, sessions.current(user));
 
         long ttl = jwtProperties.getMpTtl() > 0 ? jwtProperties.getMpTtl() : DEFAULT_TTL_MILLIS;
         String token = JwtUtil.createJWT(jwtProperties.getAdminSecretKey(), ttl, claims);

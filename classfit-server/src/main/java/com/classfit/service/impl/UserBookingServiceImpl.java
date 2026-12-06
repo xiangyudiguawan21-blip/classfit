@@ -1,5 +1,6 @@
 package com.classfit.service.impl;
 
+import com.classfit.support.MemberFreezePolicy;
 import com.classfit.support.NotificationOutbox;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -98,6 +99,7 @@ public class UserBookingServiceImpl implements UserBookingService {
     private final WaitlistPromotionService waitlistPromotionService;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private final MemberFreezePolicy freezePolicy;
     private final NotificationOutbox notificationEvents;
 
     // ------------------------------------------------------------------ preview
@@ -113,7 +115,7 @@ public class UserBookingServiceImpl implements UserBookingService {
             throw new BusinessException(1209, "场次不存在或已下架");
         }
         LocalDateTime now = LocalDateTime.now(clock);
-        if (isFrozen(userId, now)) {
+        if (freezePolicy.isFrozen(userId, now)) {
             throw new BusinessException(1004, "账号已被冻结，请稍后再试");
         }
         ensureNotBooked(userId, schedule.getId());
@@ -161,7 +163,7 @@ public class UserBookingServiceImpl implements UserBookingService {
         if (schedule == null) {
             throw new BusinessException(1209, "场次不存在");
         }
-        if (isFrozen(userId, now)) {
+        if (freezePolicy.isFrozen(userId, now)) {
             throw new BusinessException(1205, "账号因爽约被冻结");
         }
         checkRateLimit(userId);
@@ -548,16 +550,6 @@ public class UserBookingServiceImpl implements UserBookingService {
         if (count != null && count > 0) {
             throw new BusinessException(1203, "您已预约该场次，请勿重复下单");
         }
-    }
-
-    private boolean isFrozen(Long userId, LocalDateTime now) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT freeze_until FROM user WHERE id = ? AND deleted = 0", userId);
-        if (rows.isEmpty()) {
-            return false;
-        }
-        LocalDateTime freezeUntil = toLocal((Timestamp) rows.get(0).get("freeze_until"));
-        return freezeUntil != null && freezeUntil.isAfter(now);
     }
 
     private int parseSource(String source) {

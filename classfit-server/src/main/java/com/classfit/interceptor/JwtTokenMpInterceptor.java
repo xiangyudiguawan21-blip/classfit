@@ -6,6 +6,7 @@ import com.classfit.entity.User;
 import com.classfit.mapper.UserMapper;
 import com.classfit.properties.JwtProperties;
 import com.classfit.result.Result;
+import com.classfit.support.MpSessionEpoch;
 import com.classfit.utils.JwtUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
@@ -29,6 +30,7 @@ public class JwtTokenMpInterceptor implements HandlerInterceptor {
     private final StringRedisTemplate stringRedisTemplate;
     private final ObjectMapper objectMapper;
     private final UserMapper userMapper;
+    private final MpSessionEpoch sessions;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -64,6 +66,12 @@ public class JwtTokenMpInterceptor implements HandlerInterceptor {
             }
             if (user.getStatus() != null && user.getStatus() == 0 && !isDisabledAccountAllowed(request)) {
                 writeErrorResponse(response, 1004, "账号已被禁用");
+                return false;
+            }
+
+            if (!Integer.valueOf(0).equals(user.getStatus()) && !sessions.matches(user, claims)) {
+                stringRedisTemplate.delete(RedisConstant.LOGIN_TOKEN_KEY + jti);
+                writeErrorResponse(response, 1001, "登录已过期，请重新登录");
                 return false;
             }
 
