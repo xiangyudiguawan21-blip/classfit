@@ -15,7 +15,7 @@
       </view>
       <view class="group-row muted">
         <text>{{item.progress}}</text>
-        <text wx:if="{{forSchedule && item.remaining}}" class="group-active-count">活动剩余 {{item.remaining}}</text>
+        <view wx:if="{{forSchedule && item.remaining}}" class="group-active-count">活动剩余 <text class="member-countdown-chip">{{item.remaining}}</text></view>
         <text wx:elif="{{!forSchedule && item.role}}">{{item.role === 'creator' ? '团长' : '团员'}}</text>
       </view>
       <view wx:if="{{!forSchedule && item.slot}}" class="muted">{{item.slot}}</view>

@@ -19,10 +19,10 @@
       <view class="tx-line tx-rule"><text>支付方式</text><text>{{order.channel === 2 ? '微信支付' : '模拟支付（演示）'}}</text></view>
       <view class="tx-line tx-rule" wx:if="{{cardLabel || bookingLabel}}"><text>{{cardPurchase ? '会员卡状态' : '预约状态'}}</text><text>{{cardPurchase ? cardLabel : bookingLabel}}</text></view>
       <view class="tx-line tx-rule" wx:if="{{order.payTime}}"><text>支付时间</text><text>{{order.payTime}}</text></view>
-      <view class="tx-line tx-rule" wx:if="{{groupPurchase && groupDeadline && pending}}"><text>拼团活动截止</text><view class="tx-line-value">{{groupDeadline}}<view wx:if="{{clockReady}}">{{activityExpired ? '活动已截止' : '活动剩余 ' + groupRemaining}}</view></view></view>
+      <view class="tx-line tx-rule" wx:if="{{groupPurchase && groupDeadline && pending}}"><text>拼团活动截止</text><view class="tx-line-value">{{groupDeadline}}<view wx:if="{{clockReady}}" class="payment-countdown"><text wx:if="{{activityExpired}}">活动已截止</text><block wx:elif="{{groupRemaining}}">活动剩余 <text class="member-countdown-chip">{{groupRemaining}}</text></block></view></view></view>
       <view class="tx-line tx-rule" wx:if="{{pending && deadline}}">
         <text>{{groupPurchase ? '个人支付截止' : '支付截止'}}</text>
-        <view class="tx-line-value">{{deadline}}<view wx:if="{{clockReady}}">{{expired ? '支付已到期，请确认关单状态' : '支付剩余 ' + remaining}}</view></view>
+        <view class="tx-line-value">{{deadline}}<view wx:if="{{clockReady}}" class="payment-countdown"><text wx:if="{{expired}}">支付已到期，请确认关单状态</text><block wx:elif="{{remaining}}">支付剩余 <text class="member-countdown-chip">{{remaining}}</text></block></view></view>
       </view>
     </view>
     <view class="tx-note muted tx-small" wx:if="{{pending && (!deadline || !clockReady)}}">{{!deadline ? '暂无法确认支付截止时间，请刷新支付单。' : '暂无法校准服务端时间，请刷新支付单。'}}</view>

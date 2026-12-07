@@ -6,9 +6,16 @@
     <view class="records-tabs">
       <button wx:for="{{sections}}" wx:key="label" class="records-tab {{section === index ? 'selected' : ''}}" data-section="{{index}}" disabled="{{loading}}" bindtap="chooseSection">{{item.label}}</button>
     </view>
-    <picker wx:if="{{section === 0}}" class="records-filter-area" mode="selector" range="{{filters}}" value="{{filter}}" disabled="{{loading}}" bindchange="chooseStatus">
-      <view class="records-filter {{filter ? 'is-filtered' : ''}}"><text>预约状态 · {{filters[filter]}}</text><text>⌄</text></view>
-    </picker>
+    <view wx:if="{{section === 0}}" class="records-list-toolbar">
+      <view class="account-heading records-list-heading">预约记录</view>
+      <picker mode="selector" range="{{filters}}" value="{{filter}}" disabled="{{loading}}" bindchange="chooseStatus" aria-label="筛选预约状态">
+        <view class="records-filter {{filter ? 'is-filtered' : ''}}">
+          <image src="/assets/icons/filter-dark.svg" mode="aspectFit" />
+          <text>{{filter ? filters[filter] : '全部状态'}}</text>
+          <image class="records-filter-arrow" src="/assets/icons/next-dark.svg" mode="aspectFit" />
+        </view>
+      </picker>
+    </view>
     <block wx:for="{{records}}" wx:key="id">
       <view class="record-card" role="button" data-url="{{item.url}}" bindtap="openPage">
         <view class="record-media">

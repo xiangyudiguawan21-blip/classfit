@@ -7,7 +7,10 @@
 .records-tab[disabled] { color: #494944; }
 .records-filter { display:inline-flex; align-items:center; gap:12rpx; margin:0; padding:0 19rpx; min-height:60rpx; border:1rpx solid #d8d6d0; border-radius:999rpx; background:#fff; font-size:25rpx; line-height:1.2; }
 .records-filter.is-filtered { background:#e9f4ba; }
-.records-filter-area { align-self:flex-start; }
+.records-list-toolbar { display:flex; justify-content:space-between; align-items:center; gap:14rpx; margin:-8rpx 0 -10rpx; padding:0 6rpx; }
+.records-list-heading { font-size:32rpx; }
+.records-filter image { width:28rpx; height:28rpx; flex:none; }
+.records-filter .records-filter-arrow { width:23rpx; height:23rpx; transform:rotate(90deg); }
 .record-card { display: flex; position: relative; border-radius: 24rpx; overflow: hidden; background: #fff; min-height: 192rpx; }
 .record-media { position: relative; width: 33%; flex: none; align-self: stretch; background: #242423; clip-path: polygon(12% 0, 100% 0, 64% 100%, 0 100%, 0 15%); }
 .record-media::after { position: absolute; inset: 0; background: #ccff00; clip-path: polygon(94% 0,100% 0,64% 100%,58% 100%); content: ''; }

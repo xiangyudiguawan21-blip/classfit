@@ -25,8 +25,7 @@
 .group-clock { flex: 1; min-width: 0; }
 .group-clock + .group-clock { border-left: 1px solid #555; padding-left: 24rpx; }
 .group-clock-label, .group-deadline { color: #bebeb9; font-size: 23rpx; line-height: 1.4; }
-.group-clock-value { color: #ccff00; margin: 10rpx 0; font-size: 43rpx; font-style: italic; font-weight: 850; line-height: 1.1; overflow-wrap: anywhere; }
-.group-clock.personal .group-clock-value { color: #fff; }
+.group-clock-value { margin: 10rpx 0; font-size: 43rpx; font-style: italic; font-weight: 850; line-height: 1.1; overflow-wrap: anywhere; }
 .group-deadline { overflow-wrap: anywhere; }
 .group-members { display: flex; flex-wrap: wrap; gap: 12rpx; }
 .group-member { flex: 1 1 235rpx; display: flex; justify-content: space-between; gap: 8rpx; background: #f1efeb; border-radius: 14rpx; padding: 16rpx 18rpx; min-width: 0; font-size: 24rpx; }

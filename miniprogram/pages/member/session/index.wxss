@@ -1,3 +1,4 @@
+@import "../account-visual.wxss";
 page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
 .session-shell { padding-bottom: calc(148rpx + env(safe-area-inset-bottom)); }
 .session-hero { position: relative; height: 720rpx; overflow: hidden; color: #fff; background: #141414; clip-path: polygon(0 0, 100% 0, 100% 94%, 96% 100%, 0 100%); }
@@ -30,3 +31,5 @@ page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
 
 .session-sale-time { display:flex; justify-content:space-between; gap:12rpx; padding:14rpx 35rpx; border-top:1rpx solid #eceae4; background:#fff; color:#565752; font-size:23rpx; }
 .session-sale-time text { color:#141414; }
+
+.session-data .member-countdown-chip { padding-inline:8rpx; color:#141414; font-size:31rpx; }

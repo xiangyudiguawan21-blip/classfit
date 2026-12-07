@@ -8,12 +8,12 @@
       <view wx:if="{{group.status === 0}}" class="tx-card group-clock-card">
         <view class="group-clock">
           <view class="group-clock-label">活动剩余时间</view>
-          <view class="group-clock-value">{{activity || (activityEnded ? '已截止' : '—')}}</view>
+          <view class="group-clock-value {{activity ? 'member-countdown-on-dark' : ''}}">{{activity || (activityEnded ? '已截止' : '—')}}</view>
           <view wx:if="{{group.expireTime}}" class="group-deadline">活动截止 {{group.expireTime}}</view>
         </view>
         <view wx:if="{{mine && mine.status === 0 && !mine.paid}}" class="group-clock personal">
           <view class="group-clock-label">个人支付剩余</view>
-          <view class="group-clock-value">{{personal || (personalEnded ? '已截止' : '—')}}</view>
+          <view class="group-clock-value {{personal ? 'member-countdown-on-dark' : ''}}">{{personal || (personalEnded ? '已截止' : '—')}}</view>
           <view wx:if="{{mine.payExpireTime}}" class="group-deadline">个人支付截止 {{mine.payExpireTime}}</view>
         </view>
       </view>

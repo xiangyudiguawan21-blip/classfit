@@ -1,1 +1,3 @@
 @import "../transaction-visual.wxss";
+
+.payment-countdown { margin-top:6rpx; font-size:24rpx; }

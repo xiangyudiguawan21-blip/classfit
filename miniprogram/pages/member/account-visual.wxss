@@ -44,5 +44,9 @@ page { background: #f4f2ee; }
 
 
 .schedule-retry { box-sizing:border-box; border:1rpx solid #dedcd6; border-radius:22rpx; padding:24rpx; background:#fff; color:#565752; text-align:center; font-size:27rpx; }
-.schedule-retry-button { display:block; box-sizing:border-box; width:100%; min-height:66rpx; margin:16rpx 0 0; padding:0 16rpx; border:1rpx solid #bdbbb4; border-radius:14rpx; background:#f4f2ee; color:#141414; font-size:26rpx; line-height:64rpx; }
+.schedule-retry-button { display:block; box-sizing:border-box; width:100%; min-height:66rpx; margin:16rpx 0 0; padding:0 16rpx; border:1rpx solid #ccff00; border-radius:14rpx; background:#ccff00; color:#141414; font-size:26rpx; font-weight:750; line-height:64rpx; }
 .schedule-retry-button::after { border:0; }
+
+.schedule-retry-button[disabled] { background:#e7e5df; border-color:#e7e5df; color:#656560; }
+.member-countdown-chip { display:inline-block; padding:2rpx 11rpx; border-radius:9rpx; background:#ccff00; color:#141414; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.member-countdown-on-dark { color:#ccff00; font-variant-numeric:tabular-nums; white-space:nowrap; }

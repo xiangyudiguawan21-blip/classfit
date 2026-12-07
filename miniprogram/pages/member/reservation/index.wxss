@@ -4,8 +4,6 @@
 .detail-hero-copy { padding: 24rpx 32rpx 49rpx; }
 .detail-message { float: right; margin-left: 12rpx; }
 .course-title { font-size: 44rpx; word-break: break-word; margin-bottom: 12rpx; }
-.detail-meta { display: flex; align-items: center; gap: 10rpx; font-size: 24rpx; line-height: 1.4; margin-top: 13rpx; }
-.detail-meta image { flex: none; width: 25rpx; height: 25rpx; }
 .detail-content { display: flex; flex-direction: column; gap: 22rpx; padding: 4rpx 30rpx calc(188rpx + env(safe-area-inset-bottom)); }
 .detail-card { padding: 23rpx 28rpx; background: #fff; border: 1px solid #d8d6d0; border-radius: 26rpx; display: flex; flex-direction: column; gap: 18rpx; }
 .detail-field { display: flex; align-items: flex-start; gap: 12rpx; justify-content: space-between; font-size: 27rpx; color: #595957; }
@@ -25,3 +23,6 @@
 .detail-secondary { display: flex; gap: 14rpx; }
 .detail-secondary button { flex: 1; padding: 0; margin: 0; min-height: 68rpx; line-height: 68rpx; border: 1px solid #141414; border-radius: 14rpx; background: #fff; color: #141414; font-size: 27rpx; }
 .detail-secondary button[disabled] { opacity: .55; }
+
+.detail-venue { min-width:0; color:#141414; text-align:right; overflow-wrap:anywhere; }
+.detail-address { margin-top:5rpx; font-size:24rpx; color:#595957; }

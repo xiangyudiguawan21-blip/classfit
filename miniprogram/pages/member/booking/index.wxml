@@ -62,7 +62,7 @@
       </view>
       <view class="card-copy">
         <view class="card-course">{{item.courseName}}</view>
-        <view class="sale-countdown"><text wx:if="{{item.remaining}}" class="sale-countdown-label">距开售</text><text class="{{item.remaining ? 'sale-countdown-time' : ''}}">{{item.remaining || '已开售'}}</text></view>
+        <view class="sale-countdown"><text wx:if="{{item.remaining}}" class="sale-countdown-label">距开售</text><text class="{{item.remaining ? 'member-countdown-chip' : ''}}">{{item.remaining || '已开售'}}</text></view>
         <view wx:if="{{item.startLabel || item.venueName}}" class="sale-date"><text wx:if="{{item.startLabel}}">上课 {{item.startLabel}}</text><text wx:if="{{item.venueName}}" class="sale-venue">{{item.venueName}}</text></view>
       </view>
       <view class="card-arrow"><image src="/assets/icons/next-dark.svg" mode="aspectFit" /></view>
