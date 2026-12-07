@@ -52,7 +52,7 @@ public class ScheduleController {
      */
     @AuditLog(action = "SCHEDULE_UPDATE", targetType = "schedule")
     @PutMapping
-    @Operation(summary = "修改场次")
+    @Operation(summary = "修改场次", description = "提前开课会收紧受影响订单的待支付截止时间。推后开课不延长已有支付窗口。")
     public Result<ScheduleUpdateVO> update(@Valid @RequestBody ScheduleUpdateDTO dto) {
         return Result.success(scheduleService.updateSchedule(dto));
     }

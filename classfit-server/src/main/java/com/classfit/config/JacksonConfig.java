@@ -1,5 +1,8 @@
 package com.classfit.config;
 
+import com.classfit.vo.ScheduleUpdateVO;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
@@ -25,6 +28,7 @@ public class JacksonConfig {
         DateTimeFormatter tf = DateTimeFormatter.ofPattern("HH:mm:ss");
 
         return builder -> builder
+                .mixIn(ScheduleUpdateVO.class, ScheduleUpdateJson.class)
                 // 1. Long 转 String (解决雪花 ID 前端精度丢失)
                 .serializerByType(Long.class, ToStringSerializer.instance)
                 .serializerByType(Long.TYPE, ToStringSerializer.instance)
@@ -36,4 +40,7 @@ public class JacksonConfig {
                 .deserializerByType(LocalDate.class, new LocalDateDeserializer(df))
                 .serializerByType(LocalTime.class, new LocalTimeSerializer(tf));
     }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private abstract static class ScheduleUpdateJson {}
 }

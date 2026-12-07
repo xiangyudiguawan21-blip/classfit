@@ -44,13 +44,13 @@ public class UserAccountController {
     }
 
     @PostMapping("/wxLogin")
-    @Operation(summary = "微信小程序登录（演示模式）")
+    @Operation(summary = "微信小程序登录", description = "code 填 wx.login 返回的临时凭证，仅使用一次。")
     public Result<WxLoginVO> wxLogin(@Valid @RequestBody WxLoginDTO dto) {
         return Result.success(userAccountService.wxLogin(dto));
     }
 
     @PostMapping("/bindPhone")
-    @Operation(summary = "绑定手机号")
+    @Operation(summary = "绑定手机号", description = "微信授权时填写 getPhoneNumber 返回的 code。短信方式须同时提供 phone 和有效 smsCode。")
     public Result<BindPhoneVO> bindPhone(@RequestBody BindPhoneDTO dto) {
         return Result.success(userAccountService.bindPhone(dto));
     }

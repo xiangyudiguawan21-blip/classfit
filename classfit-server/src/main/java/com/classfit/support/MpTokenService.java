@@ -27,8 +27,11 @@ public class MpTokenService {
     private final StringRedisTemplate stringRedisTemplate;
 
     public String issue(User user) {
+        return issue(user, user.getRole());
+    }
+
+    public String issue(User user, Integer role) {
         Long userId = user.getId();
-        Integer role = user.getRole();
         String jti = UUID.randomUUID().toString().replace("-", "");
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", String.valueOf(userId));

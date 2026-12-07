@@ -2,6 +2,7 @@ package com.classfit.support;
 
 import com.classfit.config.WechatNotificationProperties;
 import com.classfit.config.WechatNotificationProperties.Template;
+import com.classfit.exception.BusinessException;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -31,7 +32,77 @@ public class WechatSubscriptionClient {
         var requests = new SimpleClientHttpRequestFactory();
         requests.setConnectTimeout(2000);
         requests.setReadTimeout(3000);
-        http = RestClient.builder().baseUrl("https://api.weixin.qq.com").requestFactory(requests).build();
+        http = RestClient.builder().baseUrl(settings.getBaseUrl()).requestFactory(requests).build();
+    }
+
+    public String exchangeLoginCode(String code) {
+        requireConfigured();
+        JsonNode result;
+        try {
+            result = http.get().uri("/sns/jscode2session?appid={appId}&secret={secret}&js_code={code}&grant_type=authorization_code",
+                    settings.getAppId(), settings.getAppSecret(), code).retrieve().body(JsonNode.class);
+        } catch (RuntimeException e) {
+            throw unavailable();
+        }
+        int error = result == null ? -1 : result.path("errcode").asInt(0);
+        if (error == 40029 || error == 40163 || error == 40037) {
+            throw new BusinessException(1003, "登录凭证无效，请重新授权");
+        }
+        String openid = result == null ? "" : result.path("openid").asText("");
+        if (error != 0 || openid.isBlank() || openid.length() > 64) {
+            throw unavailable();
+        }
+        return openid;
+    }
+
+    public String exchangePhoneCode(String code) {
+        requireConfigured();
+        JsonNode result;
+        try {
+            result = phoneRequest(token(), code);
+            if (result != null && java.util.Set.of(40001, 40014, 42001).contains(result.path("errcode").asInt())) {
+                invalidateToken();
+                result = phoneRequest(token(), code);
+            }
+        } catch (RuntimeException e) {
+            throw unavailable();
+        }
+        if (result == null) {
+            throw unavailable();
+        }
+        int error = result.path("errcode").asInt(0);
+        if (error == 40029 || error == 40163 || error == 40037) {
+            throw new BusinessException(1501, "手机号授权已过期，请重新点击授权");
+        }
+        if (error != 0) {
+            throw unavailable();
+        }
+        String phone = result.path("phone_info").path("purePhoneNumber").asText("");
+        if (!"86".equals(result.path("phone_info").path("countryCode").asText()) || !phone.matches("1[3-9]\\d{9}")) {
+            throw new BusinessException(1003, "仅支持绑定中国大陆手机号");
+        }
+        return phone;
+    }
+
+    private JsonNode phoneRequest(String token, String code) {
+        return http.post().uri("/wxa/business/getuserphonenumber?access_token={token}", token)
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("code", code))
+                .retrieve().body(JsonNode.class);
+    }
+
+    private synchronized void invalidateToken() {
+        refreshAt = Instant.EPOCH;
+    }
+
+    private void requireConfigured() {
+        if (settings.getAppId() == null || settings.getAppId().isBlank()
+                || settings.getAppSecret() == null || settings.getAppSecret().isBlank()) {
+            throw new BusinessException(1501, "微信小程序服务未配置");
+        }
+    }
+
+    private static BusinessException unavailable() {
+        return new BusinessException(1501, "微信服务暂不可用，请稍后重试");
     }
 
     public synchronized String token() {

@@ -13,6 +13,7 @@ public class WechatNotificationProperties {
     private boolean enabled;
     private String appId;
     private String appSecret;
+    private String baseUrl = "https://api.weixin.qq.com";
     private Map<String, Template> templates = Map.of();
 
     @Data

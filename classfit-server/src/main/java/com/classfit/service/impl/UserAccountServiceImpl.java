@@ -17,6 +17,7 @@ import com.classfit.mapper.CoachMapper;
 import com.classfit.mapper.UserMapper;
 import com.classfit.service.UserAccountService;
 import com.classfit.support.MpTokenService;
+import com.classfit.support.WechatSubscriptionClient;
 import com.classfit.vo.BindPhoneVO;
 import com.classfit.vo.SubscribeVO;
 import com.classfit.vo.UserInfoVO;
@@ -26,21 +27,22 @@ import com.classfit.vo.WxLoginVO;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -49,6 +51,10 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     private static final String USER_LOGIN_FAIL_KEY = "login:fail:user:";
     private static final String DEMO_SMS_CODE = "123456";
+    private static final DefaultRedisScript<Long> CONSUME_SMS = new DefaultRedisScript<>("""
+            if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+            return redis.call('DEL', KEYS[1])
+            """, Long.class);
     private static final Map<String, String> TEMPLATE_NAMES = new LinkedHashMap<>();
 
     static {
@@ -65,6 +71,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     private final StringRedisTemplate stringRedisTemplate;
     private final BCryptPasswordEncoder passwordEncoder;
     private final MpTokenService mpTokenService;
+    private final WechatSubscriptionClient wechat;
     private final Clock clock;
 
     @Override
@@ -157,14 +164,12 @@ public class UserAccountServiceImpl implements UserAccountService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public WxLoginVO wxLogin(WxLoginDTO dto) {
         if (dto.getCode() == null || dto.getCode().isBlank()) {
             throw new BusinessException(1003, "登录凭证无效，请重新授权");
         }
-        // 演示模式：不调用微信 jscode2session，用 code 稳定映射 openid
-        String openid = "wx_" + UUID.nameUUIDFromBytes(
-                dto.getCode().trim().getBytes(StandardCharsets.UTF_8)).toString().replace("-", "");
+        String openid = wechat.exchangeLoginCode(dto.getCode().strip());
         User user = userMapper.selectOne(
                 new LambdaQueryWrapper<User>().eq(User::getOpenid, openid));
         boolean isNewUser = false;
@@ -175,7 +180,7 @@ public class UserAccountServiceImpl implements UserAccountService {
             user.setOpenid(openid);
             user.setPassword("");
             user.setNickname(dto.getNickname() == null || dto.getNickname().isBlank()
-                    ? "微信用户" + openid.substring(openid.length() - 4) : dto.getNickname());
+                    ? "微信用户" + openid.substring(Math.max(0, openid.length() - 4)) : dto.getNickname());
             user.setAvatarUrl(dto.getAvatarUrl() == null ? "" : dto.getAvatarUrl());
             user.setRealName("");
             user.setGender(0);
@@ -185,7 +190,15 @@ public class UserAccountServiceImpl implements UserAccountService {
             user.setPoints(0);
             user.setCreateTime(now);
             user.setUpdateTime(now);
-            userMapper.insert(user);
+            try {
+                userMapper.insert(user);
+            } catch (DuplicateKeyException e) {
+                user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getOpenid, openid));
+                if (user == null) {
+                    throw e;
+                }
+                isNewUser = false;
+            }
         }
         if (Integer.valueOf(0).equals(user.getStatus())) {
             throw new BusinessException(1004, "账号已被禁用");
@@ -201,7 +214,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         userMapper.updateById(update);
 
         WxLoginVO vo = new WxLoginVO();
-        vo.setToken(mpTokenService.issue(user));
+        vo.setToken(mpTokenService.issue(user, role));
         vo.setUserId(String.valueOf(user.getId()));
         vo.setRole(role);
         vo.setIsNewUser(isNewUser);
@@ -216,7 +229,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     @Transactional(rollbackFor = Exception.class)
     public BindPhoneVO bindPhone(BindPhoneDTO dto) {
         Long userId = currentUserId();
-        User user = userMapper.selectById(userId);
+        User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getId, userId).last("FOR UPDATE"));
         if (user == null) {
             throw new BusinessException(1003, "用户不存在");
         }
@@ -224,19 +237,18 @@ public class UserAccountServiceImpl implements UserAccountService {
             throw new BusinessException(1203, "已绑定手机号，请勿重复操作");
         }
 
-        String phone = dto.getPhone();
-        if (phone == null || phone.isBlank()) {
-            if (dto.getCode() != null && dto.getCode().matches("^1[3-9]\\d{9}$")) {
-                phone = dto.getCode();
-            } else {
-                throw new BusinessException(1501, "手机号授权已过期，请重新点击授权");
-            }
+        String phone;
+        if (dto.getCode() != null && !dto.getCode().isBlank()) {
+            phone = wechat.exchangePhoneCode(dto.getCode().strip());
         } else {
-            if (!phone.matches("^1[3-9]\\d{9}$")) {
+            phone = dto.getPhone();
+            if (phone == null || !phone.matches("^1[3-9]\\d{9}$")) {
                 throw new BusinessException(1003, "手机号格式不正确");
             }
-            if (dto.getSmsCode() != null && !DEMO_SMS_CODE.equals(dto.getSmsCode())) {
-                throw new BusinessException(1003, "验证码错误");
+            String sms = dto.getSmsCode();
+            if (sms == null || !sms.matches("[0-9]{6}") || !Long.valueOf(1).equals(stringRedisTemplate.execute(
+                    CONSUME_SMS, List.of("sms:bind:" + userId + ":" + phone), sms))) {
+                throw new BusinessException(1003, "验证码无效或已过期");
             }
         }
 
@@ -248,7 +260,11 @@ public class UserAccountServiceImpl implements UserAccountService {
         User update = new User();
         update.setId(userId);
         update.setPhone(phone);
-        userMapper.updateById(update);
+        try {
+            userMapper.updateById(update);
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(1003, "该手机号已绑定其他账号");
+        }
 
         BindPhoneVO vo = new BindPhoneVO();
         vo.setPhone(phone);

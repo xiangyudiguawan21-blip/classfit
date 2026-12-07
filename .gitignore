@@ -24,3 +24,5 @@ unpackage/
 .wx/
 
 *.sql
+!/docs/sql/knowledge-index-tasks.sql
+!/docs/sql/risk-log-archive.sql

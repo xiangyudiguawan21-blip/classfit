@@ -19,6 +19,7 @@ import com.classfit.service.GroupBuyService;
 import com.classfit.service.BookingRefundService;
 import com.classfit.service.ScheduleService;
 import com.classfit.support.ScheduleCapacity;
+import com.classfit.support.NotificationOutbox;
 import com.classfit.vo.SchedulePageVO;
 import com.classfit.vo.ScheduleSaveVO;
 import com.classfit.vo.ScheduleStatusVO;
@@ -56,6 +57,9 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
     private final GroupBuyStore groupStore;
     private final GroupBuyService groupBuy;
     private final ScheduleCapacity scheduleCapacity;
+    private final NotificationOutbox notifications;
+
+    private record PendingBooking(long id, long userId, LocalDateTime deadline) {}
 
     /**
      * 分页查询场次/排课（4.5.1）：日期跨度不得超过 31 天
@@ -175,6 +179,34 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
 
         boolean success = this.updateById(update);
         if (!success) throw new BusinessException(1208, "场次已被其他管理员修改，请刷新后重试");
+        boolean rescheduled = !startTime.equals(exist.getStartTime());
+        int affected = 0;
+        int tightened = 0;
+        if (rescheduled) {
+            var pending = jdbcTemplate.query("""
+                    SELECT id, user_id, COALESCE(pay_expire_time, LEAST(DATE_ADD(create_time, INTERVAL 15 MINUTE), ?))
+                    FROM booking WHERE schedule_id = ? AND status = 0 AND deleted = 0 ORDER BY id FOR UPDATE
+                    """, (rs, i) -> new PendingBooking(rs.getLong(1), rs.getLong(2),
+                    rs.getObject(3, LocalDateTime.class)), exist.getStartTime(), exist.getId());
+            affected = pending.size();
+            for (var booking : pending) {
+                // 同时固化历史空值，避免推后场次时兜底计算改变已有支付窗口。
+                LocalDateTime deadline = booking.deadline().isAfter(startTime) ? startTime : booking.deadline();
+                jdbcTemplate.update("""
+                        UPDATE booking SET pay_expire_time = ? WHERE id = ? AND status = 0
+                          AND (pay_expire_time IS NULL OR pay_expire_time > ?)
+                        """, deadline, booking.id(), deadline);
+                if (deadline.isBefore(booking.deadline())) {
+                    tightened++;
+                    notifications.paymentDeadlineChanged(booking.userId(), booking.id(), deadline);
+                }
+            }
+            operationLogs.insert(OperationLog.builder().operatorId(BaseContext.getUserId()).operatorRole(2)
+                    .operatorName("admin").action("SCHEDULE_RESCHEDULE").targetType("schedule").targetId(exist.getId())
+                    .detail("原开课时间 %s，新开课时间 %s，待支付 %d 笔，收紧 %d 笔"
+                            .formatted(exist.getStartTime(), startTime, affected, tightened))
+                    .requestPath("/admin/schedule").requestMethod("PUT").createTime(now).build());
+        }
         if (startTime.isBefore(exist.getStartTime())) {
             groupStore.tightenDeadlines(dto.getId(), startTime.minusMinutes(30));
         }
@@ -195,6 +227,13 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
         vo.setCapacity(capacity);
         vo.setRemain(remain);
         vo.setRedisStockSynced(synced);
+        vo.setRescheduled(rescheduled);
+        if (rescheduled) {
+            vo.setOldStartTime(exist.getStartTime());
+            vo.setNewStartTime(startTime);
+            vo.setAffectedPendingBookings(affected);
+            vo.setTightenedBookings(tightened);
+        }
         return vo;
     }
 

@@ -33,6 +33,13 @@ public class NotificationOutbox {
                 "booking", bookingId, "BOOKING_RESULT", null));
     }
 
+    public void paymentDeadlineChanged(long userId, long bookingId, LocalDateTime deadline) {
+        enqueue("notify:booking:deadline:" + bookingId + ":" + deadline.format(EVENT_KEY_TIME),
+                new Message(userId, 5, "支付截止时间提前",
+                        "课程时间调整，支付截止提前至 " + deadline.format(DISPLAY) + "，请及时支付。",
+                        "booking", bookingId, "BOOKING_RESULT", deadline));
+    }
+
     public void waitlistPromoted(Long userId, Long waitlistId, LocalDateTime expiry) {
         enqueue("notify:waitlist:promoted:" + waitlistId,
                 new Message(userId, 2, "候补递补成功", "团课已有空位，请在 " + expiry.format(DISPLAY) + " 前确认预约。",

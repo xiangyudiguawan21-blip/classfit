@@ -147,7 +147,8 @@ public class UserPaymentServiceImpl implements UserPaymentService {
             vo.setCardStatus(1);
         } else if (Integer.valueOf(2).equals(order.getBizType())) {
             // 约课补差：payment 0→1 与 booking 0→1 同事务条件更新，与关单任务互斥
-            Booking booking = bookingMapper.selectById(order.getBizId());
+            Booking booking = bookingMapper.selectOne(new LambdaQueryWrapper<Booking>()
+                    .eq(Booking::getId, order.getBizId()).last("FOR UPDATE"));
             if (booking == null) {
                 throw new BusinessException(1404, "支付单状态异常，请刷新后重试");
             }
@@ -155,6 +156,8 @@ public class UserPaymentServiceImpl implements UserPaymentService {
                 throw new BusinessException(1404, "支付单状态异常，请刷新后重试");
             }
             LocalDateTime expireTime = effectivePayExpireTime(booking);
+            now = LocalDateTime.now(clock);
+            vo.setPayTime(now);
             if (expireTime == null || !now.isBefore(expireTime)) {
                 throw new BusinessException(1404, "支付单状态异常，请刷新后重试");
             }
