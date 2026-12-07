@@ -1,3 +1,4 @@
+const env = require('../config/env')
 const { bookings, decodeQuery, insertBooking } = require('./booking')
 const { schedules, scheduleView, paginate } = require('./catalog')
 const { windows, checkinType } = require('../services/checkin-window')
@@ -9,6 +10,14 @@ for (const suffix of ['6704', '6705']) {
   const schedule = schedules.find((row) => row.id.endsWith(suffix))
   insertBooking(demo, schedule, { needPay: false, payAmount: 0, couponDiscount: 0,
     cardId: '1847362910283747101', userCouponId: null, deductCredits: 1 }, Date.now() - 7 * 86400000, true)
+}
+
+if (env.MOCK_TRANSACTION_SCENARIO === 'coach-teaching') {
+  const regular = schedules.find((row) => row.id.endsWith('6704'))
+  insertBooking({ userId: '1847362910283746399', nickname: '核销演示学员' }, regular, {
+    needPay: false, payAmount: regular.price, couponDiscount: 0,
+    cardId: null, userCouponId: null, deductCredits: 0,
+  }, Date.now() - 6 * 86400000, true)
 }
 
 function coachResponse({ url, method, data, owner, response }) {

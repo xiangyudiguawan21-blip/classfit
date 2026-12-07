@@ -126,6 +126,26 @@ test('离线手机号注册、重复注册、错误密码、管理员拦截和�
   await login.submitPassword(form('13800000001'))
   assert.deepEqual(toasts, ['请使用管理端登录入口'])
   assert.equal(getSession(), null)
+  const scenario = env.MOCK_TRANSACTION_SCENARIO
+  try {
+    env.MOCK_TRANSACTION_SCENARIO = 'wechat-declined'
+    login.chooseMethod()
+    await login.submitWechat()
+    assert.match(login.data.error, /微信授权未完成/)
+    assert.equal(getSession(), null)
+    login.choosePhone()
+    assert.equal(login.data.phoneMode, true)
+    assert.equal(login.data.error, '')
+    env.USE_MOCK = false
+    wx.login = ({ fail }) => fail({ errMsg: 'login:fail auth deny' })
+    login.chooseMethod()
+    await login.submitWechat()
+    assert.match(login.data.error, /微信授权未完成/)
+    assert.equal(getSession(), null)
+  } finally {
+    env.USE_MOCK = true
+    env.MOCK_TRANSACTION_SCENARIO = scenario
+  }
   await login.submitWechat()
   assert.equal(getSession().method, 'wechat')
   assert.equal(getSession().role, 0)

@@ -54,3 +54,12 @@
     <button class="schedule-retry-button" disabled="{{loading}}" bindtap="refresh">重新加载</button>
   </view>
 </template>
+
+<template name="coach-hero">
+  <view class="coach-hero">
+    <image class="coach-hero-photo" src="/assets/account/membership-card-hero.png" mode="aspectFill" />
+    <text wx:if="{{eyebrow}}" class="coach-brand">{{eyebrow}}</text>
+    <view class="coach-hero-title">{{title}}</view>
+    <view wx:if="{{meta}}" class="coach-hero-meta"><image src="/assets/icons/clock-white.svg" mode="aspectFit" /><text>{{meta}}</text></view>
+  </view>
+</template>

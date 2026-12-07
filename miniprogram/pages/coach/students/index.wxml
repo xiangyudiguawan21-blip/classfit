@@ -1,44 +1,83 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <template is="feedback" data="{{loading, error}}" />
-  <block wx:if="{{session}}">
-    <view class="title">{{session.courseName}}</view>
-    <view class="panel stack">
-      <view>{{session.startTime}} · {{session.venueName}}</view>
-      <view class="muted">常规核销 {{opening}} 至 {{regularEnd}}</view>
-      <view class="muted">异常补核销截止 {{makeupEnd}}</view>
-      <view>{{mode === 1 ? '可常规核销' : mode === 2 ? '可异常补核销' : '当前不在核销窗口内'}}</view>
-      <block wx:if="{{mode === 1}}">
-        <button class="primary" disabled="{{submitting}}" bindtap="scan">扫描会员二维码</button>
-        <input class="input" value="{{code}}" maxlength="8" placeholder="输入 8 位核销码" bindinput="setCode" />
-        <button class="secondary" disabled="{{submitting}}" bindtap="submitCode">提交核销码</button>
-      </block>
+<view wx:if="{{authorized}}" class="coach-screen">
+  <template wx:if="{{session}}" is="coach-hero" data="{{title: session.courseName, meta: checking ? '' : slotLabel}}" />
+  <view class="coach-content">
+    <template is="feedback" data="{{loading, error}}" />
+    <button wx:if="{{error}}" class="coach-outline" disabled="{{loading || submitting}}" bindtap="refresh">重新加载</button>
+    <block wx:if="{{session && checking}}">
+      <view class="coach-window">
+        <view wx:if="{{remaining}}" class="checkin-ring" style="background:conic-gradient(#ccff00 {{remainingDegrees}}deg,#41413a 0deg)" role="timer">
+          <view><text>{{remaining}}</text><text>核销剩余</text></view>
+        </view>
+        <view class="coach-window-title">{{currentTime}} · {{mode === 1 ? '可核销' : '核销已关闭'}}</view>
+      </view>
+      <view wx:if="{{mode === 1}}" class="coach-card">
+        <view class="coach-heading">扫码核销</view>
+        <button class="coach-scan" aria-label="{{mockScan ? '模拟扫描核销码' : '扫描学员核销码'}}" disabled="{{submitting}}" bindtap="scan">
+          <image src="/assets/icons/scan-dark.svg" mode="aspectFit" />
+        </button>
+        <label class="coach-input-label" for="checkin-code">手动输入核销码</label>
+        <input id="checkin-code" class="input" value="{{code}}" maxlength="8" disabled="{{submitting}}" bindinput="setCode" />
+      </view>
+    </block>
+    <block wx:elif="{{session}}">
+      <view class="roster-window">
+        <text class="roster-window-state {{mode ? 'available' : ''}}">{{mode === 1 ? (!rosterLoading && !error && !pendingStudent ? '暂无待核销学员' : '核销中') : mode === 2 ? '补核销开放' : '核销未开放'}}</text>
+        <text wx:if="{{mode === 2 || (mode === 1 && pendingStudent)}}" class="coach-muted">{{mode === 2 ? '截止 ' + makeupEnd : regularWindow}}</text>
+      </view>
+      <view wx:if="{{result}}" class="coach-success" role="status">
+        <view>{{result.checkinType === 1 ? '常规核销成功' : '补核销成功'}} · {{result.checkinTime}}</view>
+        <view wx:if="{{result.checkinReason}}">{{result.checkinReason}}</view>
+      </view>
+      <view wx:if="{{rosterStats && session.bookedCount != null}}" class="coach-stats">
+        <view><text>{{session.bookedCount}}</text><text>预约人数</text></view>
+        <view class="pending"><text>{{rosterStats.waiting}}</text><text>待核销</text></view>
+        <view class="checked"><text>{{rosterStats.checked}}</text><text>已核销</text></view>
+      </view>
+      <view class="coach-card">
+        <view class="coach-toolbar">
+          <view class="coach-heading">签到名单</view>
+          <text wx:if="{{!rosterStats && session.bookedCount != null}}" class="coach-muted">已约 {{session.bookedCount}} 人</text>
+        </view>
+        <picker range="{{filters}}" value="{{filter}}" disabled="{{rosterLoading || submitting}}" bindchange="chooseStatus">
+          <view class="coach-roster-filter"><text>{{filters[filter]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view>
+        </picker>
+        <view wx:if="{{!loading && !error && !records.length}}" class="coach-empty">暂无符合条件的学员</view>
+        <view class="coach-student" wx:for="{{records}}" wx:key="bookingId">
+          <view class="coach-student-icon"><image src="/assets/icons/user-dark.svg" mode="aspectFit" /></view>
+          <view class="coach-student-copy">
+            <view class="coach-student-name">{{item.displayName}}</view>
+            <view class="coach-muted">{{item.phone}}<text wx:if="{{item.isNewUser}}"> · 首次到店</text></view>
+          </view>
+          <view class="coach-student-status">
+            <button wx:if="{{mode === 2 && item.status === 1 && !item.self}}" class="coach-makeup-action" data-id="{{item.bookingId}}" disabled="{{submitting}}" bindtap="openMakeup">补核销</button>
+            <text wx:else class="{{item.tone}}">{{item.label}}</text>
+          </view>
+        </view>
+        <button wx:if="{{more}}" class="coach-outline" disabled="{{rosterLoading || submitting}}" bindtap="loadMore">加载更多</button>
+      </view>
+    </block>
+    <view wx:if="{{!makeup && actionError}}" class="coach-error" role="alert">{{actionError}}</view>
+  </view>
+  <view class="coach-footer" wx:if="{{checking}}">
+    <button wx:if="{{mode === 1}}" class="coach-primary" disabled="{{submitting}}" loading="{{submitting}}" bindtap="submitCode">确认核销</button>
+    <button class="coach-outline" disabled="{{submitting}}" bindtap="backToRoster">返回学员名单</button>
+  </view>
+  <view class="coach-footer" wx:else>
+    <button wx:if="{{mode === 1 && pendingStudent}}" class="coach-primary" disabled="{{rosterLoading || submitting}}" bindtap="enterCheckin">进入核销</button>
+    <view class="coach-footer-row">
+      <button class="coach-outline" disabled="{{loading || submitting}}" bindtap="refresh">刷新名单</button>
+      <button class="coach-outline" disabled="{{submitting}}" bindtap="backToTeaching">返回教学</button>
     </view>
-    <view wx:if="{{!makeup && actionError}}" class="error" role="alert">{{actionError}}</view>
-    <view wx:if="{{result}}" class="panel stack" role="status">
-      <view class="row-title">{{result.checkinType === 1 ? '常规核销成功' : '补核销成功'}}</view>
-      <view>{{result.nickname}} · {{result.checkinTime}}</view>
-      <view wx:if="{{result.checkinReason}}">{{result.checkinReason}}</view>
-    </view>
-    <view class="section">学员名单</view>
-    <picker range="{{filters}}" value="{{filter}}" disabled="{{loading || submitting}}" bindchange="chooseStatus">
-      <view class="input">{{filters[filter]}}</view>
-    </picker>
-    <view class="panel stack" wx:for="{{records}}" wx:key="bookingId">
-      <view class="row-title">{{item.nickname}} · {{item.label}}</view>
-      <view class="muted">{{item.phone}} <text wx:if="{{item.isNewUser}}">· 首次到店</text></view>
-      <view wx:if="{{item.checkinTime}}">核销时间 {{item.checkinTime}}</view>
-      <button wx:if="{{mode === 2 && item.status === 1}}" class="secondary" data-id="{{item.bookingId}}" disabled="{{submitting}}" bindtap="openMakeup">补核销</button>
-    </view>
-  </block>
-  <template is="pagination" data="{{records, more, loading, error}}" />
+  </view>
   <view class="dialog-shade" wx:if="{{makeup}}">
-    <view class="panel stack dialog" role="dialog">
-      <view class="section">为 {{makeup.nickname}} 补核销</view>
-      <textarea class="input" value="{{reason}}" maxlength="255" placeholder="填写补核销原因" bindinput="setReason" />
-      <view wx:if="{{actionError}}" class="error" role="alert">{{actionError}}</view>
-      <button class="primary" disabled="{{submitting || mode !== 2}}" loading="{{submitting}}" bindtap="submitMakeup">确认补核销</button>
-      <button class="secondary" disabled="{{submitting}}" bindtap="closeMakeup">返回</button>
+    <view class="coach-card dialog" role="dialog">
+      <view class="coach-heading">为 {{makeup.displayName}} 补核销</view>
+      <label class="coach-input-label" for="makeup-reason">原因</label>
+      <textarea id="makeup-reason" class="input" value="{{reason}}" maxlength="-1" disabled="{{submitting}}" bindinput="setReason" />
+      <view wx:if="{{actionError || mode !== 2}}" class="coach-error" role="alert">{{actionError || '当前已不在补核销窗口内。'}}</view>
+      <button class="coach-primary" disabled="{{submitting || mode !== 2}}" loading="{{submitting}}" bindtap="submitMakeup">确认补核销</button>
+      <button class="coach-outline" disabled="{{submitting}}" bindtap="closeMakeup">取消</button>
     </view>
   </view>
 </view>

@@ -1,20 +1,31 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">我的课程</view>
-  <button class="primary" data-url="/pages/coach/course/index" bindtap="openPage">新建课程草稿</button>
-  <view class="inline">
-    <input class="input" maxlength="50" placeholder="课程名称" value="{{keyword}}" bindinput="keyword" bindconfirm="refresh" />
-    <button class="secondary" disabled="{{loading}}" bindtap="refresh">搜索</button>
+<view wx:if="{{authorized}}" class="coach-screen">
+  <template is="coach-hero" data="{{title: '课程', eyebrow: 'ClassFit'}}" />
+  <view class="coach-content">
+    <view class="coach-toolbar">
+      <text class="coach-muted">{{loading || error || recordTotal == null ? '本人课程' : '共 ' + recordTotal + ' 门课程'}}</text>
+      <button class="coach-primary course-add" data-url="/pages/coach/course/index" bindtap="openPage">新建课程</button>
+    </view>
+    <view class="course-search">
+      <view class="course-search-field"><image src="/assets/icons/search.svg" mode="aspectFit" /><input maxlength="50" placeholder="搜索课程名称" value="{{keyword}}" bindinput="keyword" bindconfirm="refresh" confirm-type="search" /></view>
+      <button class="coach-outline" disabled="{{loading}}" bindtap="refresh">搜索</button>
+    </view>
+    <view class="course-filters">
+      <picker disabled="{{loading}}" range="{{auditOptions}}" value="{{audit}}" data-field="audit" bindchange="filter"><view class="course-filter {{audit ? 'selected' : ''}}">{{auditOptions[audit]}}<image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+      <picker disabled="{{loading}}" range="{{listingOptions}}" value="{{listing}}" data-field="listing" bindchange="filter"><view class="course-filter {{listing ? 'selected' : ''}}">{{listingOptions[listing]}}<image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+    </view>
+    <button class="coach-card course-record" wx:for="{{records}}" wx:key="id" data-url="/pages/coach/course/index?id={{item.id}}" bindtap="openPage">
+      <view class="course-record-head"><text class="course-name">{{item.name}}</text><text class="course-badge audit-{{item.auditStatus}}">{{item.auditLabel}}</text></view>
+      <view class="coach-muted">{{item.durationMinutes}} 分钟<text wx:if="{{item.typeLabel}}"> · {{item.typeLabel}}</text></view>
+      <view class="course-record-foot"><text class="coach-muted">{{item.status === 1 ? '已上架' : '未上架'}}</text><view>查看详情 <image src="/assets/icons/next-dark.svg" mode="aspectFit" /></view></view>
+    </button>
+    <template is="feedback" data="{{loading, error}}" />
+    <view wx:if="{{!loading && !error && !records.length}}" class="coach-card coach-empty">没有符合条件的课程</view>
+    <button wx:if="{{error}}" class="coach-outline" disabled="{{loading}}" bindtap="refresh">重新加载</button>
+    <button wx:if="{{more}}" class="coach-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
   </view>
-  <view class="inline">
-    <picker disabled="{{loading}}" range="{{auditOptions}}" value="{{audit}}" data-field="audit" bindchange="filter"><view class="input">{{auditOptions[audit]}}</view></picker>
-    <picker disabled="{{loading}}" range="{{listingOptions}}" value="{{listing}}" data-field="listing" bindchange="filter"><view class="input">{{listingOptions[listing]}}</view></picker>
+  <view class="coach-footer coach-tabs">
+    <button class="coach-tab" bindtap="backToTeaching"><image src="/assets/icons/calendar-dark.svg" mode="aspectFit" />教学</button>
+    <view class="coach-tab active" aria-current="page"><image src="/assets/icons/order-dark.svg" mode="aspectFit" />课程</view>
   </view>
-  <view class="panel stack" wx:for="{{records}}" wx:key="id" data-url="/pages/coach/course/index?id={{item.id}}" bindtap="openPage" role="button">
-    <view class="row-title">{{item.name}}</view>
-    <view>{{item.durationMinutes}} 分钟 · {{item.auditLabel}} · {{item.status === 1 ? '上架' : '下架'}}</view>
-    <view wx:if="{{item.auditStatus === 3 && item.auditRemark}}" class="error">{{item.auditRemark}}</view>
-  </view>
-  <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
 </view>

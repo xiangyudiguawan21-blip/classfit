@@ -1,0 +1,22 @@
+@import "../teaching-visual.wxss";
+
+.coach-date { display:flex; align-items:center; gap:12rpx; min-height:64rpx; padding:0 23rpx; border-radius:999rpx; background:#e8e6df; font-size:27rpx; font-weight:750; }
+.coach-date image, .coach-slot-details image { width:27rpx; height:27rpx; flex:none; }
+.coach-date .picker-chevron { width:23rpx; height:23rpx; }
+.coach-count { margin-left:auto; white-space:nowrap; }
+.coach-timeline { display:flex; align-items:stretch; gap:23rpx; }
+.coach-timeline-line { position:relative; flex:none; width:29rpx; }
+.coach-timeline-line::before, .coach-timeline-line::after { position:absolute; left:50%; transform:translateX(-50%); content:''; }
+.coach-timeline-line::before { top:18rpx; bottom:8rpx; width:3rpx; background:#d6d5ce; }
+.coach-timeline-line::after { top:5rpx; width:23rpx; height:23rpx; border:4rpx solid #76766f; border-radius:50%; background:#f4f2ee; }
+.coach-timeline-line.active::before { background:#ccff00; }
+.coach-timeline-line.active::after { border-color:#ccff00; background:#141414; }
+.coach-slot { flex:1; min-width:0; }
+.coach-slot-time { align-self:flex-start; padding:7rpx 14rpx; border-radius:12rpx; background:#f2f0ec; font-size:36rpx; line-height:1.15; font-weight:850; font-style:italic; font-variant-numeric:tabular-nums; }
+.coach-slot-time.active { background:#ccff00; }
+.coach-slot-name { display:flex; align-items:center; gap:12rpx; font-weight:800; font-size:34rpx; overflow-wrap:anywhere; }
+.coach-slot-name image { width:32rpx; height:32rpx; flex:none; }
+.coach-slot-details { display:flex; align-items:center; flex-wrap:wrap; gap:9rpx; color:#55554f; font-size:24rpx; }
+.coach-slot-state { border-radius:999rpx; padding:4rpx 12rpx; color:#53534c; background:#eeece6; }
+.coach-slot-state.active { background:#e9f4ba; color:#334200; }
+.coach-empty image { width:32rpx; height:32rpx; }

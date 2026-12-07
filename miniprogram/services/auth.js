@@ -18,15 +18,20 @@ async function submitAuth(path, data, method) {
 }
 
 function getWechatCode() {
-  if (env.USE_MOCK) return Promise.resolve('mock-' + uuidV4())
+  if (env.USE_MOCK) {
+    return env.MOCK_TRANSACTION_SCENARIO === 'wechat-declined'
+      ? Promise.reject(new Error('微信授权未完成，可使用手机号登录。'))
+      : Promise.resolve('mock-' + uuidV4())
+  }
   return new Promise((resolve, reject) => {
     wx.login({
       success(result) {
         if (result.code) resolve(result.code)
         else reject(new Error('未能获取微信登录凭证，请重试'))
       },
-      fail() {
-        reject(new Error('微信登录暂不可用，请重试'))
+      fail(result) {
+        const declined = /cancel|deny|denied|reject/i.test(result?.errMsg || '')
+        reject(new Error(declined ? '微信授权未完成，可使用手机号登录。' : '微信登录暂不可用，请重试'))
       },
     })
   })

@@ -1,19 +1,45 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">教练工作台</view>
-  <button class="primary" data-url="/pages/coach/courses/index" bindtap="openPage">我的课程</button>
-  <view class="section">{{date || '今日'}}课表</view>
-  <view class="inline">
-    <picker mode="date" value="{{date}}" bindchange="chooseDate"><view class="input">选择日期</view></picker>
-    <button class="secondary" disabled="{{loading}}" bindtap="today">回到今天</button>
+<view wx:if="{{authorized}}" class="coach-screen">
+  <template is="coach-hero" data="{{title: '教学', eyebrow: 'ClassFit'}}" />
+  <view class="coach-content">
+    <view class="coach-toolbar">
+      <picker mode="date" value="{{date || todayDate}}" disabled="{{loading}}" bindchange="chooseDate">
+        <view class="coach-date">
+          <image src="/assets/icons/calendar-dark.svg" mode="aspectFit" />
+          <text>{{!date || date === todayDate ? '今天' : date}}</text>
+          <image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
+        </view>
+      </picker>
+      <button wx:if="{{date && date !== todayDate}}" class="coach-link" disabled="{{loading}}" bindtap="today">回到今天</button>
+      <text wx:if="{{!loading && !error}}" class="coach-muted coach-count">{{recordTotal}} 节场次</text>
+    </view>
+    <view wx:if="{{!loading && !error && !records.length}}" class="coach-card coach-empty">
+      <image src="/assets/icons/calendar-dark.svg" mode="aspectFit" />
+      <text>当天暂无教学场次</text>
+    </view>
+    <view class="coach-timeline" wx:for="{{records}}" wx:key="scheduleId">
+      <view class="coach-timeline-line {{item.mode ? 'active' : ''}}"></view>
+      <view class="coach-card coach-slot">
+        <view class="coach-toolbar">
+          <text class="coach-slot-time {{item.mode === 1 ? 'active' : ''}}">{{item.timeLabel}}</text>
+          <text wx:if="{{item.bookedCount != null}}" class="coach-muted">已约 {{item.bookedCount}} 人</text>
+        </view>
+        <view class="coach-slot-name"><image src="/assets/icons/dumbbell-dark.svg" mode="aspectFit" />{{item.courseName}}</view>
+        <view class="coach-slot-details">
+          <image wx:if="{{item.venueName}}" src="/assets/icons/pin-dark.svg" mode="aspectFit" />
+          <text wx:if="{{item.venueName}}">{{item.venueName}}</text>
+          <text class="coach-slot-state {{item.mode ? 'active' : ''}}">{{item.windowLabel}}</text>
+        </view>
+        <button class="{{item.mode ? 'coach-primary' : 'coach-outline'}}" data-url="{{item.studentsUrl}}" bindtap="openPage">查看学员名单</button>
+      </view>
+    </view>
+    <template is="feedback" data="{{loading, error}}" />
+    <button wx:if="{{error}}" class="coach-outline" bindtap="refresh">重新加载</button>
+    <button wx:if="{{more}}" class="coach-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
+    <button class="coach-link" bindtap="signOut">退出登录</button>
   </view>
-  <view class="panel stack" wx:for="{{records}}" wx:key="scheduleId" data-url="{{item.studentsUrl}}" bindtap="openPage" role="button">
-    <view class="row-title">{{item.courseName}}</view>
-    <view>{{item.startTime}} · {{item.venueName}}</view>
-    <view class="muted">已预约 {{item.bookedCount}} / {{item.capacity}} · 已核销 {{item.checkedInCount}}</view>
-    <view class="muted">补核销截止 {{item.makeupDeadline}}</view>
+  <view class="coach-footer coach-tabs">
+    <view class="coach-tab active" aria-current="page"><image src="/assets/icons/calendar-dark.svg" mode="aspectFit" />教学</view>
+    <button class="coach-tab" data-url="/pages/coach/courses/index" bindtap="openPage"><image src="/assets/icons/order-dark.svg" mode="aspectFit" />课程</button>
   </view>
-  <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
-  <button class="secondary" bindtap="signOut">退出登录</button>
 </view>

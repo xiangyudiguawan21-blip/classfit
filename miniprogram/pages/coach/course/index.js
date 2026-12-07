@@ -15,7 +15,10 @@ Page({
   data: { authorized: false, form: draft, course: null, editable: false, dirty: false, writing: false,
     loading: false, uncertain: false, error: '', notice: '', types: ['瑜伽', '搏击', '舞蹈', '力量', '单车', '普拉提', '其他'],
     levels: ['入门', '进阶', '高级'] },
-  onLoad({ id }) { this.id = id },
+  onLoad({ id }) {
+    this.id = id
+    wx.setNavigationBarTitle?.({ title: id ? '课程详情' : '新建课程' })
+  },
   onShow() {
     const authorized = Boolean(requireRole(1))
     this.setData({ authorized })
@@ -25,7 +28,8 @@ Page({
     if (!this.id) return this.setData({ editable: true })
     const course = await request({ path: '/coach/course/' + encodeURIComponent(this.id) })
     this.setData({ course, label: auditLabels[course.auditStatus], editable: [0, 3].includes(course.auditStatus),
-      form: formOf(course), dirty: false })
+      form: formOf(course), dirty: false, coverUnavailable: false })
+    wx.setNavigationBarTitle?.({ title: this.data.editable ? '编辑课程草稿' : '课程详情' })
   },
   refresh() { return load(this, () => this.read()) },
   input(event) {
@@ -35,6 +39,11 @@ Page({
     this.setData({ ['form.' + event.currentTarget.dataset.field]: Number(event.detail.value) + 1, dirty: true })
   },
   openPage,
+  hideCover() { this.setData({ coverUnavailable: true }) },
+  backToCourses() {
+    if (getCurrentPages().slice(-2, -1)[0]?.route === 'pages/coach/courses/index') wx.navigateBack()
+    else wx.redirectTo({ url: '/pages/coach/courses/index' })
+  },
   save() { return this.write('save') },
   submit() { return this.write('submit') },
   withdraw() { return this.write('withdraw') },

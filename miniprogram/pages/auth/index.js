@@ -4,11 +4,19 @@ const { getSession } = require('../../services/session')
 const { openRoleHome } = require('../../services/navigation')
 
 Page({
-  data: { registering: false, pending: '', error: '', mock: env.USE_MOCK },
+  data: { phoneMode: false, registering: false, pending: '', error: '', mock: env.USE_MOCK },
 
   onShow() {
     const session = getSession()
     if (session) openRoleHome(session)
+  },
+
+  choosePhone() {
+    if (!this.data.pending) this.setData({ phoneMode: true, error: '' })
+  },
+
+  chooseMethod() {
+    if (!this.data.pending) this.setData({ phoneMode: false, registering: false, error: '' })
   },
 
   toggleMode() {

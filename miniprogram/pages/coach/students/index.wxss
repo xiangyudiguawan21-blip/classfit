@@ -1,14 +1,37 @@
-.dialog-shade {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  background: rgba(0, 0, 0, 0.54);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 36rpx;
-  box-sizing: border-box;
-}
-.dialog { width: 100%; box-sizing: border-box; }
-.dialog .section { margin-top: 0; }
-.dialog textarea { width: 100%; height: 180rpx; box-sizing: border-box; }
+@import "../teaching-visual.wxss";
+
+ .coach-window { display:grid; justify-items:center; gap:20rpx; padding:25rpx; border-radius:24rpx; background:#141414; text-align:center; }
+.coach-window-title { color:#ccff00; font-size:30rpx; font-weight:800; }
+.checkin-ring { display:grid; place-items:center; width:180rpx; height:180rpx; border-radius:50%; background:#41413a; }
+.checkin-ring view { display:grid; place-content:center; gap:4rpx; width:166rpx; height:166rpx; border-radius:50%; background:#141414; color:#f4f2ee; }
+.checkin-ring text:first-child { color:#ccff00; font-size:34rpx; font-weight:850; font-variant-numeric:tabular-nums; }
+.checkin-ring text:last-child { color:#d2d1c9; font-size:21rpx; }
+.roster-window { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10rpx; }
+.roster-window-state { padding:6rpx 15rpx; border-radius:999rpx; background:#e8e6df; color:#53534c; font-size:23rpx; font-weight:750; }
+.roster-window-state.available { background:#e9f4ba; color:#314000; }
+.coach-scan { display:grid; place-items:center; width:100%; min-height:104rpx; margin:0; border-radius:17rpx; background:#f2f0ec; }
+.coach-scan image { width:53rpx; height:53rpx; }
+.coach-input-label { font-weight:750; font-size:28rpx; }
+.coach-input-label { padding-top:14rpx; }
+.coach-roster-filter { display:inline-flex; align-items:center; gap:12rpx; padding:13rpx 16rpx; border-radius:12rpx; background:#f2f0ec; font-size:24rpx; }
+.coach-student { display:flex; align-items:center; gap:13rpx; padding:15rpx 17rpx; min-height:68rpx; border-top:1rpx solid #eceae4; }
+.coach-student-icon { flex:none; display:grid; place-items:center; width:48rpx; height:48rpx; border-radius:50%; background:#eeece6; }
+.coach-student-icon image { width:28rpx; height:28rpx; }
+.coach-student-copy { flex:1; min-width:0; overflow-wrap:anywhere; }
+.coach-student-name { font-size:28rpx; font-weight:750; }
+.coach-student-status { display:grid; justify-items:end; gap:7rpx; color:#55554f; font-size:24rpx; font-weight:700; }
+.coach-student-status .pending { color:#26547d; }
+.coach-student-status .checked, .coach-success { color:#155e3b; }
+.coach-success { display:grid; gap:6rpx; border-radius:14rpx; padding:15rpx 20rpx; background:#e5f1e8; font-size:25rpx; overflow-wrap:anywhere; }
+.coach-makeup-action { min-height:54rpx; margin:0; padding:0 16rpx; border-radius:10rpx; background:#ccff00; color:#141414; line-height:54rpx; font-size:24rpx; }
+.coach-makeup-action::after { border:0; }
+.dialog-shade { position:fixed; inset:0; z-index:10; display:grid; align-items:center; padding:32rpx; background:rgba(0,0,0,.56); }
+.dialog textarea { width:100%; height:155rpx; box-sizing:border-box; }
+
+.coach-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:20rpx 0; border-radius:22rpx; background:#141414; }
+.coach-stats view { display:grid; justify-items:center; gap:5rpx; padding:0 3rpx; color:#f4f2ee; }
+.coach-stats view + view { border-left:1rpx solid #464640; }
+.coach-stats view.pending { color:#ccff00; }
+.coach-stats view.checked { color:#c9e9cd; }
+.coach-stats text:first-child { font-size:38rpx; font-weight:850; font-style:italic; line-height:1.1; }
+.coach-stats text:last-child { color:#d2d1c9; font-size:22rpx; }

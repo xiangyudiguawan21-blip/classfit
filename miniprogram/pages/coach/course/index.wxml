@@ -1,32 +1,52 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">{{course ? course.name : '新建课程草稿'}}</view>
-  <template is="feedback" data="{{loading, error}}" />
-  <button wx:if="{{uncertain}}" class="secondary" data-url="/pages/coach/courses/index" bindtap="openPage">查看我的课程</button>
-  <button wx:elif="{{error && !editable}}" class="secondary" disabled="{{loading || writing}}" bindtap="refresh">刷新课程</button>
-  <view wx:if="{{notice}}" class="panel">{{notice}}</view>
-  <view class="panel stack" wx:if="{{course}}">
-    <view>{{label}} · {{course.status === 1 ? '已上架' : '未上架'}}</view>
-    <view wx:if="{{course.submitTime}}">提审时间 {{course.submitTime}}</view>
-    <view wx:if="{{course.auditTime}}">审核时间 {{course.auditTime}}</view>
-    <view wx:if="{{course.publishTime}}">上架时间 {{course.publishTime}}</view>
-    <view wx:if="{{course.auditStatus === 3}}" class="error">驳回原因 {{course.auditRemark || '未提供'}}</view>
+<view wx:if="{{authorized}}" class="coach-screen">
+  <template wx:if="{{course && !editable}}" is="coach-hero" data="{{title: course.name}}" />
+  <view class="coach-content">
+    <template wx:if="{{!editable}}" is="feedback" data="{{loading, error}}" />
+    <button wx:if="{{uncertain}}" class="coach-outline" data-url="/pages/coach/courses/index" bindtap="openPage">查看我的课程</button>
+    <button wx:elif="{{error && !editable}}" class="coach-outline" disabled="{{loading || writing}}" bindtap="refresh">刷新课程</button>
+    <view wx:if="{{notice}}" class="course-notice" role="status">{{notice}}</view>
+    <block wx:if="{{editable}}">
+      <view class="coach-card course-form">
+        <view class="coach-toolbar"><view class="coach-heading">课程基本信息</view><text wx:if="{{course}}" class="course-badge audit-{{course.auditStatus}}">{{label}}</text></view>
+        <view class="course-field"><label for="course-name">课程名称</label><input id="course-name" class="input" maxlength="100" value="{{form.name}}" disabled="{{writing}}" data-field="name" bindinput="input" /></view>
+        <view class="course-form-grid">
+          <view class="course-field"><text>课程类型</text><picker disabled="{{writing}}" range="{{types}}" value="{{form.type - 1}}" data-field="type" bindchange="pick"><view class="input picker-field"><text>{{types[form.type - 1]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker></view>
+          <view class="course-field"><text>难度</text><picker disabled="{{writing}}" range="{{levels}}" value="{{form.difficulty - 1}}" data-field="difficulty" bindchange="pick"><view class="input picker-field"><text>{{levels[form.difficulty - 1]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker></view>
+          <view class="course-field"><label for="course-duration">时长（分钟）</label><input id="course-duration" class="input" type="number" maxlength="3" value="{{form.durationMinutes}}" disabled="{{writing}}" data-field="durationMinutes" bindinput="input" /></view>
+          <view class="course-field"><label for="course-calories">热量（千卡）</label><input id="course-calories" class="input" type="number" maxlength="4" value="{{form.calories}}" disabled="{{writing}}" data-field="calories" bindinput="input" /></view>
+        </view>
+      </view>
+      <view class="coach-card course-form">
+        <view class="coach-heading">课程介绍与封面</view>
+        <view class="course-field"><label for="course-description">课程介绍</label><textarea id="course-description" class="input" maxlength="2000" value="{{form.description}}" disabled="{{writing}}" data-field="description" bindinput="input" /></view>
+        <view class="course-field"><label for="course-cover">封面图片链接</label><input id="course-cover" class="input" maxlength="255" value="{{form.coverUrl}}" disabled="{{writing}}" data-field="coverUrl" bindinput="input" /></view>
+      </view>
+    </block>
+    <view wx:elif="{{course}}" class="coach-card">
+      <view class="coach-toolbar"><view class="coach-heading">课程信息</view><text class="course-badge audit-{{course.auditStatus}}">{{label}}</text></view>
+      <view class="course-data"><text>课程类型</text><text>{{types[course.type - 1]}}</text></view>
+      <view class="course-data"><text>难度</text><text>{{levels[course.difficulty - 1]}}</text></view>
+      <view class="course-data"><text>课程时长</text><text>{{course.durationMinutes}} 分钟</text></view>
+      <view class="course-data"><text>上架状态</text><text class="{{course.status === 1 ? 'listed' : ''}}">{{course.status === 1 ? '已上架' : '未上架'}}</text></view>
+      <view wx:if="{{course.description}}" class="course-description"><text class="coach-muted">课程介绍</text><text>{{course.description}}</text></view>
+      <image wx:if="{{course.coverUrl && !coverUnavailable}}" class="course-cover" src="{{course.coverUrl}}" mode="aspectFill" binderror="hideCover" />
+    </view>
+    <view wx:if="{{course && (course.submitTime || course.auditTime || course.publishTime || course.auditStatus === 3)}}" class="coach-card">
+      <view class="coach-heading">审核记录</view>
+      <view wx:if="{{course.submitTime}}" class="course-data"><text>提交时间</text><text>{{course.submitTime}}</text></view>
+      <view wx:if="{{course.auditTime}}" class="course-data"><text>审核时间</text><text>{{course.auditTime}}</text></view>
+      <view wx:if="{{course.publishTime}}" class="course-data"><text>上架时间</text><text>{{course.publishTime}}</text></view>
+      <view wx:if="{{course.auditStatus === 3}}" class="coach-error">驳回原因 · {{course.auditRemark || '未提供'}}</view>
+    </view>
   </view>
-  <view class="panel stack" wx:if="{{editable}}">
-    <view>课程名称</view><input class="input" maxlength="100" value="{{form.name}}" disabled="{{writing}}" data-field="name" bindinput="input" />
-    <view>课程类型</view><picker disabled="{{writing}}" range="{{types}}" value="{{form.type - 1}}" data-field="type" bindchange="pick"><view class="input">{{types[form.type - 1]}}</view></picker>
-    <view>难度</view><picker disabled="{{writing}}" range="{{levels}}" value="{{form.difficulty - 1}}" data-field="difficulty" bindchange="pick"><view class="input">{{levels[form.difficulty - 1]}}</view></picker>
-    <view>时长（分钟）</view><input class="input" type="number" maxlength="3" value="{{form.durationMinutes}}" disabled="{{writing}}" data-field="durationMinutes" bindinput="input" />
-    <view>热量（千卡）</view><input class="input" type="number" maxlength="4" value="{{form.calories}}" disabled="{{writing}}" data-field="calories" bindinput="input" />
-    <view>封面 URL</view><input class="input" maxlength="255" value="{{form.coverUrl}}" disabled="{{writing}}" data-field="coverUrl" bindinput="input" />
-    <view>课程介绍</view><textarea class="input" maxlength="2000" value="{{form.description}}" disabled="{{writing}}" data-field="description" bindinput="input" />
-    <button class="primary" disabled="{{writing || loading || uncertain}}" bindtap="save">保存草稿</button>
-    <button wx:if="{{course}}" class="secondary" disabled="{{dirty || writing || loading}}" bindtap="submit">提交审核</button>
+  <view wx:if="{{editable}}" class="coach-footer">
+    <view wx:if="{{error}}" class="coach-error" role="alert">{{error}}</view>
+    <button class="coach-primary" disabled="{{writing || loading || uncertain}}" bindtap="save">保存草稿</button>
+    <button class="coach-outline" disabled="{{!course || dirty || writing || loading}}" bindtap="submit">提交审核</button>
   </view>
-  <view class="panel stack" wx:elif="{{course}}">
-    <image wx:if="{{course.coverUrl}}" class="cover" src="{{course.coverUrl}}" mode="aspectFill" />
-    <view>{{types[course.type - 1]}} · {{levels[course.difficulty - 1]}} · {{course.durationMinutes}} 分钟</view>
-    <view wx:if="{{course.description}}">{{course.description}}</view>
-    <button wx:if="{{course.auditStatus === 1}}" class="secondary" disabled="{{writing || loading}}" bindtap="withdraw">撤回审核</button>
+  <view wx:elif="{{course}}" class="coach-footer">
+    <button wx:if="{{course.auditStatus === 1}}" class="coach-outline" disabled="{{writing || loading}}" bindtap="withdraw">撤回审核</button>
+    <button class="coach-outline" disabled="{{writing}}" bindtap="backToCourses">返回我的课程</button>
   </view>
 </view>
