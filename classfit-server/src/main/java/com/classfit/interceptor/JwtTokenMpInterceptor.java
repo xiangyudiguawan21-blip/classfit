@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.AsyncHandlerInterceptor;
 
 /**
  * 小程序端 JWT 拦截器（terminal=mp，role=0/1），与管理端共用签名密钥与 Redis 白名单。
@@ -24,7 +24,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
  */
 @Component
 @RequiredArgsConstructor
-public class JwtTokenMpInterceptor implements HandlerInterceptor {
+public class JwtTokenMpInterceptor implements AsyncHandlerInterceptor {
 
     private final JwtProperties jwtProperties;
     private final StringRedisTemplate stringRedisTemplate;
@@ -94,6 +94,11 @@ public class JwtTokenMpInterceptor implements HandlerInterceptor {
         String method = request.getMethod();
         return ("/user/info".equals(uri) && "GET".equalsIgnoreCase(method))
                 || ("/user/logout".equals(uri) && "POST".equalsIgnoreCase(method));
+    }
+
+    @Override
+    public void afterConcurrentHandlingStarted(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        BaseContext.clear();
     }
 
     @Override
