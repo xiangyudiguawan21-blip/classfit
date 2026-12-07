@@ -63,7 +63,7 @@ Page({
   photoFailed() { this.setData({ heroPhoto: '' }) },
   resumePayment() {
     const { detail } = this.data
-    if (detail.status !== 0 || !detail.payment) return
+    if (detail.status !== 0 || !detail.payment?.orderNo) return
     openPayment(detail.payment.orderNo)
   },
   showQr() {

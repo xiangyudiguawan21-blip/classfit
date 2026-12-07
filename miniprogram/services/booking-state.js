@@ -40,17 +40,8 @@ function openPayment(orderNo, freshOrder = false) {
   else wx.navigateTo({ url })
 }
 
-let orderListOwner
-
 function openBookingOrders() {
-  orderListOwner = getSession()?.userId
-  wx.switchTab({ url: '/pages/member/reservations/index', fail() { orderListOwner = undefined } })
-}
-
-function takeBookingOrders() {
-  const requested = Boolean(orderListOwner && orderListOwner === getSession()?.userId)
-  orderListOwner = undefined
-  return requested
+  wx.navigateTo({ url: pageUrl('member/orders', {}) })
 }
 
 let couponIntent
@@ -71,4 +62,4 @@ function takeBookingCoupon() {
   return intent?.owner === getSession() ? intent?.id : undefined
 }
 
-module.exports = { openBookingWithCoupon, takeBookingCoupon, openBookingOrders, takeBookingOrders, bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment, cacheCardOrder, storedCardOrder }
+module.exports = { openBookingWithCoupon, takeBookingCoupon, openBookingOrders, bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment, cacheCardOrder, storedCardOrder }

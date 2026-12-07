@@ -1,6 +1,6 @@
 const env = require('../../../config/env')
 const { listPage, pageUrl } = require('../../../services/transaction-page')
-const { bookingStatuses, takeBookingOrders } = require('../../../services/booking-state')
+const { bookingStatuses, openBookingOrders } = require('../../../services/booking-state')
 const { requireRole } = require('../../../services/navigation')
 const { unreadCount } = require('../../../services/notifications')
 const { serverNow } = require('../../../services/clock')
@@ -43,7 +43,7 @@ function record(row, section) {
 
 listPage({
   path: (page) => sections[page.data.section].path,
-  data: { filters, filter: 0, sections, section: 0, showOrders: false, unread: 0 },
+  data: { filters, filter: 0, sections, section: 0, unread: 0 },
   query: (page) => ({ status: page.data.section === 0 && page.data.filter ? page.data.filter - 1 : undefined }),
   decorate: (row, page) => record(row, page.data.section),
   methods: {
@@ -51,7 +51,6 @@ listPage({
       const authorized = Boolean(requireRole(0))
       this.setData({ authorized, unread: 0 })
       if (!authorized) return
-      if (takeBookingOrders()) this.setData({ section: 0, showOrders: true, filter: 0, records: [], more: false })
       unreadCount().then((unread) => this.setData({ unread }), () => {})
       return this.refresh()
     },
@@ -66,14 +65,7 @@ listPage({
       this.setData({ filter: Number(event.detail.value), records: [], more: false })
       return this.refresh()
     },
-    openOrders() {
-      if (this.data.loading) return
-      const showOrders = this.data.section !== 0 || !this.data.showOrders
-      const changed = this.data.section !== 0 || (!showOrders && this.data.filter)
-      this.setData({ section: 0, showOrders, ...(showOrders ? {} : { filter: 0 }),
-        ...(changed ? { records: [], more: false } : {}) })
-      if (changed) return this.refresh()
-    },
+    openOrders: openBookingOrders,
     photoFailed(event) {
       const { id, source } = event.currentTarget.dataset
       const index = this.data.records.findIndex((row) => row.id === id && row.photo === source)

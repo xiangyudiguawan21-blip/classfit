@@ -33,6 +33,7 @@
         <view wx:if="{{detail.payAmount != null}}" class="detail-field"><text>{{detail.status === 0 ? '应付金额' : (detail.payment.status === 1 || detail.payment.status === 3 ? '实付金额' : '订单金额')}}</text><text>¥{{amountLabel}}</text></view>
         <view wx:if="{{detail.deductCredits}}" class="detail-field"><text>会员卡扣次</text><text>{{detail.deductCredits}} 次</text></view>
         <view wx:if="{{detail.payment.orderNo}}" class="detail-field divider"><text>支付单号</text><text>{{detail.payment.orderNo}}</text></view>
+        <button wx:if="{{detail.payment.orderNo && detail.status !== 0}}" class="secondary" data-url="/pages/member/payment/index?orderNo={{detail.payment.orderNo}}" bindtap="openPage">查看支付单</button>
       </view>
 
       <view wx:if="{{checkinLabel || pendingMakeup || detail.checkinTime}}" class="detail-card">
@@ -80,7 +81,7 @@
   </view>
 
   <view wx:if="{{detail}}" class="detail-actions">
-    <button wx:if="{{detail.status === 0 && detail.payment}}" class="account-primary" bindtap="resumePayment">继续支付</button>
+    <button wx:if="{{detail.status === 0 && detail.payment.orderNo}}" class="account-primary" bindtap="resumePayment">继续支付</button>
     <button wx:elif="{{detail.status === 1 && !pendingMakeup && !qrVisible}}" class="account-primary" bindtap="showQr">出示核销码</button>
     <button wx:elif="{{qrVisible}}" class="account-primary" bindtap="stopQr">关闭核销码</button>
     <button wx:elif="{{detail.canReview}}" class="account-primary" data-url="/pages/member/review/index?bookingId={{detail.id}}" bindtap="openPage">写课后评价</button>

@@ -75,6 +75,23 @@ function respond({ url, method, data = {}, header }) {
       ok: (result) => response(0, 'ok', result) })
   }
   if (!owner) return response(1001, '请先登录')
+  if (url === '/user/info' && ['GET', 'PUT'].includes(method)) {
+    const key = 'classfit.mock.profile:' + owner.userId
+    const profile = { id: owner.userId, role: owner.role, nickname: owner.nickname || '',
+      phone: [...accounts].find(([, account]) => account.userId === owner.userId)?.[0] || null,
+      avatarUrl: '', gender: 0, ...wx.getStorageSync(key) }
+    if (method === 'GET') return response(0, 'ok', profile)
+    const { nickname, gender } = data
+    if (require('../config/env').MOCK_TRANSACTION_SCENARIO === 'member-repair' && nickname === '模拟保存失败') {
+      return response(1003, '该昵称不可用，请更换昵称后重试')
+    }
+    if (nickname !== undefined && (typeof nickname !== 'string' || !nickname.trim() || nickname.length > 50)) {
+      return response(1003, '昵称须为 1 至 50 个字符')
+    }
+    if (gender !== undefined && ![0, 1, 2].includes(gender)) return response(1003, '性别选项无效')
+    wx.setStorageSync(key, { nickname: nickname ?? profile.nickname, gender: gender ?? profile.gender })
+    return response(0, 'ok')
+  }
   const context = { url, method, response, data, header, owner }
   seedReservationVisuals({ ...context, now: Date.now(), query: {}, ok: (result) => response(0, 'ok', result) })
   const booking = bookingResponse(context) || paymentSubstitute(context) || reservationsResponse(context) || coachResponse(context)

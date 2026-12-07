@@ -31,7 +31,7 @@ const schedules = [
   saleTime: shanghaiTime(started + sale * minute), capacity: suffix === '6706' ? 1 : 20, bookedCount: suffix === '6706' ? 1 : 0, waitlistCount: 0, price,
 }))
 
-const catalogVisual = env.MOCK_TRANSACTION_SCENARIO === 'catalog-visual'
+const catalogVisual = ['catalog-visual', 'member-repair'].includes(env.MOCK_TRANSACTION_SCENARIO)
 const galleryVenue = { ...venue, coverUrl: '/pages/member/session/group-thumbnail.png' }
 const remoteVenue = { id: '1847362910283746502', name: 'ClassFit 城西运动恢复与体能训练综合体验中心',
   city: '', district: '', address: '', status: 1, courseCount: 0 }
@@ -52,6 +52,14 @@ if (catalogVisual) {
       startTime: shanghaiTime(started + starts * minute), endTime: shanghaiTime(started + (starts + 60) * minute),
       saleTime: shanghaiTime(started + sale * minute) })
   }
+}
+
+if (env.MOCK_TRANSACTION_SCENARIO === 'member-repair') {
+  schedules.push({ ...schedules[0], id: '1847362910283746714',
+    courseId: longCourse.id, courseName: longCourse.name, courseType: longCourse.type,
+    durationMinutes: longCourse.durationMinutes, saleTime: shanghaiTime(started + 120 * minute),
+    startTime: shanghaiTime(started + 2520 * minute), endTime: shanghaiTime(started + 2595 * minute),
+    price: 39, bookedCount: 0 })
 }
 
 function scheduleView(row, now = Date.now()) {

@@ -7,6 +7,8 @@
     "pages/member/reservations/index",
     "pages/member/training/index",
     "pages/member/profile/index",
+    "pages/member/profile-edit/index",
+    "pages/member/orders/index",
     "pages/coach/workbench/index",
     "pages/member/venues/index",
     "pages/member/courses/index",

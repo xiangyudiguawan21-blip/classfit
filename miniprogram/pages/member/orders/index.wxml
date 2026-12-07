@@ -1,0 +1,25 @@
+<import src="../../transaction.wxml" />
+<view wx:if="{{authorized}}">
+  <view class="account-hero orders-header">
+    <view class="hero-lime"></view>
+    <view class="hero-copy">按类型查看预约、购卡与拼团订单
+      <button class="hero-message" aria-label="消息" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" /></button>
+    </view>
+  </view>
+  <view class="orders-body stack">
+    <view class="records-tabs">
+      <button wx:for="{{sections}}" wx:key="label" class="records-tab {{section === index ? 'selected' : ''}}" data-index="{{index}}" disabled="{{loading}}" bindtap="chooseSection">{{item.label}}</button>
+    </view>
+    <view class="account-heading">{{sections[section].label}}订单</view>
+    <view wx:for="{{records}}" wx:key="id" class="order-card stack">
+      <view class="order-title"><text>{{item.title}}</text><text class="record-badge good">{{item.status}}</text></view>
+      <view wx:if="{{item.orderNo}}" class="order-line"><text>订单编号</text><text>{{item.orderNo}}</text></view>
+      <view class="order-line"><text>支付单号</text><text>{{item.paymentNo || '暂无支付单号'}}</text></view>
+      <button class="order-link" data-url="{{item.url}}" bindtap="openPage">查看订单详情 <text>›</text></button>
+      <button wx:if="{{item.paymentUrl}}" class="order-link" data-url="{{item.paymentUrl}}" bindtap="openPage">查看支付单 <text>›</text></button>
+    </view>
+    <template is="feedback" data="{{loading,error}}" />
+    <view wx:if="{{!records.length && !loading && !error}}" class="records-empty">暂无{{sections[section].label}}订单</view>
+    <button wx:if="{{error || more}}" class="secondary" disabled="{{loading}}" bindtap="{{error ? 'refresh' : 'loadMore'}}">{{error ? '重新加载' : '加载更多'}}</button>
+  </view>
+</view>

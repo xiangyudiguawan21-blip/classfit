@@ -92,7 +92,10 @@ function seedReservationVisuals(context) {
   seeded = true
 
   const boxing = schedules.find((row) => row.id.endsWith('6701'))
-  const yoga = { ...boxing, id: '1847362910283746771', courseName: '基础瑜伽', courseType: 1,
+  const repair = env.MOCK_TRANSACTION_SCENARIO === 'member-repair'
+  const yoga = { ...boxing, id: '1847362910283746771',
+    courseName: repair ? '进阶瑜伽核心稳定与全身柔韧恢复综合训练课' : '基础瑜伽', courseType: 1,
+    venueName: repair ? 'ClassFit 城西运动恢复与体能训练综合体验中心' : boxing.venueName,
     startTime: shanghaiTime(now + 5400000), endTime: shanghaiTime(now + 9000000), bookedCount: 0, price: 39 }
   const paid = { ...boxing, id: '1847362910283746770', startTime: shanghaiTime(now + 7200000),
     endTime: shanghaiTime(now + 10800000), bookedCount: 0 }

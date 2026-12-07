@@ -13,7 +13,7 @@
     <view class="records-tabs">
       <button wx:for="{{sections}}" wx:key="label" class="records-tab {{section === index ? 'selected' : ''}}" data-section="{{index}}" disabled="{{loading}}" bindtap="chooseSection">{{item.label}}</button>
     </view>
-    <picker wx:if="{{section === 0 && showOrders}}" range="{{filters}}" value="{{filter}}" disabled="{{loading}}" bindchange="chooseStatus">
+    <picker wx:if="{{section === 0}}" range="{{filters}}" value="{{filter}}" disabled="{{loading}}" bindchange="chooseStatus">
       <view class="records-filter">预约状态 · {{filters[filter]}} <text>⌄</text></view>
     </picker>
     <block wx:for="{{records}}" wx:key="id">
@@ -25,7 +25,7 @@
         <view class="record-copy">
           <view class="record-heading"><text>{{item.courseName}}</text><text class="record-badge {{item.tone}}">{{item.statusLabel}}</text></view>
           <view wx:if="{{item.time}}" class="record-meta"><image src="/assets/icons/clock-white.svg" mode="aspectFit" />{{item.time}}</view>
-          <view wx:if="{{item.location}}" class="record-meta"><image src="/assets/icons/pin-dark.svg" mode="aspectFit" />{{item.location}}</view>
+          <view wx:if="{{item.location}}" class="record-meta"><image src="/assets/icons/pin-dark.svg" mode="aspectFit" /><text>{{item.location}}</text></view>
           <view class="record-foot"><text class="{{section === 0 ? 'record-price' : 'record-summary'}}">{{item.summary}}</text><text class="record-link">查看详情 ›</text></view>
           <button wx:if="{{item.orderUrl}}" class="record-order" data-url="{{item.orderUrl}}" catchtap="openPage">查看正式预约 ›</button>
         </view>
@@ -39,7 +39,7 @@
     </view>
     <button wx:if="{{more}}" class="secondary records-more" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
     <button wx:if="{{section !== 0 && records.length}}" class="secondary records-more" data-url="{{sections[section].url}}" bindtap="openPage">{{section === 1 ? '管理候补' : '我的拼团记录'}}</button>
-    <button wx:if="{{section === 0}}" class="records-orders" bindtap="openOrders" aria-label="订单查询，按预约状态筛选">
+    <button wx:if="{{section === 0}}" class="records-orders" bindtap="openOrders" aria-label="订单查询">
       <image class="orders-photo" src="/assets/account/order-hero.png" mode="aspectFill" />
       <image class="orders-icon" src="/assets/icons/order-white.svg" mode="aspectFit" />
       <view><view class="account-heading">订单查询</view><view class="orders-note">查看预约与支付记录</view></view>

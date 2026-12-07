@@ -1,6 +1,7 @@
 <import src="../../transaction.wxml" />
-<view class="booking-screen" wx:if="{{authorized}}">
-  <view class="booking-head" style="padding-top: {{topInset}}px">
+<view class="booking-host" wx:if="{{authorized}}" style="height: {{topInset}}px"></view>
+<scroll-view class="booking-screen" scroll-y wx:if="{{authorized}}" style="height: {{contentHeight ? contentHeight + 'px' : 'calc(100vh - ' + topInset + 'px)'}}">
+  <view class="booking-head">
     <view class="brand-slash"></view>
     <view class="wordmark">ClassFit</view>
     <view class="booking-title">约课</view>
@@ -26,12 +27,12 @@
   <view class="booking-cards">
     <view wx:for="{{sessions}}" wx:key="id" class="booking-card" role="button" aria-label="{{item.courseName}}，{{item.displayTime}}，{{item.venueName}}，{{item.coachName}}，{{item.stockLabel}}，查看场次详情" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage">
       <view class="card-media">
-        <image wx:if="{{item.courseCover}}" class="booking-photo" mode="aspectFill" src="{{item.courseCover}}" data-id="{{item.id}}" data-source="{{item.courseCover}}" binderror="photoFailed" />
-        <text wx:else class="card-photo-empty">暂无课程图片</text>
+        <image wx:if="{{item.courseCover}}" class="booking-photo" mode="aspectFill" src="{{item.courseCover}}" data-id="{{item.id}}" data-source="{{item.courseCover}}" data-section="sessions" binderror="photoFailed" />
+        <image wx:else class="card-photo-empty" src="/assets/icons/tab-booking-default.png" mode="aspectFit" />
       </view>
       <view class="card-copy">
-        <view class="card-course">{{item.courseName}}</view>
         <view class="card-time">{{item.displayTime}}</view>
+        <view class="card-course">{{item.courseName}}</view>
         <view class="card-meta">
           <view class="card-venue">
             <image src="/assets/icons/pin-dark.svg" mode="aspectFit" />
@@ -52,16 +53,26 @@
     <view wx:if="{{!loading && !sessions.length}}" class="muted">该日期暂无符合条件的场次。</view>
     <view wx:if="{{scheduleError}}" class="error">{{scheduleError}}</view>
     <template is="feedback" data="{{loading, error}}" />
-    <button wx:if="{{error || scheduleError}}" class="secondary" bindtap="refresh">重新加载</button>
+    <view wx:if="{{saleError}}" class="error">{{saleError}}</view>
+    <button wx:if="{{error || scheduleError || saleError}}" class="secondary" bindtap="refresh">重新加载</button>
     <view wx:if="{{upcoming.length}}" class="section">即将开售</view>
-    <view class="panel stack" wx:for="{{upcoming}}" wx:key="id" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage">
-      <view class="row-title">{{item.courseName}}</view>
-      <view class="muted">{{item.venueName}} · {{item.startTime}}</view>
-      <view>{{item.remaining ? '距开售 ' + item.remaining : '查看场次并约课'}}</view>
+    <view class="booking-card sale-card" wx:for="{{upcoming}}" wx:key="id" role="button" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage">
+      <view class="card-media">
+        <image wx:if="{{item.courseCover}}" class="booking-photo" src="{{item.courseCover}}" mode="aspectFill" data-id="{{item.id}}" data-source="{{item.courseCover}}" data-section="upcoming" binderror="photoFailed" />
+        <image wx:else class="card-photo-empty" src="/assets/icons/tab-booking-default.png" mode="aspectFit" />
+      </view>
+      <view class="card-copy">
+        <view class="card-time">{{item.remaining || '已开售'}}</view>
+        <view class="card-course">{{item.courseName}}</view>
+        <view class="sale-date">开售 {{item.saleTime}}</view>
+        <view class="sale-date">上课 {{item.startTime}}</view>
+        <view class="sale-date">{{item.venueName}}</view>
+      </view>
+      <view class="card-arrow"><image src="/assets/icons/next-dark.svg" mode="aspectFit" /></view>
     </view>
     <view class="booking-links">
       <button class="secondary" data-url="/pages/member/venues/index" bindtap="openPage">场馆和课表</button>
       <button class="secondary" data-url="/pages/member/courses/index" bindtap="openPage">课程库</button>
     </view>
   </view>
-</view>
+</scroll-view>

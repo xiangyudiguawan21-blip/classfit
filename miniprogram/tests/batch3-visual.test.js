@@ -25,6 +25,7 @@ test('三段记录使用原端点并保留详情、支付及候补入口，空�
     removeStorageSync: (key) => storage.delete(key),
     navigateTo: ({ url }) => navigation.push(url),
     switchTab: ({ url }) => navigation.push(url),
+    showToast() {},
   }
   await login({ phone: '13800000003', password: 'ClassFit@123' })
   const list = mount('reservations')
@@ -50,16 +51,61 @@ test('三段记录使用原端点并保留详情、支付及候补入口，空�
 
   const profile = mount('profile')
   profile.showOrders()
-  await list.onShow()
-  assert.equal(navigation.at(-1), '/pages/member/reservations/index')
-  assert.equal(list.data.section, 0)
-  assert.equal(list.data.showOrders, true)
+  assert.equal(navigation.at(-1), '/pages/member/orders/index')
+  list.openOrders()
+  assert.equal(navigation.at(-1), '/pages/member/orders/index')
+  assert.equal(list.data.section, 2)
+  const orders = mount('orders')
+  await orders.onShow()
+  assert.ok(orders.data.records.some((row) => row.url === pending.url))
+  assert.ok(orders.data.records.every((row) => !row.paymentUrl))
+  await orders.chooseSection({ currentTarget: { dataset: { index: 1 } } })
+  assert.equal(orders.data.section, 1)
+  await orders.chooseSection({ currentTarget: { dataset: { index: 2 } } })
+  assert.match(orders.data.records[0].url, /\/group\/index\?id=\d{19}$/)
+
+  const ownProfile = mount('profile-edit')
+  await ownProfile.onShow()
+  assert.equal(ownProfile.data.phone, '138****0003')
+  await ownProfile.save()
+  assert.equal(ownProfile.data.notice, '资料已保存')
+  ownProfile.changeNickname({ detail: { value: '返修测试会员' } })
+  ownProfile.changeGender({ detail: { value: '2' } })
+  await ownProfile.save()
+  await ownProfile.onShow()
+  assert.equal(ownProfile.data.nickname, '返修测试会员')
+  assert.equal(ownProfile.data.gender, 2)
 
   await register({ phone: '13800000062', password: 'ClassFit@123' })
   await list.onShow()
+  assert.deepEqual(list.data.records, [])
+  await choose(0)
   assert.deepEqual(list.data.records, [])
   await choose(1)
   assert.deepEqual(list.data.records, [])
   await choose(2)
   assert.deepEqual(list.data.records, [])
+})
+
+test('约课滚动区避开胶囊，开售列表按课型筛选且与上课日期去重', async () => {
+  env.MOCK_TRANSACTION_SCENARIO = 'member-repair'
+  // 前一个用例已装载常规目录，清除目录模块以加载本用例的截图场次。
+  delete require.cache[require.resolve('../mock/catalog')]
+  const { catalogResponse } = require('../mock/catalog')
+  wx.getWindowInfo = () => ({ statusBarHeight: 47, windowHeight: 720 })
+  wx.getMenuButtonBoundingClientRect = () => ({ bottom: 84 })
+  const home = mount('booking')
+  assert.equal(home.data.topInset, 84)
+  assert.equal(home.data.contentHeight, 636)
+  const mockGet = (url) => catalogResponse({ url, method: 'GET', response: (code, msg, data) => data })
+  const { list } = mockGet('/schedule/onsale?type=1')
+  assert.ok(list.length > 0)
+  assert.ok(list.every((row) => row.courseType === 1))
+  home.upcoming = [list[0], list[0]]
+  home.tick()
+  assert.equal(home.data.upcoming.length, 1)
+  home.setData({ sessions: [list[0]] })
+  home.tick()
+  assert.deepEqual(home.data.upcoming, [])
+  env.MOCK_TRANSACTION_SCENARIO = 'standard'
 })

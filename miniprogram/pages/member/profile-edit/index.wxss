@@ -1,0 +1,10 @@
+page { background: #f2f0ec; }
+.edit-profile { padding: 30rpx 30rpx calc(156rpx + env(safe-area-inset-bottom)); }
+.edit-panel { border: 2rpx solid #dedcd6; }
+.edit-panel label, .edit-panel > text { font-weight: 700; }
+.edit-row { display: flex; justify-content: space-between; align-items: center; gap: 14rpx; }
+.edit-avatar { flex: none; display: flex; align-items: center; justify-content: center; width: 92rpx; height: 92rpx; border-radius: 50%; background: #ccff00; }
+.edit-avatar image { width: 46rpx; height: 46rpx; }
+.edit-phone { border-top: 1rpx solid #dedcd6; padding-top: 32rpx; }
+.profile-save { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; padding: 14rpx 30rpx calc(18rpx + env(safe-area-inset-bottom)); background: #f2f0ec; }
+.profile-save button { margin: 0; }
