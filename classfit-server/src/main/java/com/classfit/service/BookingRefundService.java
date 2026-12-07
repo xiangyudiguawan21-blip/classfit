@@ -16,6 +16,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -44,6 +46,86 @@ public class BookingRefundService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final NotificationOutbox notificationEvents;
+
+    public record ScheduleCancellation(int affectedBookings, BigDecimal refundAmount) {}
+
+    /** 调用者已持有场次行锁，并已关闭场次和候补。 */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public ScheduleCancellation cancelSchedule(Long scheduleId, String reason, LocalDateTime now) {
+        var ids = jdbc.queryForList("""
+                SELECT id FROM booking WHERE schedule_id = ? AND status IN (0,1) AND deleted = 0 ORDER BY id
+                """, Long.class, scheduleId);
+        int affected = 0;
+        BigDecimal total = ZERO;
+        for (Long id : ids) {
+            Booking booking = lockBooking(id);
+            if (booking == null || booking.getStatus() != 0 && booking.getStatus() != 1) {
+                continue;
+            }
+            boolean refundCash = booking.getStatus() == 1 && booking.getPayAmount().signum() > 0;
+            PaymentOrder payment = payments.findForBooking(id, true);
+            if (refundCash) {
+                total = total.add(createScheduleRefund(booking, payment, reason, now));
+            } else {
+                if (payment != null && payment.getStatus() == 0) {
+                    jdbc.update("UPDATE payment_order SET status = 2, close_time = ? WHERE id = ? AND status = 0",
+                            now, payment.getId());
+                }
+                benefits.returnCredit(booking, now);
+                benefits.returnCoupon(booking, now);
+            }
+            jdbc.update("""
+                    UPDATE booking SET status = ?, cancel_time = ?, cancel_source = 2,
+                        cancel_penalty = 0, liability_type = 3, cancel_reason = ? WHERE id = ?
+                    """, refundCash ? 5 : 2, now, reason, id);
+            notificationEvents.bookingCancelled(booking.getUserId(), id,
+                    "您预约的场次已取消，请在预约详情查看处理结果。");
+            affected++;
+        }
+        if (affected > 0) {
+            jdbc.update("UPDATE course_schedule SET booked_count = GREATEST(booked_count - ?, 0) WHERE id = ?",
+                    affected, scheduleId);
+        }
+        return new ScheduleCancellation(affected, total);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void recoverScheduleRefund(Long bookingId) {
+        Booking booking = lockBooking(bookingId);
+        if (booking == null || booking.getStatus() != 5 || !Integer.valueOf(2).equals(booking.getCancelSource())
+                || booking.getPayAmount().signum() <= 0 || refunds.selectCount(Wrappers.<RefundRecord>lambdaQuery()
+                    .eq(RefundRecord::getBookingId, bookingId)) > 0) {
+            return;
+        }
+        PaymentOrder payment = payments.findForBooking(bookingId, true);
+        String reason = booking.getCancelReason();
+        createScheduleRefund(booking, payment, reason == null || reason.isBlank() ? "场次取消" : reason,
+                LocalDateTime.now(clock));
+    }
+
+    private BigDecimal createScheduleRefund(Booking booking, PaymentOrder payment, String reason, LocalDateTime now) {
+        if (payment == null || payment.getStatus() != 1 || payment.getChannel() != 1
+                || !booking.getUserId().equals(payment.getUserId())) {
+            throw new BusinessException(1405, "原支付单状态异常，无法发起场次退款");
+        }
+        BigDecimal amount = payment.getAmount().subtract(payment.getRefundAmount()).min(booking.getPayAmount());
+        if (amount.signum() <= 0) {
+            throw new BusinessException(1405, "原支付单没有可退金额");
+        }
+        RefundRecord refund = new RefundRecord();
+        refund.setRefundNo(OrderNoGenerator.generate("R"));
+        refund.setPaymentOrderId(payment.getId());
+        refund.setBookingId(booking.getId());
+        refund.setUserId(booking.getUserId());
+        refund.setAmount(amount);
+        refund.setReason(reason);
+        refund.setStatus(0);
+        refund.setChannel(1);
+        refund.setCreateTime(now);
+        refund.setUpdateTime(now);
+        refunds.insert(refund);
+        return amount;
+    }
 
     @Transactional
     public AdminBookingRefundVO apply(Long bookingId, AdminBookingRefundDTO dto) {
@@ -156,7 +238,12 @@ public class BookingRefundService {
         RefundRecord refund = refunds.selectOne(Wrappers.<RefundRecord>lambdaQuery()
                 .eq(RefundRecord::getId, refundId).eq(RefundRecord::getStatus, 0)
                 .eq(RefundRecord::getChannel, 1).last("FOR UPDATE"));
-        if (refund == null || refund.getRemark() == null || !refund.getRemark().startsWith(ADMIN_REFUND_MARKER)) {
+        if (refund == null || !booking.getUserId().equals(refund.getUserId())) {
+            return;
+        }
+        boolean admin = refund.getRemark() != null && refund.getRemark().startsWith(ADMIN_REFUND_MARKER);
+        boolean system = Integer.valueOf(2).equals(booking.getCancelSource());
+        if (!admin && !system && !Integer.valueOf(1).equals(booking.getCancelSource())) {
             return;
         }
         LocalDateTime now = LocalDateTime.now(clock);
@@ -168,11 +255,11 @@ public class BookingRefundService {
         if (updated != 1) {
             throw new IllegalStateException("退款原支付单状态异常");
         }
-        String choices = refund.getRemark().substring(ADMIN_REFUND_MARKER.length());
-        if (choices.startsWith("1")) {
+        String choices = admin ? refund.getRemark().substring(ADMIN_REFUND_MARKER.length()) : "";
+        if (system || choices.startsWith("1")) {
             benefits.returnCredit(booking, now);
         }
-        if (choices.endsWith("1")) {
+        if (system || choices.endsWith("1")) {
             benefits.returnCoupon(booking, now);
         }
         benefits.reversePoints(booking, refund.getId(), now);

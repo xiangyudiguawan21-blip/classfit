@@ -75,7 +75,9 @@ public class UserBookingController {
      * 取消预约（3.4.5）
      */
     @PostMapping("/{id}/cancel")
-    @Operation(summary = "取消预约")
+    @Operation(summary = "取消预约",
+            description = "有违约金时先返回扣费提示，再提交 confirmPenalty=true 确认。"
+                    + "有应退金额时返回 refundNo，可在预约详情查看退款状态。")
     public Result<BookingCancelVO> cancel(@PathVariable Long id,
                                           @Valid @RequestBody(required = false) BookingCancelDTO dto) {
         return Result.success(userBookingService.cancel(id, dto == null ? new BookingCancelDTO() : dto));

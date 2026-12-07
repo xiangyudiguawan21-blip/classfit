@@ -19,13 +19,31 @@ public class BookingRefundSettlementJob {
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
+    @Scheduled(fixedDelayString = "${classfit.job.schedule-refund-recovery-delay:60000}")
+    public void recoverPending() {
+        List<Long> orphaned = jdbc.queryForList("""
+                SELECT b.id FROM booking b WHERE b.status = 5 AND b.cancel_source = 2
+                  AND b.deleted = 0 AND b.pay_amount > 0
+                  AND NOT EXISTS (SELECT 1 FROM refund_record r WHERE r.booking_id = b.id AND r.deleted = 0)
+                ORDER BY b.cancel_time DESC, b.id DESC LIMIT 100
+                """, Long.class);
+        for (Long id : orphaned) {
+            try {
+                refunds.recoverScheduleRefund(id);
+            } catch (RuntimeException ex) {
+                log.warn("场次退款单补建失败 bookingId={}", id, ex);
+            }
+        }
+    }
+
     @Scheduled(fixedDelayString = "${classfit.job.booking-refund-delay:5000}")
     public void settlePending() {
         LocalDateTime now = LocalDateTime.now(clock);
         List<Long> pending = jdbc.queryForList("""
-                SELECT id FROM refund_record WHERE status = 0 AND channel = 1 AND deleted = 0
-                  AND booking_id IS NOT NULL AND remark LIKE CONCAT(?, '%') AND update_time <= ?
-                ORDER BY update_time, id LIMIT 100
+                SELECT r.id FROM refund_record r JOIN booking b ON b.id = r.booking_id AND b.deleted = 0
+                WHERE r.status = 0 AND r.channel = 1 AND r.deleted = 0 AND b.status = 5
+                  AND (b.cancel_source IN (1,2) OR r.remark LIKE CONCAT(?, '%')) AND r.update_time <= ?
+                ORDER BY r.update_time, r.id LIMIT 100
                 """, Long.class, BookingRefundService.ADMIN_REFUND_MARKER, now);
         for (Long id : pending) {
             try {

@@ -62,7 +62,9 @@ public class ScheduleController {
      */
     @AuditLog(action = "SCHEDULE_STATUS", targetType = "schedule")
     @PutMapping("/status")
-    @Operation(summary = "修改场次状态")
+    @Operation(summary = "修改场次状态",
+            description = "status=4 取消场次，须填写原因。已付款预约全额退款，待付款支付单关闭，原扣卡次及有效优惠券退回。"
+                    + "status=1 恢复未开始的已取消场次。version 取场次分页当前值。")
     public Result<ScheduleStatusVO> changeStatus(@Valid @RequestBody ScheduleStatusDTO scheduleStatusDTO) {
         return Result.success(scheduleService.changeStatus(scheduleStatusDTO));
     }

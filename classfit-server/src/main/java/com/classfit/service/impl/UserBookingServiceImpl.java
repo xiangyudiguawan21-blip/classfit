@@ -308,7 +308,7 @@ public class UserBookingServiceImpl implements UserBookingService {
     // ------------------------------------------------------------------ cancel
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public BookingCancelVO cancel(Long id, BookingCancelDTO dto) {
         Long userId = currentUserId();
         Booking booking = bookingMapper.selectById(id);
@@ -322,8 +322,11 @@ public class UserBookingServiceImpl implements UserBookingService {
         if (schedule == null) {
             throw new BusinessException(1003, "预约记录不存在");
         }
+        booking = bookingMapper.selectOne(new LambdaQueryWrapper<Booking>()
+                .eq(Booking::getId, id).last("FOR UPDATE"));
         LocalDateTime now = LocalDateTime.now(clock);
-        if ((booking.getStatus() != 0 && booking.getStatus() != 1) || !schedule.getStartTime().isAfter(now)) {
+        if (booking == null || (booking.getStatus() != 0 && booking.getStatus() != 1)
+                || schedule.getStatus() >= 3 || !schedule.getStartTime().isAfter(now)) {
             throw new BusinessException(1405, "当前状态不可取消");
         }
 
@@ -357,15 +360,17 @@ public class UserBookingServiceImpl implements UserBookingService {
             BigDecimal paid = booking.getPayAmount() == null ? BigDecimal.ZERO : booking.getPayAmount();
             refundAmount = paid.subtract(penalty).max(BigDecimal.ZERO)
                     .setScale(2, RoundingMode.HALF_UP);
+            PaymentOrder payment = refundAmount.signum() > 0 ? paymentOrderMapper.findForBooking(id, true) : null;
+            if (refundAmount.signum() > 0 && (payment == null || payment.getStatus() != 1 || payment.getChannel() != 1
+                    || !userId.equals(payment.getUserId())
+                    || payment.getAmount().subtract(payment.getRefundAmount()).compareTo(refundAmount) < 0)) {
+                throw new BusinessException(1405, "原支付单状态异常，无法退款");
+            }
             if (match.feeRatio.signum() == 0) {
                 refundCredits = returnCard(booking, userId, now, schedule);
                 couponReturned = returnCoupon(booking, userId, now);
             }
             if (refundAmount.signum() > 0) {
-                PaymentOrder payment = latestPaymentOrder(booking.getId());
-                if (payment == null) {
-                    throw new BusinessException(1500, "系统内部错误");
-                }
                 RefundRecord refund = new RefundRecord();
                 refund.setRefundNo(OrderNoGenerator.generate("R"));
                 refund.setPaymentOrderId(payment.getId());

@@ -1,14 +1,13 @@
 package com.classfit.service.impl;
 
-import com.classfit.support.NotificationOutbox;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.classfit.constant.RedisConstant;
+import com.classfit.context.BaseContext;
 import com.classfit.entity.*;
 import com.classfit.exception.BusinessException;
-import com.classfit.infra.refund.RefundExecutor;
 import com.classfit.result.PageResult;
 import com.classfit.utils.PageUtil;
 import com.classfit.dto.SchedulePageQueryDTO;
@@ -17,6 +16,7 @@ import com.classfit.dto.ScheduleStatusDTO;
 import com.classfit.dto.ScheduleUpdateDTO;
 import com.classfit.mapper.*;
 import com.classfit.service.GroupBuyService;
+import com.classfit.service.BookingRefundService;
 import com.classfit.service.ScheduleService;
 import com.classfit.support.ScheduleCapacity;
 import com.classfit.vo.SchedulePageVO;
@@ -24,22 +24,24 @@ import com.classfit.vo.ScheduleSaveVO;
 import com.classfit.vo.ScheduleStatusVO;
 import com.classfit.vo.ScheduleUpdateVO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, CourseSchedule> implements ScheduleService {
 
     private final CourseScheduleMapper scheduleMapper;
@@ -48,9 +50,9 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
     private final CoachMapper coachMapper;
     private final StringRedisTemplate stringRedisTemplate;
     private final JdbcTemplate jdbcTemplate;
-    private final RefundExecutor refundExecutor;
+    private final BookingRefundService refunds;
+    private final OperationLogMapper operationLogs;
     private final Clock clock;
-    private final NotificationOutbox notificationEvents;
     private final GroupBuyStore groupStore;
     private final GroupBuyService groupBuy;
     private final ScheduleCapacity scheduleCapacity;
@@ -240,8 +242,16 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
             if (!success) throw new BusinessException(1208, "场次已被其他管理员修改，请刷新后重试");
             BigDecimal groupRefund = groupBuy.cancelForSchedule(dto.getId(), now);
 
-            // 清空库存
-            stringRedisTemplate.delete(RedisConstant.SCHEDULE_STOCK_KEY + dto.getId());
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        stringRedisTemplate.delete(RedisConstant.SCHEDULE_STOCK_KEY + dto.getId());
+                    } catch (RuntimeException e) {
+                        log.warn("取消场次后清理库存缓存失败 scheduleId={}", dto.getId(), e);
+                    }
+                }
+            });
 
             // 候补全部置 3 已过期
             int affectedWaitlists = jdbcTemplate.update(
@@ -250,60 +260,17 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
             jdbcTemplate.update(
                     "UPDATE course_schedule SET waitlist_count = 0 WHERE id = ?", dto.getId());
 
-            // 预约按系统取消处理（平台责任免责，违约金 0）
-            BigDecimal refundAmount = groupRefund;
-            int affectedBookings = 0;
-            List<Map<String, Object>> bookings = jdbcTemplate.queryForList(
-                    "SELECT id, user_id, status, pay_amount FROM booking WHERE schedule_id = ? AND status IN (0,1) AND deleted = 0",
-                    dto.getId());
-            for (Map<String, Object> row : bookings) {
-                long bookingId = ((Number) row.get("id")).longValue();
-                int bookingStatus = ((Number) row.get("status")).intValue();
-                BigDecimal payAmount = (BigDecimal) row.get("pay_amount");
-                if (payAmount == null) payAmount = BigDecimal.ZERO;
-
-                if (bookingStatus == 0 || payAmount.signum() == 0) {
-                    // 待支付或无需现金退款：直接置 2 已取消并关闭支付单
-                    int changed = jdbcTemplate.update(
-                            "UPDATE booking SET status = 2, cancel_time = ?, cancel_source = 2, cancel_penalty = 0, " +
-                                    "liability_type = 3, cancel_reason = ? WHERE id = ? AND status = ?",
-                            now, reason, bookingId, bookingStatus);
-                    if (changed != 1) {
-                        continue;
-                    }
-                    jdbcTemplate.update(
-                            "UPDATE payment_order SET status = 2, close_time = ? WHERE biz_type = 2 AND biz_id = ? AND status = 0",
-                            now, bookingId);
-                    // TODO: 次卡订单退整次（deduction_record.type=2）待 booking 模块接入
-                } else {
-                    // 有实付现金：置 5 退款中并触发原路退款
-                    int changed = jdbcTemplate.update(
-                            "UPDATE booking SET status = 5, cancel_time = ?, cancel_source = 2, cancel_penalty = 0, " +
-                                    "liability_type = 3, cancel_reason = ? WHERE id = ? AND status = 1",
-                            now, reason, bookingId);
-                    if (changed != 1) {
-                        continue;
-                    }
-                    refundExecutor.executeRefund(bookingId, payAmount);
-                    refundAmount = refundAmount.add(payAmount);
-                }
-                affectedBookings++;
-                notificationEvents.bookingCancelled(((Number) row.get("user_id")).longValue(), bookingId,
-                        "您预约的场次已取消，请在预约详情查看处理结果。");
-            }
-
-            // 已取消预约不再计入有效占座，维护 booked_count 与 5.2 容量口径一致
-            if (affectedBookings > 0) {
-                jdbcTemplate.update(
-                        "UPDATE course_schedule SET booked_count = GREATEST(booked_count - ?, 0) WHERE id = ?",
-                        affectedBookings, dto.getId());
-            }
+            // 预约按系统取消处理（平台责任免责，违约金 0）。
+            var cancelled = refunds.cancelSchedule(dto.getId(), reason, now);
+            operationLogs.insert(OperationLog.builder().operatorId(BaseContext.getUserId()).operatorRole(2)
+                    .operatorName("admin").action("SCHEDULE_CANCEL").targetType("schedule").targetId(dto.getId())
+                    .detail(reason).requestPath("/admin/schedule/status").requestMethod("PUT").createTime(now).build());
 
             vo.setStatus(4);
             vo.setVersion(schedule.getVersion() + 1);
-            vo.setAffectedBookings(affectedBookings);
+            vo.setAffectedBookings(cancelled.affectedBookings());
             vo.setAffectedWaitlists(affectedWaitlists);
-            vo.setRefundAmount(refundAmount);
+            vo.setRefundAmount(groupRefund.add(cancelled.refundAmount()));
             return vo;
         }
 
