@@ -1,30 +1,45 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">会员卡</view>
-  <view class="panel stack">
-    <view class="row-title">购卡中心</view>
-    <block wx:if="{{!purchase}}">
-      <picker disabled="{{buying || retrying}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="choose"><view class="input">卡种 · {{types[type]}}</view></picker>
-      <picker wx:if="{{type === 0}}" disabled="{{buying || retrying}}" range="{{quantities}}" value="{{quantity}}" data-field="quantity" bindchange="choose"><view class="input">次数 · {{quantities[quantity]}}</view></picker>
-      <button class="primary" loading="{{buying}}" disabled="{{buying}}" bindtap="buy">{{retrying ? '重试本次购卡' : '生成购卡订单'}}</button>
-    </block>
-    <block wx:else>
-      <view>{{purchase.name}} · ¥{{purchase.amount}}</view>
-      <button class="primary" bindtap="viewPurchase">{{purchase.needPay ? '前往模拟收银台' : '查看会员卡'}}</button>
-      <button class="secondary" bindtap="resetPurchase">另购一张</button>
-    </block>
-    <view wx:if="{{purchaseError}}" class="error">{{purchaseError}}</view>
-  </view>
-  <view class="section">我的会员卡</view>
-  <view class="inline">
-    <picker disabled="{{loading}}" range="{{filters}}" value="{{filter}}" data-field="filter" bindchange="choose"><view class="input">{{filters[filter]}}</view></picker>
-    <button class="secondary" data-url="/pages/member/card-deductions/index" bindtap="openPage">扣次流水</button>
-  </view>
-  <view class="panel stack" wx:for="{{records}}" wx:key="id" data-url="/pages/member/card/index?id={{item.id}}" bindtap="openPage" role="button">
-    <view class="row-title">{{item.name}} · {{item.statusLabel}}</view>
-    <view>{{item.typeLabel}} · {{item.remainCredits === null ? '不限次' : '剩余 ' + item.remainCredits + ' 次'}}</view>
-    <view wx:if="{{item.validUntil}}" class="muted">有效至 {{item.validUntil}}</view>
-  </view>
+<import src="../asset-visual.wxml" />
+<view class="asset-page" wx:if="{{authorized}}">
+  <view class="account-heading asset-heading">我的会员卡</view>
+  <block wx:for="{{records}}" wx:key="id">
+    <view wx:if="{{item.status === 1}}" data-url="/pages/member/card/index?id={{item.id}}" bindtap="openPage" role="button">
+      <template is="card-face" data="{{card: item}}" />
+    </view>
+  </block>
+  <block wx:for="{{records}}" wx:key="id">
+    <view wx:if="{{item.status !== 1}}" class="tx-card asset-row asset-history" data-url="/pages/member/card/index?id={{item.id}}" bindtap="openPage" role="button">
+      <view class="asset-grow">{{item.name}}<text wx:if="{{item.remainCredits != null}}" class="muted"> · 剩余 {{item.remainCredits}} 次</text></view>
+      <text class="account-badge {{item.status === 0 ? 'warn' : ''}}">{{item.statusLabel}}</text>
+      <text class="asset-link">查看明细 ›</text>
+    </view>
+  </block>
+  <view wx:if="{{!records.length && !loading && !error}}" class="tx-card asset-empty muted">{{filter ? '暂无该状态的会员卡' : '暂无会员卡，可在下方选购'}}</view>
   <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
+  <button wx:if="{{more}}" class="tx-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
+  <button wx:if="{{error}}" class="tx-outline" disabled="{{loading}}" bindtap="refresh">重试</button>
+  <view class="asset-tools">
+    <picker disabled="{{loading}}" range="{{filters}}" value="{{filter}}" data-field="filter" bindchange="choose"><view class="input">{{filters[filter]}} ⌄</view></picker>
+    <button class="tx-link" data-url="/pages/member/card-deductions/index" bindtap="openPage">扣退次流水 ›</button>
+  </view>
+
+  <view class="account-heading asset-heading">选购会员卡</view>
+  <view wx:if="{{purchase}}" class="tx-card">
+    <view class="asset-row"><text class="asset-product-name">{{purchase.name}}</text><text class="asset-price">¥{{purchase.amountLabel}}</text></view>
+    <button class="account-primary" bindtap="viewPurchase">{{purchase.needPay ? '前往收银台' : '查看会员卡'}}</button>
+    <button class="tx-link" bindtap="resetPurchase">另购一张</button>
+  </view>
+  <block wx:else>
+    <view wx:for="{{products}}" wx:key="type" class="tx-card">
+      <view class="asset-row"><text class="asset-product-name">{{item.title}}</text><text class="account-badge {{item.type === 1 ? 'good' : ''}}">{{item.label}}</text></view>
+      <view class="muted tx-small">{{item.description}}</view>
+      <view class="asset-row">
+        <picker wx:if="{{item.type === 1}}" disabled="{{buying || retrying}}" range="{{quantities}}" value="{{quantity}}" data-field="quantity" bindchange="choose"><view class="input">{{quantities[quantity]}} ⌄</view></picker>
+        <text wx:else class="muted tx-small">金额以订单为准</text>
+        <button class="account-primary asset-button" disabled="{{buying || (retrying && type !== item.type)}}" loading="{{buying && type === item.type}}" data-type="{{item.type}}" bindtap="buy">{{retrying && type === item.type ? '重试购卡' : '立即购买'}}</button>
+      </view>
+    </view>
+  </block>
+  <view wx:if="{{purchaseError}}" class="error" role="alert">{{purchaseError}}</view>
+  <view class="muted tx-small">支付结果与卡权益状态可在收银台和会员卡中核对。</view>
 </view>

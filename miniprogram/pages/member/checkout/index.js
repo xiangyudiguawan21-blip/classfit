@@ -1,7 +1,7 @@
 const env = require('../../../config/env')
 const { requireRole } = require('../../../services/navigation')
 const { request, createRequest } = require('../../../services/request')
-const { cacheDeadline, openPayment } = require('../../../services/booking-state')
+const { cacheDeadline, openPayment, takeBookingCoupon } = require('../../../services/booking-state')
 const { shanghaiTime } = require('../../../services/transaction-time')
 const { load, openPage } = require('../../../services/transaction-page')
 const { loadCards, cardChoices, loadCoupons, couponChoices } = require('../../../services/checkout-assets')
@@ -21,6 +21,7 @@ Page({
   onShow() {
     if (!requireRole(0) || this.initialized) return
     this.initialized = true
+    this.preferredCoupon = !this.agentSessionId && takeBookingCoupon()
     this.loadSummary()
     return this.refreshCards()
   },
@@ -70,9 +71,10 @@ Page({
   },
   refreshAll() { return this.refresh(true) },
   async fetchCoupons() {
-    const previous = this.coupons[this.data.couponSelected - 1]?.userCouponId
+    const previous = this.coupons[this.data.couponSelected - 1]?.userCouponId || this.preferredCoupon
     try {
       const result = await loadCoupons(this.scheduleId, this.payload().cardId)
+      this.preferredCoupon = undefined
       this.coupons = result.usable
       this.setData({ couponOptions: couponChoices(this.coupons), couponSelected: this.coupons
         .findIndex((coupon) => coupon.userCouponId === previous) + 1, unusable: result.unusable, couponError: '' })

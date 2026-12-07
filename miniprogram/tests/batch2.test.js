@@ -251,6 +251,54 @@ test('仅已完成可评价，一单一评，待审核评价仅自己可见', as
   assert.equal((await read('/booking/' + bookingId)).canReview, false)
 })
 
+test('第四轮会员资产场景展示卡余额、共用扣退次流水和优惠券开单', async () => {
+  env.MOCK_TRANSACTION_SCENARIO = 'assets-visual'
+  try {
+    await signin()
+    const cards = await mount('member/cards')
+    assert.deepEqual(cards.data.records.map((row) => row.statusLabel), ['已过期', '可用'])
+    const detail = await mount('member/card', { id: demoCard })
+    const history = await mount('member/card-deductions', { cardId: demoCard })
+    assert.equal(detail.data.card.remainCredits, 9)
+    assert.deepEqual(detail.data.card.recentDeductions, history.data.records)
+    assert.deepEqual(history.data.records.map((row) => row.changeLabel), ['-1 次', '+1 次', '-1 次', '+10 次'])
+
+    const wallet = await mount('member/coupons', { mine: '1' })
+    assert.equal(wallet.data.recordTotal, 1)
+    const [available] = wallet.data.records
+    await wallet.useCoupon(event({ id: available.id }))
+    assert.equal(navigation.at(-1), '/pages/member/booking/index')
+    const checkout = await mount('member/checkout', { scheduleId })
+    assert.equal(checkout.payload().userCouponId, available.id)
+    assert.equal(checkout.data.preview.payAmount, 39)
+    assert.equal((await mount('member/checkout', { scheduleId })).payload().userCouponId, undefined)
+    await wallet.switchList(event({ tab: 'inactive' }))
+    assert.equal(wallet.data.records[0].statusLabel, '已用')
+    await wallet.filter(event({ field: 'status' }, '1'))
+    assert.equal(wallet.data.records[0].statusLabel, '已过期')
+    await wallet.switchList(event({ tab: 'center' }))
+    const offer = wallet.data.records.find((row) => row.canReceive)
+    await wallet.receive(event({ id: offer.id }))
+    await wallet.switchList(event({ tab: 'available' }))
+    assert.equal(wallet.data.recordTotal, 2)
+  } finally { env.MOCK_TRANSACTION_SCENARIO = 'standard' }
+})
+
+test('第四轮空态 Mock 无会员卡、扣退次流水和本人券，仍可生成购卡单', async () => {
+  env.MOCK_TRANSACTION_SCENARIO = 'assets-empty'
+  try {
+    await signin()
+    const cards = await mount('member/cards')
+    assert.deepEqual(cards.data.records, [])
+    assert.deepEqual((await mount('member/card-deductions')).data.records, [])
+    assert.deepEqual((await mount('member/coupons', { mine: '1' })).data.records, [])
+    await cards.buy(event({ type: 2 }))
+    cards.viewPurchase()
+    assert.equal(cards.data.purchase.type, 2)
+    assert.equal(navigation.at(-1), '/pages/member/payment/index?orderNo=' + cards.data.purchase.paymentOrderNo)
+  } finally { env.MOCK_TRANSACTION_SCENARIO = 'standard' }
+})
+
 test('站内消息支持未读、单条及全量已读和预约跳转', async () => {
   await signin()
   const row = await post('/booking', { scheduleId, cardId: demoCard, source: 'miniapp' })

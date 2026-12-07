@@ -53,4 +53,22 @@ function takeBookingOrders() {
   return requested
 }
 
-module.exports = { openBookingOrders, takeBookingOrders, bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment, cacheCardOrder, storedCardOrder }
+let couponIntent
+
+function openBookingWithCoupon(id) {
+  const owner = getSession()
+  if (!owner) return
+  const intent = { owner, id }
+  couponIntent = intent
+  wx.switchTab({ url: '/pages/member/booking/index', fail() {
+    if (couponIntent === intent) couponIntent = undefined
+  } })
+}
+
+function takeBookingCoupon() {
+  const intent = couponIntent
+  couponIntent = undefined
+  return intent?.owner === getSession() ? intent?.id : undefined
+}
+
+module.exports = { openBookingWithCoupon, takeBookingCoupon, openBookingOrders, takeBookingOrders, bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment, cacheCardOrder, storedCardOrder }

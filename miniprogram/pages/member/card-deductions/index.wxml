@@ -1,17 +1,14 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">扣次流水</view>
-  <picker disabled="{{loading}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input">{{types[type]}}</view></picker>
-  <view class="inline">
+<import src="../asset-visual.wxml" />
+<view class="asset-page" wx:if="{{authorized}}">
+  <view class="asset-tools">
+    <picker disabled="{{loading}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input">{{types[type]}} ⌄</view></picker>
     <picker disabled="{{loading}}" mode="date" value="{{startDate}}" end="{{endDate}}" data-field="startDate" bindchange="filter"><view class="input">{{startDate || '起始日期'}}</view></picker>
     <picker disabled="{{loading}}" mode="date" value="{{endDate}}" start="{{startDate}}" data-field="endDate" bindchange="filter"><view class="input">{{endDate || '截止日期'}}</view></picker>
   </view>
-  <button wx:if="{{startDate || endDate}}" class="secondary" disabled="{{loading}}" bindtap="clearDates">清除日期</button>
-  <view class="panel stack" wx:for="{{records}}" wx:key="id">
-    <view class="row-title">{{item.typeLabel}} · {{item.remark}}</view>
-    <view>变动 {{item.change}} 次<text wx:if="{{item.balanceCredits !== null}}"> · 余额 {{item.balanceCredits}} 次</text><text wx:if="{{item.amount}}"> · ¥{{item.amount}}</text></view>
-    <view class="muted">{{item.createTime}}</view>
-  </view>
+  <button wx:if="{{startDate || endDate}}" class="tx-link" disabled="{{loading}}" bindtap="clearDates">清除日期</button>
+  <template is="deductions" data="{{rows: records, loading, error}}" />
   <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
+  <button wx:if="{{more}}" class="tx-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
+  <button wx:if="{{error}}" class="tx-outline" disabled="{{loading}}" bindtap="refresh">重试</button>
 </view>

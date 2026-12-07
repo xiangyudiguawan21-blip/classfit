@@ -1,13 +1,13 @@
 const { listPage } = require('../../../services/transaction-page')
 
-const types = ['全部流水', '扣次', '退次', '扣费', '退款', '冻结惩罚', '购卡入账']
+const { deductionTypes: types, displayDeduction } = require('../../../services/asset-display')
 
 listPage({
   path: '/card/deductions',
   data: { types, type: 0, startDate: '', endDate: '' },
   query: ({ data, queryOptions }) => ({ cardId: queryOptions.cardId, type: data.type || undefined,
-    startDate: data.startDate, endDate: data.endDate }),
-  decorate: (entry) => ({ ...entry, typeLabel: types[entry.type], change: entry.credits > 0 ? '+' + entry.credits : entry.credits }),
+    startDate: data.startDate || undefined, endDate: data.endDate || undefined }),
+  decorate: displayDeduction,
   methods: {
     filter(event) {
       const { field } = event.currentTarget.dataset

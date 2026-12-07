@@ -19,7 +19,7 @@ const templates = [
 ].map((row) => ({ ...row, validDays: 7, perUserLimit: 2, remainStock: 20, endTime: shanghaiTime(Date.now() + 30 * day) }))
 
 function memberCards(owner, now) {
-  if (owner.userId === demoMember && !cards.has(demoCard)) {
+  if (owner.userId === demoMember && env.MOCK_TRANSACTION_SCENARIO !== 'assets-empty' && !cards.has(demoCard)) {
     cards.set(demoCard, { id: demoCard, userId: demoMember, name: '10 次搏击卡', status: 1, type: 1,
       totalCredits: 10, usedCredits: 0, price: 399, validFrom: shanghaiTime(now), validUntil: null, version: 0 })
   }
@@ -118,11 +118,39 @@ function activateCard(order, now) {
 }
 
 let visualCouponsSeeded = false
+let visualAssetsSeeded = false
+
+function seedVisualAssets(owner, now) {
+  if (visualAssetsSeeded || owner.userId !== demoMember || env.MOCK_TRANSACTION_SCENARIO !== 'assets-visual') return
+  visualAssetsSeeded = true
+  const card = cards.get(demoCard)
+  card.createTime = shanghaiTime(now - 20 * day)
+  card.validFrom = card.createTime
+  recordDeduction(card, 6, 10, null, card.price, '购卡入账 · 10 次搏击卡', now - 20 * day)
+  card.usedCredits = 1
+  recordDeduction(card, 1, -1, null, 0, '预约扣次 · 燃脂搏击', now - 3 * day)
+  card.usedCredits = 0
+  recordDeduction(card, 2, 1, null, 0, '取消退次 · 燃脂搏击', now - 2 * day)
+  card.usedCredits = 1
+  recordDeduction(card, 1, -1, null, 0, '预约扣次 · 燃脂搏击', now - day)
+  const expiredId = '1847362910283747102'
+  cards.set(expiredId, { id: expiredId, userId: demoMember, name: '历史次卡', type: 1, status: 3,
+    totalCredits: 10, usedCredits: 9, price: 399, version: 1, createTime: shanghaiTime(now - 210 * day),
+    validFrom: shanghaiTime(now - 210 * day), validUntil: shanghaiTime(now - 30 * day) })
+
+  issuePointsCoupon(owner, templates[0].id, now)
+  const used = issuePointsCoupon(owner, templates[1].id, now - day)
+  if (used) used.status = 1
+  const expired = issuePointsCoupon(owner, templates[1].id, now - 10 * day)
+  if (expired) expired.status = 2
+  return true
+}
 
 function assetResponse({ path, method, query, data, owner, header, response, ok, now }) {
   if (!/^\/(card|coupon)\//.test(path)) return
   if (owner.role !== 0) return response(1002, '仅会员可访问')
-  const mine = memberCards(owner, now)
+  let mine = memberCards(owner, now)
+  if (seedVisualAssets(owner, now)) mine = memberCards(owner, now)
   if (!visualCouponsSeeded && env.MOCK_TRANSACTION_SCENARIO === 'visual' && owner.userId === demoMember) {
     visualCouponsSeeded = true
     for (const template of templates) issuePointsCoupon(owner, template.id, now)
