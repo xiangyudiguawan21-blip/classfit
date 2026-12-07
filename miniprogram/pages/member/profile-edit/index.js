@@ -3,7 +3,7 @@ const { request } = require('../../../services/request')
 const { load } = require('../../../services/transaction-page')
 
 Page({
-  data: { profile: null, loading: false, saving: false, error: '', notice: '',
+  data: { profile: null, loading: false, saving: false, error: '', nicknameError: '', notice: '',
     genders: ['未设置', '男', '女'], nickname: '', gender: 0, phone: '' },
   onShow() { if (requireRole(0)) return this.refresh() },
   refresh() {
@@ -13,19 +13,18 @@ Page({
       this.setData({ profile, nickname: profile.nickname || '', gender: profile.gender || 0, phone })
     })
   },
-  changeNickname({ detail }) { this.setData({ nickname: detail.value, notice: '', error: '' }) },
+  changeNickname({ detail }) { this.setData({ nickname: detail.value, notice: '', error: '', nicknameError: '' }) },
   changeGender({ detail }) { this.setData({ gender: Number(detail.value), notice: '', error: '' }) },
   clearAvatar() { this.setData({ 'profile.avatarUrl': '' }) },
   async save() {
     const { profile, saving, nickname, gender } = this.data
     if (!profile || saving) return
     const name = nickname.trim()
-    if (!name) return this.setData({ error: '请输入昵称', notice: '' })
-    this.setData({ saving: true, error: '', notice: '' })
+    if (!name) return this.setData({ nicknameError: '请输入昵称', error: '', notice: '' })
+    this.setData({ saving: true, error: '', nicknameError: '', notice: '' })
     try {
       await request({ path: '/user/info', method: 'PUT', data: { nickname: name, gender } })
       this.setData({ nickname: name, notice: '资料已保存' })
-      wx.showToast({ title: '资料已保存', icon: 'success' })
     } catch (error) {
       this.setData({ error: error.message })
     } finally {

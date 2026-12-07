@@ -29,7 +29,7 @@
   </block>
   <view wx:if="{{!loading && !error && !records.length}}" class="tx-card asset-empty coupon-empty muted">
     <text>{{tab === 'available' ? '暂无可使用优惠券' : tab === 'inactive' ? '暂无失效优惠券' : '暂无可领取优惠券'}}</text>
-    <button wx:if="{{tab === 'available'}}" class="account-primary asset-button" disabled="{{!!receiving || !!retryId}}" data-tab="center" bindtap="switchList">前往领券中心</button>
+    <button wx:if="{{tab === 'available'}}" class="{{featured ? 'tx-outline' : 'account-primary'}} asset-button coupon-center-link" disabled="{{!!receiving || !!retryId}}" data-tab="center" bindtap="switchList">前往领券中心</button>
   </view>
   <template is="feedback" data="{{loading, error}}" />
   <button wx:if="{{more}}" class="tx-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>

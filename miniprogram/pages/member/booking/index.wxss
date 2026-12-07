@@ -46,3 +46,10 @@ page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
 .card-arrow image { width: 36rpx; height: 36rpx; }
 .booking-links { display: flex; gap: 16rpx; }
 .booking-links button { flex: 1; }
+
+.sale-card-no-photo .card-media { width:24%; }
+.sale-card-no-photo .card-copy { width:76%; padding-right:22rpx; }
+.sale-card-no-photo .card-photo-empty { margin:0 36rpx 0 0; }
+.sale-countdown { display:flex; align-items:baseline; flex-wrap:wrap; gap:10rpx; margin-bottom:6rpx; font-size:34rpx; font-weight:750; }
+.sale-countdown-label { font-size:24rpx; font-weight:500; }
+.sale-venue { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }

@@ -12,11 +12,12 @@
     </view>
     <view class="account-heading">{{sections[section].label}}订单</view>
     <view wx:for="{{records}}" wx:key="id" class="order-card stack">
-      <view class="order-title"><text>{{item.title}}</text><text class="record-badge good">{{item.status}}</text></view>
+      <view class="order-title"><text>{{item.title}}</text><text class="record-badge {{item.tone}}">{{item.status}}</text></view>
       <view wx:if="{{item.orderNo}}" class="order-line"><text>订单编号</text><text>{{item.orderNo}}</text></view>
-      <view class="order-line"><text>支付单号</text><text>{{item.paymentNo || '暂无支付单号'}}</text></view>
+      <view wx:if="{{item.paymentNo}}" class="order-line"><text>支付单号</text><text>{{item.paymentNo}}</text></view>
+      <view wx:else class="muted order-no-payment">暂无支付单号</view>
       <button class="order-link" data-url="{{item.url}}" bindtap="openPage">查看订单详情 <text>›</text></button>
-      <button wx:if="{{item.paymentUrl}}" class="order-link" data-url="{{item.paymentUrl}}" bindtap="openPage">查看支付单 <text>›</text></button>
+      <button wx:if="{{item.paymentUrl}}" class="order-link order-payment-link" data-url="{{item.paymentUrl}}" bindtap="openPage">查看支付单 <text>›</text></button>
     </view>
     <template is="feedback" data="{{loading,error}}" />
     <view wx:if="{{!records.length && !loading && !error}}" class="records-empty">暂无{{sections[section].label}}订单</view>

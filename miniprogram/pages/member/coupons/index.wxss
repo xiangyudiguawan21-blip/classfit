@@ -3,3 +3,5 @@
 .coupon-empty { display:flex; flex-direction:column; align-items:center; gap:14rpx; }
 .coupon-feedback { display:flex; align-items:center; justify-content:space-between; gap:14rpx; }
 .coupon-feedback text { flex:1; min-width:0; }
+
+.coupon-empty .coupon-center-link.tx-outline { border-color:#d8d6d0; color:#44443f; }

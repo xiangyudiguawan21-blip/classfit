@@ -7,15 +7,21 @@
       <view wx:else class="edit-avatar"><image src="/assets/icons/user-dark.svg" mode="aspectFit" /></view>
     </view>
     <view class="panel edit-panel stack">
-      <label for="nickname">昵称</label>
-      <input id="nickname" class="input" maxlength="50" value="{{nickname}}" disabled="{{saving}}" bindinput="changeNickname" />
+      <view class="edit-field">
+        <label for="nickname">昵称</label>
+        <input id="nickname" class="input {{nicknameError ? 'invalid' : ''}}" maxlength="50" value="{{nickname}}" disabled="{{saving}}" bindinput="changeNickname" />
+        <text wx:if="{{nicknameError}}" class="error edit-feedback" role="alert">{{nicknameError}}</text>
+      </view>
       <text>性别</text>
       <picker range="{{genders}}" value="{{gender}}" disabled="{{saving}}" bindchange="changeGender"><view class="input edit-row">{{genders[gender]}}<text>⌄</text></view></picker>
       <view class="edit-row edit-phone"><text class="muted">绑定手机号</text><text>{{phone}}</text></view>
     </view>
-    <view class="profile-save"><button class="primary" loading="{{saving}}" disabled="{{saving}}" bindtap="save">保存资料</button></view>
+    <view class="profile-save">
+      <view wx:if="{{error}}" class="error edit-feedback" role="alert">{{error}}</view>
+      <view wx:elif="{{notice}}" class="edit-feedback save-notice" role="status">{{notice}}</view>
+      <button class="primary" loading="{{saving}}" disabled="{{saving || loading}}" bindtap="save">保存资料</button>
+    </view>
   </view>
-  <template is="feedback" data="{{loading,error}}" />
-  <view wx:if="{{notice}}" class="panel">{{notice}}</view>
+  <template wx:if="{{!profile}}" is="feedback" data="{{loading,error}}" />
   <button wx:if="{{error && !profile}}" class="secondary" bindtap="refresh">重新加载</button>
 </view>

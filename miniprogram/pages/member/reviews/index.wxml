@@ -25,8 +25,9 @@
   </view>
   <template is="feedback" data="{{loading,error}}" />
   <view wx:if="{{!records.length && !loading && !error}}" class="activity-card review-empty">
-    <view class="activity-note">{{filter || hasImage ? '暂无符合条件的评价' : mine ? '还没有发表评价，完成课程后可在预约详情中评价。' : '暂无公开评价'}}</view>
-    <button wx:if="{{mine && !filter}}" class="activity-button" bindtap="reservations">前往我的预约</button>
+    <view class="activity-note">{{mine && filter ? '暂无' + statuses[filter] + '评价' : filter || hasImage ? '暂无符合条件的评价' : mine ? '还没有发表评价，完成课程后可在预约详情中评价。' : '暂无公开评价'}}</view>
+    <button wx:if="{{filter || hasImage}}" class="activity-button outline" bindtap="clearFilters">查看全部</button>
+    <button wx:elif="{{mine}}" class="activity-button" bindtap="reservations">前往我的预约</button>
   </view>
   <button wx:if="{{error}}" class="activity-button outline" bindtap="refresh">重试</button>
   <button wx:if="{{more}}" class="activity-button outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>

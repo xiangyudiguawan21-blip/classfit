@@ -102,7 +102,9 @@ Page({
       const result = await chat.sessions(page)
       if (this.unloaded || getSession()?.userId !== owner) return
       const rows = page === 1 ? [] : this.data.sessions
-      const sessions = [...new Map(rows.concat(result.records).map((row) => [row.sessionId, row])).values()]
+      const sessions = [...new Map(rows.concat(result.records).map((row) => [row.sessionId, {
+        ...row, activityLabel: row.lastActiveTime?.slice(0, 16),
+      }])).values()]
       this.sessionPage = page
       this.setData({ sessions, sessionMore: page < result.pages })
     } catch (error) {

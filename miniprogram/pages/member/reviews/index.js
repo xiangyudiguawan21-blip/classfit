@@ -19,9 +19,13 @@ listPage({
       if (row?.images?.length) wx.previewImage({ current: currentTarget.dataset.src, urls: row.images })
     },
     filter(event) {
-      if (this.data.loading) return
       const { field } = event.currentTarget.dataset
-      this.setData({ [field]: field === 'hasImage' ? event.detail.value : Number(event.detail.value), records: [], more: false })
+      return this.applyFilters({ [field]: field === 'hasImage' ? event.detail.value : Number(event.detail.value) })
+    },
+    clearFilters() { return this.applyFilters({ filter: 0, hasImage: false }) },
+    applyFilters(filters) {
+      if (this.data.loading) return
+      this.setData({ ...filters, records: [], more: false })
       return this.refresh()
     },
   },

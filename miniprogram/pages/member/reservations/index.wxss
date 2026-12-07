@@ -17,6 +17,8 @@
 .record-media .record-placeholder { width: 38rpx; height: 38rpx; top: calc(50% - 19rpx); left: calc(45% - 19rpx); }
 .record-copy { min-width: 0; flex: 1; position: relative; padding: 18rpx 24rpx 16rpx 12rpx; display: flex; flex-direction: column; gap: 7rpx; }
 .record-heading, .record-foot { display: flex; align-items: center; gap: 10rpx; justify-content: space-between; }
+.record-heading { align-items: flex-start; }
+.record-heading .record-badge { margin-top: 1rpx; }
 .record-heading > text:first-child { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; font-size: 36rpx; line-height: 1.16; font-weight: 800; }
 .record-badge { flex: none; color: #141414; border-radius: 16rpx; padding: 6rpx 12rpx; background: #eeede8; font-size: 23rpx; }
 .record-badge.lime { background: #ccff00; }

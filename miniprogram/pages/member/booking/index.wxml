@@ -56,17 +56,17 @@
     <view wx:if="{{saleError}}" class="error">{{saleError}}</view>
     <button wx:if="{{error || scheduleError || saleError}}" class="secondary" bindtap="refresh">重新加载</button>
     <view wx:if="{{upcoming.length}}" class="section">即将开售</view>
-    <view class="booking-card sale-card" wx:for="{{upcoming}}" wx:key="id" role="button" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage">
+    <view class="booking-card sale-card {{item.courseCover ? '' : 'sale-card-no-photo'}}" wx:for="{{upcoming}}" wx:key="id" role="button" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage">
       <view class="card-media">
         <image wx:if="{{item.courseCover}}" class="booking-photo" src="{{item.courseCover}}" mode="aspectFill" data-id="{{item.id}}" data-source="{{item.courseCover}}" data-section="upcoming" binderror="photoFailed" />
         <image wx:else class="card-photo-empty" src="/assets/icons/tab-booking-default.png" mode="aspectFit" />
       </view>
       <view class="card-copy">
-        <view class="card-time">{{item.remaining || '已开售'}}</view>
+        <view class="sale-countdown"><text wx:if="{{item.remaining}}" class="sale-countdown-label">距开售</text><text>{{item.remaining || '已开售'}}</text></view>
         <view class="card-course">{{item.courseName}}</view>
-        <view class="sale-date">开售 {{item.saleTime}}</view>
-        <view class="sale-date">上课 {{item.startTime}}</view>
-        <view class="sale-date">{{item.venueName}}</view>
+        <view wx:if="{{item.saleLabel}}" class="sale-date">开售 {{item.saleLabel}}</view>
+        <view wx:if="{{item.startLabel}}" class="sale-date">上课 {{item.startLabel}}</view>
+        <view wx:if="{{item.venueName}}" class="sale-date sale-venue">{{item.venueName}}</view>
       </view>
       <view class="card-arrow"><image src="/assets/icons/next-dark.svg" mode="aspectFit" /></view>
     </view>

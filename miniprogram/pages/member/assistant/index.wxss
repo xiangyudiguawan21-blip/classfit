@@ -59,3 +59,5 @@ page { height: 100%; background: #f1efeb; }
 .starter button { display:flex; align-items:center; justify-content:space-between; gap:16rpx; width:100%; margin-top:14rpx; padding:20rpx; border-radius:14rpx; background:#f1efeb; font-size:27rpx; text-align:left; }
 .composer { flex:none; }
 .keyboard-open .composer { padding-bottom:16rpx; }
+
+.session-record .session-activity { margin-top:10rpx; font-size:21rpx; }

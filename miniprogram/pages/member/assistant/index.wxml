@@ -21,6 +21,7 @@
       <button wx:for="{{sessions}}" wx:key="sessionId" class="session-record {{item.sessionId === sessionId ? 'current' : ''}}" data-id="{{item.sessionId}}" data-title="{{item.title}}" bindtap="selectSession">
         <view class="session-record-heading"><view>{{item.title || '未命名会话'}}</view><text wx:if="{{item.sessionId === sessionId}}">当前会话</text></view>
         <text>{{item.lastMessage || '暂无消息'}}</text>
+        <text wx:if="{{item.activityLabel}}" class="session-activity">{{item.activityLabel}}</text>
       </button>
       <button wx:if="{{sessionMore}}" class="more" disabled="{{sessionLoading}}" bindtap="moreSessions">更多会话</button>
       <button wx:if="{{error}}" class="more" disabled="{{sessionLoading}}" bindtap="reloadSessions">重试</button>
