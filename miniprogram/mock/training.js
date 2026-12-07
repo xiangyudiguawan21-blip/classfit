@@ -48,10 +48,10 @@ function calendar(owner, month, now) {
     for (const offset of [0, 1, 2, 3, 6, 9, 12, 15]) {
       const date = shanghaiTime(now - offset * day).slice(0, 10)
       if (date.startsWith(month)) rows.push({ courseName: offset % 2 ? '力量入门' : '燃脂搏击',
-        coachName: 'Leo', venueName: '滨江场馆', startTime: date + ' 19:30:00', status: 3, durationMinutes: 60 })
+        coachName: 'Leo', venueName: '滨江场馆', startTime: date + ' 19:30:00', endTime: date + ' 20:30:00', status: 3, durationMinutes: 60 })
     }
     rows.push({ courseName: '体能基础', coachName: '林教练', venueName: '城西场馆',
-      startTime: today + ' 20:30:00', status: 1, durationMinutes: 45 })
+      startTime: today + ' 20:30:00', endTime: today + ' 21:15:00', status: 1, durationMinutes: 45 })
   }
   const days = Array.from({ length: count }, (_, index) => {
     const date = month + '-' + String(index + 1).padStart(2, '0')

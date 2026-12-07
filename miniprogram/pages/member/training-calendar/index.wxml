@@ -1,5 +1,5 @@
 <import src="../../transaction.wxml" />
-<view wx:if="{{authorized}}" class="activity">
+<view wx:if="{{authorized}}" class="activity calendar-page">
   <view class="activity-card activity-row month-label">
     <button disabled="{{!prev || loading}}" data-offset="-1" bindtap="shift">‹ 上月</button><text>{{monthLabel}}</text>
     <button disabled="{{!next || loading}}" data-offset="1" bindtap="shift">下月 ›</button>
@@ -20,7 +20,7 @@
   <view wx:if="{{days.length}}" class="activity-heading">{{dateLabel}}训练记录</view>
   <view wx:if="{{days.length && !items.length}}" class="activity-card activity-note">当天暂无训练记录。</view>
   <view wx:for="{{items}}" wx:key="key" class="activity-card activity-row" data-url="{{item.url}}" bindtap="openPage">
-    <view class="activity-copy"><view class="activity-title">{{item.courseName}}</view><view class="activity-note">{{item.time}} · {{item.venueName}} · {{item.coachName}}</view></view>
+    <view class="activity-copy"><view class="activity-title">{{item.courseName}}</view><view class="activity-note">{{item.summary}}</view></view>
     <text wx:if="{{item.badge}}" class="activity-badge {{item.badge.tone}}">{{item.badge.label}}</text>
   </view>
 </view>

@@ -32,8 +32,8 @@ Page({
       const lead = (new Date(month + '-01T00:00:00Z').getUTCDay() + 6) % 7
       const blanks = Array.from({ length: lead }, (_, index) => ({ date: 'blank-' + index, blank: true }))
       const selected = days.find((day) => day.date === this.data.date)
-      this.setData({ days: blanks.concat(days.map((day) => ({ ...day, number: Number(day.date.slice(8)) }))), stats,
-        items: this.displayItems(selected) })
+      this.setData({ days: blanks.concat(days.map((day) => ({ ...day, number: Number(day.date.slice(8)) }))), stats })
+      await this.showDay(selected, date)
     } catch (error) {
       if (this.query === token) this.setData({ error: error.message })
     } finally {
@@ -41,13 +41,31 @@ Page({
     }
   },
   displayItems(day) {
-    return (day?.items || []).map((item, index) => ({ ...item, key: item.bookingId || 'demo-' + index, time: clockLabel(item.startTime), badge: bookingStatuses[item.status],
+    return (day?.items || []).map((item, index) => ({ ...item, key: item.bookingId || 'demo-' + index,
+      summary: [[clockLabel(item.startTime), clockLabel(item.endTime)].filter(Boolean).join('–'), item.venueName, item.coachName].filter(Boolean).join(' · '),
+      badge: bookingStatuses[item.status],
       url: item.bookingId ? pageUrl('member/reservation', { id: item.bookingId }) : '' }))
   },
   pick(event) {
     const { date } = event.currentTarget.dataset
     const day = this.data.days.find((entry) => entry.date === date && !entry.blank)
-    if (day) this.setData({ date, dateLabel: dayLabel(date), items: this.displayItems(day) })
+    if (day) return this.showDay(day, date)
+  },
+  async showDay(day, date) {
+    const items = this.displayItems(day)
+    this.setData({ date, dateLabel: dayLabel(date), items })
+    if (!day?.items.some((item) => item.bookingId && !item.endTime)) return
+    const query = this.query
+    const filled = await Promise.all(day.items.map(async (item) => {
+      if (item.endTime || !item.bookingId) return item
+      try {
+        const { schedule } = await request({ path: '/booking/' + encodeURIComponent(item.bookingId) })
+        return { ...item, endTime: schedule?.endTime }
+      } catch (_) {
+        return item
+      }
+    }))
+    if (this.query === query && this.data.date === date) this.setData({ items: this.displayItems({ items: filled }) })
   },
   openPage(event) { if (event.currentTarget.dataset.url) openPage(event) },
 })

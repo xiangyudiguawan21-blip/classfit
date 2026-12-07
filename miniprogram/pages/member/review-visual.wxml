@@ -1,0 +1,8 @@
+<template name="review-stars">
+  <view class="review-stars" aria-label="{{rating}} 星">
+    <block wx:for="{{stars}}" wx:key="*this">
+      <button wx:if="{{editable}}" class="review-star {{item <= rating ? 'filled' : ''}}" disabled="{{disabled}}" aria-label="{{item}} 星" data-rating="{{item}}" bindtap="rate">★</button>
+      <text wx:else class="review-star {{item <= rating ? 'filled' : ''}}">★</text>
+    </block>
+  </view>
+</template>

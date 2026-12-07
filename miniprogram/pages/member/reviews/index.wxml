@@ -1,18 +1,34 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">{{mine ? '我的评价' : '课程评价'}}</view>
+<import src="../review-visual.wxml" />
+<view class="activity" wx:if="{{authorized}}">
+  <view class="activity-heading">{{mine ? '我的评价' : '公开评价'}}</view>
   <view class="inline">
-    <picker disabled="{{loading}}" range="{{mine ? statuses : ratings}}" value="{{filter}}" data-field="filter" bindchange="filter"><view class="input">{{mine ? statuses[filter] : ratings[filter]}}</view></picker>
-    <picker wx:if="{{!mine}}" disabled="{{loading}}" range="{{sorts}}" value="{{sort}}" data-field="sort" bindchange="filter"><view class="input">{{sorts[sort]}}</view></picker>
+    <picker disabled="{{loading}}" range="{{mine ? statuses : ratings}}" value="{{filter}}" data-field="filter" bindchange="filter"><view class="input">{{mine ? statuses[filter] : ratings[filter]}} ⌄</view></picker>
+    <picker wx:if="{{!mine}}" disabled="{{loading}}" range="{{sorts}}" value="{{sort}}" data-field="sort" bindchange="filter"><view class="input">{{sorts[sort]}} ⌄</view></picker>
+    <view wx:if="{{!mine}}" class="inline"><text class="muted">仅看有图</text><switch color="#8aa800" checked="{{hasImage}}" disabled="{{loading}}" data-field="hasImage" bindchange="filter" /></view>
   </view>
-  <view wx:if="{{!mine}}" class="inline"><text>仅看有图评价</text><switch checked="{{hasImage}}" disabled="{{loading}}" data-field="hasImage" bindchange="filter" /></view>
-  <view class="panel stack" wx:for="{{records}}" wx:key="id">
-    <view class="row-title">{{mine ? item.courseName : item.anonymous ? '匿名会员' : item.nickname || '会员'}} · {{item.rating}} 星</view>
-    <view wx:if="{{mine}}">{{item.stateLabel}}<text wx:if="{{item.hiddenReason}}"> · {{item.hiddenReason}}</text></view>
-    <view wx:if="{{item.content}}">{{item.content}}</view>
-    <view wx:if="{{item.tagText}}" class="muted">{{item.tagText}}</view>
-    <view class="muted">{{item.createTime}}</view>
+  <view class="activity-card stack review-row" wx:for="{{records}}" wx:key="id" wx:for-item="row">
+    <view class="activity-row">
+      <view class="activity-title">{{mine ? row.courseName : row.anonymous ? '匿名会员' : row.nickname || '会员'}}</view>
+      <text wx:if="{{mine}}" class="activity-badge {{row.tone}}">{{row.stateLabel}}</text>
+    </view>
+    <view class="activity-row">
+      <template is="review-stars" data="{{stars, rating: row.rating}}" />
+      <text class="muted">{{row.rating}} 分</text>
+    </view>
+    <view wx:if="{{row.content}}" class="review-copy">{{row.content}}</view>
+    <view wx:if="{{row.tags.length}}" class="review-tags"><text wx:for="{{row.tags}}" wx:key="*this" class="review-chip">{{item}}</text></view>
+    <view wx:if="{{row.images.length}}" class="review-pictures">
+      <image wx:for="{{row.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-id="{{row.id}}" data-src="{{item}}" bindtap="previewImages" />
+    </view>
+    <text wx:if="{{row.hiddenReason}}" class="error">{{row.hiddenReason}}</text>
+    <view class="activity-row muted"><text wx:if="{{mine && row.coachName}}">{{row.coachName}}</text><text>{{row.createTime}}</text></view>
   </view>
-  <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
+  <template is="feedback" data="{{loading,error}}" />
+  <view wx:if="{{!records.length && !loading && !error}}" class="activity-card review-empty">
+    <view class="activity-note">{{filter || hasImage ? '暂无符合条件的评价' : mine ? '还没有发表评价，完成课程后可在预约详情中评价。' : '暂无公开评价'}}</view>
+    <button wx:if="{{mine && !filter}}" class="activity-button" bindtap="reservations">前往我的预约</button>
+  </view>
+  <button wx:if="{{error}}" class="activity-button outline" bindtap="refresh">重试</button>
+  <button wx:if="{{more}}" class="activity-button outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
 </view>

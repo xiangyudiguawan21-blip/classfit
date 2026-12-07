@@ -9,7 +9,10 @@
     <picker wx:if="{{tab === 'center'}}" disabled="{{loading || !!receiving || !!retryId}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input">{{types[type]}} ⌄</view></picker>
     <picker wx:else disabled="{{loading}}" range="{{inactiveStatuses}}" value="{{status}}" data-field="status" bindchange="filter"><view class="input">{{inactiveStatuses[status]}} ⌄</view></picker>
   </view>
-  <view wx:if="{{notice}}" class="tx-note positive" role="status">{{notice}}</view>
+  <view wx:if="{{notice && tab !== 'inactive'}}" class="tx-note positive coupon-feedback" role="status">
+    <text>{{notice}}</text>
+    <button wx:if="{{tab === 'center'}}" class="tx-outline asset-button" disabled="{{loading || !!receiving}}" data-tab="available" bindtap="switchList">查看可使用</button>
+  </view>
   <view wx:if="{{actionError}}" class="tx-note error" role="alert">{{actionError}}</view>
   <block wx:if="{{mine}}">
     <view class="coupon-ticket {{item.status !== 0 ? 'inactive' : ''}}" wx:for="{{records}}" wx:key="id">
@@ -24,7 +27,10 @@
   <block wx:else>
     <template is="coupon-offer" wx:for="{{records}}" wx:key="id" data="{{item, loading, receiving, retryId}}" />
   </block>
-  <view wx:if="{{!loading && !error && !records.length}}" class="tx-card asset-empty muted">{{tab === 'available' ? '暂无可使用优惠券' : tab === 'inactive' ? '暂无失效优惠券' : '暂无可领取优惠券'}}</view>
+  <view wx:if="{{!loading && !error && !records.length}}" class="tx-card asset-empty coupon-empty muted">
+    <text>{{tab === 'available' ? '暂无可使用优惠券' : tab === 'inactive' ? '暂无失效优惠券' : '暂无可领取优惠券'}}</text>
+    <button wx:if="{{tab === 'available'}}" class="account-primary asset-button" disabled="{{!!receiving || !!retryId}}" data-tab="center" bindtap="switchList">前往领券中心</button>
+  </view>
   <template is="feedback" data="{{loading, error}}" />
   <button wx:if="{{more}}" class="tx-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
   <button wx:if="{{error}}" class="tx-outline" disabled="{{loading}}" bindtap="refresh">重试</button>

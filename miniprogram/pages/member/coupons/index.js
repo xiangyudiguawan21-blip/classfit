@@ -63,7 +63,7 @@ listPage({
       try {
         const coupon = await this.operation()
         this.operation = null
-        this.setData({ retryId: '', notice: '已领取「' + coupon.name + '」，可在可使用列表查看' })
+        this.setData({ retryId: '', notice: '已领取「' + coupon.name + '」' })
         await this.refresh()
       } catch (error) {
         const retry = !error.code || error.code === 1208

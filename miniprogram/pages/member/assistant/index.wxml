@@ -6,7 +6,7 @@
   </view>
 </template>
 
-<view class="assistant-screen" wx:if="{{authorized}}">
+<view class="assistant-screen {{keyboardHeight ? 'keyboard-open' : ''}}" style="{{keyboardHeight ? 'height:calc(100% - ' + keyboardHeight + 'px)' : ''}}" wx:if="{{authorized}}">
   <view class="session-bar">
     <button class="session-current" aria-label="查看会话列表" bindtap="toggleSessions">当前会话 · {{title}} {{listOpen ? '⌃' : '⌄'}}</button>
     <button class="session-action strong" disabled="{{busy || loading}}" bindtap="newSession">新会话</button>
@@ -15,10 +15,12 @@
 
   <scroll-view wx:if="{{listOpen}}" class="feed" scroll-y>
     <view class="feed-inner">
+      <view class="history-heading"><text>历史会话</text><button bindtap="closeSessions">关闭</button></view>
       <view class="empty" wx:if="{{sessionLoading}}">正在读取会话…</view>
       <view class="empty" wx:if="{{!sessions.length && !sessionLoading && !error}}">暂无历史会话</view>
-      <button wx:for="{{sessions}}" wx:key="sessionId" class="session-record" data-id="{{item.sessionId}}" data-title="{{item.title}}" bindtap="selectSession">
-        <view>{{item.title}}</view><text>{{item.lastMessage}}</text>
+      <button wx:for="{{sessions}}" wx:key="sessionId" class="session-record {{item.sessionId === sessionId ? 'current' : ''}}" data-id="{{item.sessionId}}" data-title="{{item.title}}" bindtap="selectSession">
+        <view class="session-record-heading"><view>{{item.title || '未命名会话'}}</view><text wx:if="{{item.sessionId === sessionId}}">当前会话</text></view>
+        <text>{{item.lastMessage || '暂无消息'}}</text>
       </button>
       <button wx:if="{{sessionMore}}" class="more" disabled="{{sessionLoading}}" bindtap="moreSessions">更多会话</button>
       <button wx:if="{{error}}" class="more" disabled="{{sessionLoading}}" bindtap="reloadSessions">重试</button>
@@ -29,7 +31,10 @@
   <scroll-view wx:else class="feed" scroll-y scroll-into-view="{{scrollTarget}}">
     <view class="feed-inner">
       <button wx:if="{{historyMore}}" class="more" disabled="{{loading || busy}}" bindtap="older">查看更早消息</button>
-      <view wx:if="{{!messages.length && !live && !loading}}" class="empty">想了解哪门课程，或做一份训练计划？</view>
+      <view wx:if="{{!messages.length && !live && !loading}}" class="starter">
+        <view class="strong">想了解什么？</view>
+        <button wx:for="{{starterQuestions}}" wx:key="*this" data-text="{{item}}" bindtap="suggest">{{item}} <text>›</text></button>
+      </view>
       <view class="chat-note" wx:if="{{loading}}">正在读取会话…</view>
       <view class="chat-note" wx:if="{{error}}">{{error}}</view>
       <block wx:for="{{messages}}" wx:key="messageId" wx:for-item="row">
@@ -74,7 +79,7 @@
   </scroll-view>
 
   <view class="composer" wx:if="{{!listOpen}}">
-    <input value="{{input}}" maxlength="2000" confirm-type="send" placeholder="输入你的训练目标、需求或问题…" bindinput="changeInput" bindconfirm="send" />
+    <input value="{{input}}" maxlength="2000" confirm-type="send" adjust-position="{{false}}" bindkeyboardheightchange="keyboardChanged" placeholder="输入你的训练目标、需求或问题…" bindinput="changeInput" bindconfirm="send" />
     <button class="lime send" aria-label="发送" disabled="{{busy || loading || !input}}" bindtap="send">➤</button>
   </view>
 </view>

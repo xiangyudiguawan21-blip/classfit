@@ -1,21 +1,34 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack">
-  <view class="title">课后评价</view>
-  <template is="feedback" data="{{loading, error}}" />
-  <button wx:if="{{!booking && error}}" class="secondary" bindtap="refresh">重试</button>
-  <view wx:if="{{booking}}" class="row-title">{{booking.schedule.courseName}}</view>
-  <view class="panel stack" wx:if="{{booking && booking.canReview}}">
-    <view>课程评分</view>
-    <view class="inline">
-      <button wx:for="{{stars}}" wx:key="*this" class="{{item === rating ? 'primary' : 'secondary'}}" disabled="{{submitting}}" data-rating="{{item}}" bindtap="rate">{{item}} 星</button>
+<import src="../review-visual.wxml" />
+<view class="activity {{booking.canReview ? 'actions-space' : ''}}">
+  <template is="feedback" data="{{loading,error}}" />
+  <button wx:if="{{!booking && error}}" class="activity-button outline" bindtap="refresh">重试</button>
+  <view wx:if="{{booking}}" class="activity-dark activity-row">
+    <view class="activity-copy">
+      <view class="activity-title">{{booking.schedule.courseName}}</view>
+      <view class="activity-note">{{booking.schedule.venueName}} · {{booking.schedule.coachName}}</view>
     </view>
-    <textarea class="input" maxlength="500" value="{{content}}" placeholder="分享上课感受（选填）" data-field="content" disabled="{{submitting}}" bindinput="input" />
-    <input class="input" maxlength="60" value="{{tags}}" placeholder="标签用逗号分隔（选填）" data-field="tags" disabled="{{submitting}}" bindinput="input" />
-    <view class="inline"><text>匿名评价</text><switch checked="{{anonymous}}" disabled="{{submitting}}" bindchange="toggle" /></view>
-    <button class="primary" loading="{{submitting}}" disabled="{{submitting || loading}}" bindtap="submit">提交评价</button>
+    <text wx:if="{{booking.status === 3}}" class="activity-badge good">已完成</text>
   </view>
-  <view class="panel stack" wx:elif="{{booking}}">
+  <view class="activity-card stack" wx:if="{{booking.canReview}}">
+    <view class="activity-heading">课程体验评分</view>
+    <view class="activity-row">
+      <template is="review-stars" data="{{stars,rating,editable:true,disabled:submitting}}" />
+      <text wx:if="{{rating}}" class="muted">{{rating}} 分</text>
+    </view>
+    <view>印象标签（最多选 5 项）</view>
+    <view class="review-tags">
+      <button wx:for="{{tagChoices}}" wx:key="*this" class="review-chip {{pickedTags[item] ? 'selected' : ''}}" data-tag="{{item}}" disabled="{{submitting}}" bindtap="pickTag">{{item}}</button>
+    </view>
+    <view>评价正文（选填，500 字以内）</view>
+    <textarea class="input review-form-body" maxlength="500" value="{{content}}" placeholder="分享上课感受" data-field="content" disabled="{{submitting}}" bindinput="input" />
+    <view class="inline"><text>匿名评价</text><switch color="#8aa800" checked="{{anonymous}}" disabled="{{submitting}}" bindchange="toggle" /></view>
+  </view>
+  <view wx:elif="{{booking}}" class="activity-card stack">
     <view>{{notice || '当前预约不可评价。'}}</view>
-    <button class="secondary" data-url="/pages/member/reviews/index" bindtap="openPage">查看我的评价</button>
+    <button class="activity-button outline" data-url="/pages/member/reviews/index" bindtap="openPage">查看我的评价</button>
+  </view>
+  <view wx:if="{{booking.canReview}}" class="activity-fixed">
+    <button class="activity-button" loading="{{submitting}}" disabled="{{submitting || loading}}" bindtap="submit">提交评价</button>
   </view>
 </view>

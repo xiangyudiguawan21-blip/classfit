@@ -14,6 +14,7 @@ const tools = {
   query_fitness_knowledge: '正在查询训练资料…',
   build_plan_draft: '正在整理训练计划…',
 }
+const starterQuestions = ['搏击和瑜伽课程有什么区别？', '训练后怎么拉伸？', '帮我制定每周三次的减脂训练计划']
 const failures = {
   1001: '登录已过期，请重新登录',
   1003: '请检查问题内容后重试',
@@ -26,7 +27,7 @@ Page({
     authorized: false, title: '新会话', sessionId: '', messages: [], draft: null, input: '',
     sessions: [], listOpen: false, sessionMore: false, historyMore: false, sessionLoading: false,
     loading: false, busy: false, failed: false, notice: '', status: '', error: '', suggestions: [],
-    live: null, scrollTarget: '',
+    live: null, scrollTarget: '', starterQuestions, keyboardHeight: 0,
   },
   onShow() {
     const owner = requireRole(0)
@@ -83,8 +84,13 @@ Page({
   },
   async toggleSessions() {
     const listOpen = !this.data.listOpen
-    this.setData({ listOpen })
+    this.setData({ listOpen, keyboardHeight: 0 })
+    if (listOpen) wx.hideKeyboard?.()
     if (listOpen) return this.fetchSessions(1)
+  },
+  closeSessions() { this.setData({ listOpen: false }) },
+  keyboardChanged({ detail }) {
+    this.setData({ keyboardHeight: detail.height || 0, scrollTarget: this.data.scrollTarget === 'latest' ? 'latest-end' : 'latest' })
   },
   reloadSessions() { return this.fetchSessions(1) },
   moreSessions() { return this.fetchSessions(this.sessionPage + 1) },

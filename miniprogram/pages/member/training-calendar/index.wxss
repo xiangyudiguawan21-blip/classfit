@@ -13,3 +13,6 @@
 .calendar-cell.selected { background:#ccff00; font-weight:750; }
 .calendar-dot { width:9rpx; height:9rpx; border-radius:50%; background:#99bc00; }
 .selected .calendar-dot { background:#141414; }
+
+.calendar-page { padding-bottom:calc(68rpx + env(safe-area-inset-bottom)); }
+.calendar-page .activity-badge { min-width:96rpx; text-align:center; }

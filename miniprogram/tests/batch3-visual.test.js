@@ -109,3 +109,45 @@ test('约课滚动区避开胶囊，开售列表按课型筛选且与上课日�
   assert.deepEqual(home.data.upcoming, [])
   env.MOCK_TRANSACTION_SCENARIO = 'standard'
 })
+
+test('返修 Mock 的公开评价支持评分排序和有图筛选，且本人能看到已公开状态', async () => {
+  env.MOCK_TRANSACTION_SCENARIO = 'member-repair'
+  try {
+    await login({ phone: '13800000003', password: 'ClassFit@123' })
+    const mine = mount('reviews')
+    await mine.onShow()
+    assert.equal(mine.data.records[0].stateLabel, '已公开')
+    mine.onLoad({ courseId: '1847362910283746601' })
+    await mine.onShow()
+    assert.deepEqual(mine.data.records.map((row) => row.rating), [4, 5])
+    await mine.filter({ currentTarget: { dataset: { field: 'sort' } }, detail: { value: '1' } })
+    assert.deepEqual(mine.data.records.map((row) => row.rating), [5, 4])
+    await mine.filter({ currentTarget: { dataset: { field: 'hasImage' } }, detail: { value: true } })
+    assert.deepEqual(mine.data.records.map((row) => row.rating), [4])
+  } finally { env.MOCK_TRANSACTION_SCENARIO = 'standard' }
+})
+
+test('训练日历展示已有起止时间，切换到无记录月份显示空态', async () => {
+  const calendar = mount('training-calendar')
+  await calendar.onShow()
+  assert.ok(calendar.data.items.some((item) => item.summary.startsWith('19:30–20:30')))
+  await calendar.shift({ currentTarget: { dataset: { offset: 1 } } })
+  const empty = calendar.data.days.find((day) => !day.hasTraining && !day.blank)
+  await calendar.pick({ currentTarget: { dataset: { date: empty.date } } })
+  assert.deepEqual(calendar.data.items, [])
+})
+
+test('课程助手 Mock 按问候或拉伸回答，问候不引用训练资料', async () => {
+  const { start } = require('../mock/chat')
+  const run = (message) => new Promise((resolve, reject) => {
+    const events = []
+    start('1847362910283746305', { message }, (event) => {
+      events.push(event)
+      if (event.type === 'done') resolve(events)
+    }, reject)
+  })
+  const [hello, stretch] = await Promise.all([run('你好！'), run('训练后怎么拉伸？')])
+  assert.match(hello.find((event) => event.type === 'answer').data.delta, /^你好/)
+  assert.ok(!hello.some((event) => ['tool_call', 'tool_result', 'plan'].includes(event.type)))
+  assert.match(stretch.find((event) => event.type === 'tool_result').data.result.sources[0].title, /拉伸指南/)
+})

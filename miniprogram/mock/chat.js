@@ -44,14 +44,32 @@ function start(owner, { sessionId: previous, message }, emit, disconnected) {
   const trigger = owner + ':' + message
   const interrupt = message.includes('模拟断线') && !interruptedPrompts.has(trigger)
   const plan = /计划|模拟断线/.test(message)
-  const tool = plan ? 'build_plan_draft' : 'query_fitness_knowledge'
-  const sources = plan ? [] : [{ docId: 'mock_training_guide', title: '训练后拉伸指南（Mock）', score: 0.91 }]
-  const intro = plan ? '好的！根据你的训练目标，我建议每周安排三次课程。' : '训练结束后可以从缓和活动开始，'
-  const followUp = plan ? '可以先核对训练草稿，确认后再创建正式计划。' : '再按自己的活动范围进行轻柔拉伸。'
+  const stretching = /拉伸|放松|训练后/.test(message)
+  const compare = /搏击|瑜伽/.test(message)
+  const greeting = /^(?:你好(?:呀|啊|吗)?|您好|嗨|哈喽|hello|hi)[！!。？?～~\s]*$/i.test(message.trim())
+  const tool = plan ? 'build_plan_draft' : stretching ? 'query_fitness_knowledge' : ''
+  const sources = stretching && !plan ? [{ docId: 'mock_training_guide', title: '训练后拉伸指南（Mock）', score: 0.91 }] : []
+  let intro = '你想了解哪类课程、上课时段，还是想制定训练计划？'
+  let followUp = ''
+  if (plan) {
+    intro = '好的！根据你的训练目标，我建议每周安排三次课程。'
+    followUp = '可以先核对训练草稿，确认后再创建正式计划。'
+  } else if (greeting) {
+    intro = '你好！我可以帮你了解课程、比较课型，或拟一份训练计划。'
+    followUp = '今天想先聊什么？'
+  } else if (stretching) {
+    intro = '训练结束后可以从缓和活动开始，'
+    followUp = '再按自己的活动范围进行轻柔拉伸。'
+  } else if (compare) {
+    intro = '搏击课以拳腿动作和间歇训练为主，瑜伽课更侧重呼吸、活动度和控制。'
+    followUp = '可以在课程库按课型查看课程简介。'
+  }
   let index = 0
   const steps = [
-    () => emit({ type: 'tool_call', data: { tool } }),
-    () => emit({ type: 'tool_result', data: { tool, result: { sources } } }),
+    ...(tool ? [
+      () => emit({ type: 'tool_call', data: { tool } }),
+      () => emit({ type: 'tool_result', data: { tool, result: { sources } } }),
+    ] : []),
     () => emit({ type: 'answer', data: { delta: intro } }),
     () => {
       if (interrupt) {
@@ -60,7 +78,7 @@ function start(owner, { sessionId: previous, message }, emit, disconnected) {
         disconnected()
         return
       }
-      emit({ type: 'answer', data: { delta: followUp } })
+      if (followUp) emit({ type: 'answer', data: { delta: followUp } })
       if (plan) emit({ type: 'plan', data: createFixture(owner, Date.now()) })
     },
     () => {
@@ -70,7 +88,7 @@ function start(owner, { sessionId: previous, message }, emit, disconnected) {
         { messageId, role: 'assistant', content: intro + followUp, sources, createTime })
       row.lastActiveTime = createTime
       conversations.set(sessionId, row)
-      emit({ type: 'done', data: { sessionId, messageId, suggestions: ['如何安排训练后的拉伸？'] } })
+      emit({ type: 'done', data: { sessionId, messageId, suggestions: stretching ? [] : ['训练后怎么拉伸？'] } })
       clearInterval(timer)
     },
   ]

@@ -1,3 +1,4 @@
+const env = require('../config/env')
 const { paginate } = require('./catalog')
 const { bookings } = require('./booking')
 const { shanghaiTime } = require('../services/transaction-time')
@@ -9,10 +10,18 @@ const reviews = [{
 }]
 let serial = 0
 
+function visibleReviews() {
+  if (env.MOCK_TRANSACTION_SCENARIO !== 'member-repair') return reviews
+  return reviews.concat({ ...reviews.find((row) => row.id === '1847362910283747301'),
+    id: '1847362910283747302', userId: '1847362910283746305', nickname: '演示会员',
+    rating: 4, content: '节奏清晰，练完有充足时间放松。', tags: ['节奏清晰', '强度适中'],
+    images: ['/assets/account/boxing-reservation.png'], createTime: shanghaiTime(Date.now() - 3600000) })
+}
+
 function hasReview(bookingId) { return reviews.some((row) => row.bookingId === bookingId) }
 
 function publicReviews(query, owner) {
-  const matches = reviews.filter((row) => row.status === 1 && (!query.courseId || row.courseId === query.courseId) &&
+  const matches = visibleReviews().filter((row) => row.status === 1 && (!query.courseId || row.courseId === query.courseId) &&
     (!query.coachId || row.coachId === query.coachId) && (!query.rating || String(row.rating) === query.rating) &&
     (query.hasImage !== 'true' || row.images?.length)).sort((a, b) =>
     (query.sortBy === 'rating' ? b.rating - a.rating : 0) || b.createTime.localeCompare(a.createTime) || b.id.localeCompare(a.id))
@@ -27,7 +36,7 @@ function reviewsResponse({ path, method, query, data, owner, response, ok, now }
   }
   if (path === '/review/my' && method === 'GET') {
     if (owner.role !== 0) return response(1002, '仅会员可访问')
-    return ok(paginate(reviews.filter((row) => row.userId === owner.userId &&
+    return ok(paginate(visibleReviews().filter((row) => row.userId === owner.userId &&
       (query.status === undefined || String(row.status) === query.status)).map(({ userId, ...row }) => row), query))
   }
   if (path !== '/review' || method !== 'POST') return
