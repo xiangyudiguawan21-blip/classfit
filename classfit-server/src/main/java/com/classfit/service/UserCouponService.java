@@ -85,20 +85,35 @@ public class UserCouponService {
         }
         stock.limitRequests(userId);
         stock.lockClaim(userId, couponId);
+        LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+        Coupon template = lockIssuableTemplate(couponId, now);
+        Issued issued = issue(template, userId, 1, now);
+        UserCoupon row = issued.coupon();
+        return new Received(row.getId(), couponId, template.getName(), template.getType(), template.getThresholdAmount(),
+                template.getDiscountAmount(), template.getValidDays(), row.getExpiredAt(), now, issued.remaining());
+    }
+
+    Coupon lockIssuableTemplate(long couponId, LocalDateTime now) {
         Coupon template = coupons.selectOne(Wrappers.<Coupon>lambdaQuery()
                 .eq(Coupon::getId, couponId).last("FOR UPDATE"));
-        LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         if (template == null || template.getStatus() != 1
                 || template.getStartTime() != null && template.getStartTime().isAfter(now)
                 || template.getEndTime() != null && !template.getEndTime().isAfter(now)) {
             throw new BusinessException(1401, "该券已停止发放");
         }
+        return template;
+    }
+
+    record Issued(UserCoupon coupon, int remaining) {}
+
+    Issued issue(Coupon template, long userId, int source, LocalDateTime now) {
+        long couponId = template.getId();
         long count = userCoupons.selectCount(Wrappers.<UserCoupon>lambdaQuery()
                 .eq(UserCoupon::getCouponId, couponId).eq(UserCoupon::getUserId, userId));
         if (count >= template.getPerUserLimit()) {
             throw new BusinessException(1401, "每人限领 " + template.getPerUserLimit() + " 张，您已领满");
         }
-        int left = stock.take(template);
+        int remaining = stock.take(template);
         int updated = jdbc.update("""
                 UPDATE coupon SET issued_num = issued_num + 1
                 WHERE id = ? AND deleted = 0 AND status = 1 AND (total_num = 0 OR issued_num < total_num)
@@ -111,14 +126,13 @@ public class UserCouponService {
         row.setUserId(userId);
         row.setCouponId(couponId);
         row.setStatus(0);
-        row.setSource(1);
+        row.setSource(source);
         row.setReceivedAt(now);
         // 历史模板允许 valid_days=0 且无截止时间，按数据库可表示的上限保留其无限期语义。
         row.setExpiredAt(template.getValidDays() > 0 ? now.plusDays(template.getValidDays())
                 : template.getEndTime() == null ? LocalDateTime.of(9999, 12, 31, 23, 59, 59) : template.getEndTime());
         userCoupons.insert(row);
-        return new Received(row.getId(), couponId, template.getName(), template.getType(), template.getThresholdAmount(),
-                template.getDiscountAmount(), template.getValidDays(), row.getExpiredAt(), now, left);
+        return new Issued(row, remaining);
     }
 
     public PageResult<Owned> mine(MyQuery dto) {
