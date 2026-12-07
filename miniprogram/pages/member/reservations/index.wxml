@@ -1,14 +1,7 @@
 <import src="../../transaction.wxml" />
-<view wx:if="{{authorized}}" class="records-screen">
-  <view class="account-hero records-hero">
-    <image class="records-hero-photo" src="/assets/account/reservations-hero.png" mode="aspectFill" />
-    <view class="hero-shade"></view><view class="hero-lime"></view>
-    <view class="hero-copy">
-      <button class="hero-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息<text wx:if="{{unread}}" class="unread-dot"></text></button>
-      <view class="records-subtitle">近期课程与候补安排</view>
-    </view>
-    <view class="hero-edge"></view>
-  </view>
+<view wx:if="{{authorized}}" class="member-tab-host" style="height:{{topInset || 48}}px"></view>
+<scroll-view wx:if="{{authorized}}" class="member-tab-scroll records-screen" scroll-y style="height: {{contentHeight ? contentHeight + 'px' : 'calc(100vh - ' + (topInset || 48) + 'px)'}}">
+  <template is="member-tab-hero" data="{{title: '我的预约', photo: '/assets/account/reservations-hero.png', subtitle: '近期课程与候补安排', unread}}" />
   <view class="records-content">
     <view class="records-tabs">
       <button wx:for="{{sections}}" wx:key="label" class="records-tab {{section === index ? 'selected' : ''}}" data-section="{{index}}" disabled="{{loading}}" bindtap="chooseSection">{{item.label}}</button>
@@ -46,4 +39,4 @@
       <text class="orders-next">›</text>
     </button>
   </view>
-</view>
+</scroll-view>

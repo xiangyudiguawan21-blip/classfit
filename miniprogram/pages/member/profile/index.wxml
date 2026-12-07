@@ -1,28 +1,14 @@
-<view wx:if="{{authorized}}" class="profile-screen">
-  <view class="account-hero profile-hero">
-    <image class="profile-photo" src="/assets/account/profile-hero.png" mode="aspectFill" />
-    <view class="hero-shade"></view><view class="hero-lime"></view>
-    <view class="hero-copy profile-copy">
-      <view class="profile-brand">
-        <text class="account-heading wordmark">ClassFit</text>
-        <button class="hero-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息<text wx:if="{{unread}}" class="profile-unread">{{unread > 99 ? '99+' : unread}}</text></button>
-      </view>
-      <view class="account-heading profile-title">我的</view>
-      <view class="profile-identity">
-        <view class="profile-avatar"><image src="/assets/icons/user-dark.svg" mode="aspectFit" /></view>
-        <view class="profile-identity-copy"><view>{{nickname || '会员'}}</view><text wx:if="{{nickname}}">会员</text></view>
-      </view>
-    </view>
-    <view class="hero-edge"></view>
-  </view>
-
+<import src="../../transaction.wxml" />
+<view wx:if="{{authorized}}" class="member-tab-host" style="height:{{topInset || 48}}px"></view>
+<scroll-view wx:if="{{authorized}}" class="member-tab-scroll profile-screen" scroll-y style="height: {{contentHeight ? contentHeight + 'px' : 'calc(100vh - ' + (topInset || 48) + 'px)'}}">
+  <template is="member-tab-hero" data="{{title: '我的', photo: '/assets/account/profile-hero.png', identity: true, nickname, unread}}" />
   <view class="profile-content">
     <view class="profile-panel">
       <view class="account-heading">我的资产</view>
       <view class="profile-assets">
-        <button class="profile-asset" data-url="/pages/member/cards/index" bindtap="openPage"><image src="/assets/icons/card-dark.svg" mode="aspectFit" />会员卡与购卡</button>
-        <button class="profile-asset" data-url="/pages/member/coupons/index?mine=1" bindtap="openPage"><image src="/assets/icons/coupon-dark.svg" mode="aspectFit" />优惠券</button>
-        <button class="profile-asset" data-url="/pages/member/points/index" bindtap="openPage"><image src="/assets/icons/points-dark.svg" mode="aspectFit" />积分与兑换</button>
+        <button class="profile-asset" data-url="/pages/member/cards/index" bindtap="openPage"><view class="profile-asset-icon"><image src="/assets/icons/card-dark.svg" mode="aspectFit" /></view>会员卡与购卡</button>
+        <button class="profile-asset" data-url="/pages/member/coupons/index?mine=1" bindtap="openPage"><view class="profile-asset-icon"><image src="/assets/icons/coupon-dark.svg" mode="aspectFit" /></view>优惠券</button>
+        <button class="profile-asset" data-url="/pages/member/points/index" bindtap="openPage"><view class="profile-asset-icon"><image src="/assets/icons/points-dark.svg" mode="aspectFit" /></view>积分与兑换</button>
       </view>
     </view>
 
@@ -33,4 +19,4 @@
     </view>
     <button class="profile-row profile-logout" bindtap="signOut"><view class="profile-row-copy">退出登录</view><image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" /></button>
   </view>
-</view>
+</scroll-view>

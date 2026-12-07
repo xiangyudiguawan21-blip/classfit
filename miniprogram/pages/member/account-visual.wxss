@@ -14,3 +14,30 @@ page { background: #f4f2ee; }
 .account-badge { display: inline-block; padding: 8rpx 20rpx; border-radius: 40rpx; color: #141414; background: #e8e7e1; font-size: 25rpx; }
 .account-badge.good, .record-badge.good { background: #e3efe6; color: #12633b; }
 .account-badge.warn, .record-badge.warn { background: #fff0bc; color: #785700; }
+
+
+.member-tab-host { background:#141414; }
+.member-tab-scroll { display:block; }
+.member-tab-hero { position:relative; overflow:hidden; isolation:isolate; color:#fff; background:#141414; clip-path:polygon(0 0,100% 0,100% calc(100% - 30rpx),10% calc(100% - 30rpx),0 100%); }
+.member-tab-photo { position:absolute; inset:0 0 0 auto; width:64%; height:100%; }
+.member-tab-photo.training-photo { width:59%; }
+.member-tab-shade { position:absolute; inset:0; background:linear-gradient(180deg,#141414,rgba(20,20,20,0) 34%),linear-gradient(90deg,#141414 25%,rgba(20,20,20,.94) 39%,rgba(20,20,20,.08) 83%); }
+.member-tab-angle { position:absolute; right:0; bottom:30rpx; width:124rpx; height:126rpx; background:#ccff00; clip-path:polygon(100% 0,100% 100%,0 100%); }
+.member-tab-hero-content { position:relative; box-sizing:border-box; min-height:294rpx; padding:14rpx 34rpx 56rpx; }
+.member-tab-brand { font-size:53rpx; font-weight:900; font-style:italic; line-height:1.1; }
+.member-tab-heading { display:flex; align-items:center; gap:16rpx; margin-top:18rpx; font-size:57rpx; font-weight:900; font-style:italic; line-height:1.1; }
+.member-tab-heading::before { content:''; width:11rpx; height:48rpx; flex:none; background:#ccff00; transform:skewX(-17deg); }
+.member-tab-subtitle { color:#f1f0ec; font-size:27rpx; line-height:1.35; }
+.member-tab-heading + .member-tab-subtitle { margin-top:16rpx; }
+.member-tab-identity { display:flex; align-items:center; gap:14rpx; margin-top:14rpx; max-width:62%; }
+.member-tab-avatar { display:grid; place-items:center; flex:none; width:62rpx; height:62rpx; border-radius:14rpx; background:#fff; }
+.member-tab-avatar image { width:38rpx; height:38rpx; }
+.member-tab-identity-copy { min-width:0; }
+.member-tab-nickname { font-size:31rpx; font-weight:750; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.member-tab-identity .member-tab-subtitle { font-size:22rpx; }
+.member-tab-hero-message { position:absolute; top:70rpx; right:30rpx; }
+.member-tab-message { position:relative; display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:88rpx; height:88rpx; margin:0; padding:0; border-radius:50%; background:transparent; }
+.member-tab-message::after { border:0; }
+.member-tab-message.on-dark { background:#f4f2ee; }
+.member-tab-message image { width:46rpx; height:46rpx; }
+.member-tab-unread { position:absolute; top:14rpx; right:13rpx; width:16rpx; height:16rpx; border:2rpx solid #141414; border-radius:50%; background:#ccff00; }

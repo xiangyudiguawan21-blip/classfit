@@ -1,8 +1,4 @@
 @import "../account-visual.wxss";
-.records-hero { min-height: 206rpx; }
-.records-hero-photo { position: absolute; right: 0; top: 0; width: 59%; height: calc(100% - 38rpx); }
-.records-hero .hero-copy { padding: 24rpx 40rpx 62rpx; }
-.records-subtitle { margin-top: 22rpx; font-size: 28rpx; }
 .records-content { padding: 8rpx 24rpx calc(28rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 22rpx; }
 .records-tabs { display: flex; gap: 12rpx; margin-bottom: 8rpx; }
 .records-tab { flex: 1; margin: 0; padding: 0; line-height: 70rpx; clip-path: polygon(11% 0, 100% 0, 89% 100%, 0 100%); border-radius: 0; background: #e5e5df; color: #141414; font-size: 28rpx; }

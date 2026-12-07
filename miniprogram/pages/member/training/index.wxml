@@ -1,12 +1,7 @@
 <import src="../../transaction.wxml" />
-<view wx:if="{{authorized}}">
-  <view class="training-hero" style="padding-top:{{topInset}}px">
-    <image class="training-hero-photo" src="/assets/training/kettle.jpg" mode="aspectFill" />
-    <view class="training-angle"></view>
-    <view class="training-wordmark">ClassFit</view>
-    <view class="training-heading activity-heading">训练</view>
-    <button class="training-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息</button>
-  </view>
+<view wx:if="{{authorized}}" class="member-tab-host" style="height:{{topInset || 48}}px"></view>
+<scroll-view wx:if="{{authorized}}" class="member-tab-scroll " scroll-y style="height: {{contentHeight ? contentHeight + 'px' : 'calc(100vh - ' + (topInset || 48) + 'px)'}}">
+  <template is="member-tab-hero" data="{{title: '训练', photo: '/assets/training/kettle.jpg', subtitle: '训练计划', photoClass: 'training-photo', unread}}" />
   <view class="activity">
     <template is="feedback" data="{{loading,error}}" />
     <button wx:if="{{error}}" class="activity-button outline" bindtap="refresh">重试</button>
@@ -39,4 +34,4 @@
       <button class="activity-button outline" data-url="/pages/member/plan-create/index" bindtap="openPage">新建训练计划</button>
     </block>
   </view>
-</view>
+</scroll-view>

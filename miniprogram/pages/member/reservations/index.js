@@ -1,5 +1,5 @@
 const env = require('../../../config/env')
-const { listPage, pageUrl } = require('../../../services/transaction-page')
+const { listPage, pageUrl, measureTabViewport } = require('../../../services/transaction-page')
 const { bookingStatuses, openBookingOrders } = require('../../../services/booking-state')
 const { requireRole } = require('../../../services/navigation')
 const { unreadCount } = require('../../../services/notifications')
@@ -44,9 +44,11 @@ function record(row, section) {
 listPage({
   path: (page) => sections[page.data.section].path,
   data: { filters, filter: 0, sections, section: 0, unread: 0 },
+  setup: measureTabViewport,
   query: (page) => ({ status: page.data.section === 0 && page.data.filter ? page.data.filter - 1 : undefined }),
   decorate: (row, page) => record(row, page.data.section),
   methods: {
+    onResize: measureTabViewport,
     async onShow() {
       const authorized = Boolean(requireRole(0))
       this.setData({ authorized, unread: 0 })

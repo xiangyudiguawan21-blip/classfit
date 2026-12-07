@@ -3,7 +3,7 @@ const { request } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, shanghaiTime, weekDates } = require('../../../services/transaction-time')
 const { unreadCount } = require('../../../services/notifications')
-const { load, openPage, pageUrl } = require('../../../services/transaction-page')
+const { load, openPage, pageUrl, measureTabViewport } = require('../../../services/transaction-page')
 
 const types = ['全部', '瑜伽', '搏击', '舞蹈', '力量', '单车', '普拉提', '其他']
 async function loadCourseCovers() {
@@ -23,25 +23,19 @@ async function loadCourseCovers() {
 
 Page({
   data: { authorized: false, topInset: 48, contentHeight: 0, nickname: '', upcoming: [], sessions: [], dates: [], types, selectedDate: "", selectedType: 0, scheduleError: "", loading: false, error: '' },
-  onLoad() {
-    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync?.()
-    const capsule = wx.getMenuButtonBoundingClientRect?.()
-    const topInset = Math.max((info?.statusBarHeight || 0) + 8, capsule?.bottom || 48)
-    const contentHeight = info?.windowHeight ? Math.max(0, info.windowHeight - topInset) : 0
-    this.setData({ topInset, contentHeight })
-  },
+  onLoad: measureTabViewport,
   onShow() {
     const session = requireRole(0)
     this.setData({ authorized: Boolean(session), nickname: session ? session.nickname : '' })
     if (!session) return
-    unreadCount().catch(() => {})
+    unreadCount().then((unread) => this.setData({ unread }), () => {})
     syncClock().then(() => this.tick(), () => {})
     this.timer = setInterval(() => this.tick(), 1000)
     this.clockTimer = setInterval(() => syncClock().catch(() => {}), 30000)
     return this.refresh()
   },
   onHide() { clearInterval(this.timer); clearInterval(this.clockTimer) },
-  onResize() { this.onLoad() },
+  onResize: measureTabViewport,
   onUnload() { this.onHide() },
   refresh() {
     return load(this, async () => {

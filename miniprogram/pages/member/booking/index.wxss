@@ -1,3 +1,4 @@
+@import "../account-visual.wxss";
 @import "../booking-dates.wxss";
 
 page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
@@ -8,9 +9,7 @@ page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
 .wordmark, .booking-title { position: relative; font-style: italic; font-weight: 900; }
 .wordmark { font-size: 55rpx; }
 .booking-title { font-size: 92rpx; line-height: 1.25; }
-.message-link { position: absolute; right: 31rpx; bottom: 120rpx; display: flex; width: 72rpx; height: 72rpx; align-items: center; justify-content: center; margin: 0; padding: 0; background: transparent; }
-.message-link::after { border: 0; }
-.message-icon { width: 46rpx; height: 46rpx; }
+.booking-message { position:absolute; right:30rpx; bottom:110rpx; }
 .booking-actions { position: relative; display: flex; gap: 24rpx; margin-top: 22rpx; }
 .booking-search, .assistant-link { height: 74rpx; box-sizing: border-box; border-radius: 16rpx; line-height: 72rpx; }
 .booking-search { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12rpx; padding: 0 20rpx; border: 2rpx solid #141414; background: #fff; }
@@ -44,8 +43,13 @@ page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
 .card-stock.in-stock { color: #141414; }
 .card-arrow { position: absolute; top: 50%; right: 19rpx; display: flex; width: 53rpx; height: 53rpx; align-items: center; justify-content: center; transform: translateY(-50%); border-radius: 50%; background: #fff; }
 .card-arrow image { width: 36rpx; height: 36rpx; }
-.booking-links { display: flex; gap: 16rpx; }
-.booking-links button { flex: 1; }
+.booking-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16rpx; }
+.booking-entry { display:flex; align-items:center; text-align:left; gap:12rpx; margin:0; padding:16rpx; min-height:102rpx; box-sizing:border-box; border:2rpx solid #dedcd6; border-radius:22rpx; background:#fff; color:#141414; font-size:28rpx; font-weight:750; line-height:1.2; }
+.booking-entry::after { border:0; }
+.booking-entry text { flex:1; min-width:0; }
+.booking-entry-icon { display:grid; place-items:center; flex:none; width:48rpx; height:48rpx; border-radius:12rpx; background:#e9f4ba; }
+.booking-entry-icon image { width:29rpx; height:29rpx; }
+.booking-entry-arrow { flex:none; width:20rpx; height:23rpx; }
 
 .sale-card-no-photo .card-media { width:24%; }
 .sale-card-no-photo .card-copy { width:76%; padding-right:22rpx; }

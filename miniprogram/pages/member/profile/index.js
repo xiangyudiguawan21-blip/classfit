@@ -1,11 +1,13 @@
 const { requireRole, signOutLocally } = require('../../../services/navigation')
-const { openPage } = require('../../../services/transaction-page')
+const { openPage, measureTabViewport } = require('../../../services/transaction-page')
 const { openBookingOrders } = require('../../../services/booking-state')
 const { request } = require('../../../services/request')
 const { unreadCount } = require('../../../services/notifications')
 
 Page({
   data: { authorized: false, nickname: '', unread: 0 },
+  onLoad: measureTabViewport,
+  onResize: measureTabViewport,
   async onShow() {
     const session = requireRole(0)
     this.setData({ authorized: Boolean(session), nickname: session ? session.nickname : '', unread: 0 })

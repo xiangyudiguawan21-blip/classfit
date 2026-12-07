@@ -11,6 +11,14 @@ function pageUrl(route, query) {
   return '/pages/' + route + '/index' + (suffix ? '?' + suffix : '')
 }
 
+function measureTabViewport() {
+  const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync?.()
+  const capsule = wx.getMenuButtonBoundingClientRect?.()
+  const topInset = Math.max((info?.statusBarHeight || 0) + 8, capsule?.bottom || 48)
+  const contentHeight = info?.windowHeight ? Math.max(0, info.windowHeight - topInset) : 0
+  this.setData({ topInset, contentHeight })
+}
+
 async function load(page, action) {
   if (page.data.loading) return
   page.setData({ loading: true, error: '' })
@@ -124,6 +132,6 @@ function catalogList({ path, decorate, types }) {
 }
 
 module.exports = {
-  openPage, pageUrl, load, listPage, findWaitlistRecord,
+  openPage, pageUrl, measureTabViewport, load, listPage, findWaitlistRecord,
   catalogList, courseTypes, venueDisplay, courseDisplay, scheduleDisplay, hideDetailPhoto,
 }

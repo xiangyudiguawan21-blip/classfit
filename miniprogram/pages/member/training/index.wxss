@@ -1,13 +1,5 @@
+@import "../account-visual.wxss";
 @import "../activity.wxss";
-.training-hero { position:relative; box-sizing:border-box; min-height:343rpx; overflow:hidden; padding:0 35rpx 64rpx; color:#fff; background:#141414; clip-path:polygon(0 0,100% 0,100% 90%,10% 90%,0 100%); }
-.training-hero-photo { position:absolute; top:0; right:0; bottom:0; width:55%; height:100%; }
-.training-angle { position:absolute; bottom:16rpx; right:0; width:97rpx; height:145rpx; background:#ccff00; clip-path:polygon(100% 0,100% 100%,0 100%); }
-.training-wordmark { position:relative; font-size:55rpx; font-weight:900; font-style:italic; }
-.training-heading { position:relative; margin-top:42rpx; font-size:57rpx; }
-.training-heading::before { width:10rpx; height:51rpx; }
-.training-message { position:absolute; top:50%; right:45rpx; display:flex; align-items:center; gap:8rpx; margin:0; padding:0 12rpx; background:#141414ad; color:#fff; font-size:25rpx; border-radius:14rpx; }
-.training-message image { width:31rpx; height:31rpx; }
-.training-message::after { border:0; }
 .training-plan-name { margin:20rpx 0 14rpx; font-size:38rpx; font-weight:800; }
 .training-main-action { margin-top:24rpx; }
 .training-empty { display:flex; flex-direction:column; align-items:center; gap:29rpx; padding:54rpx 0 26rpx; color:#d4d4d4; font-size:27rpx; }

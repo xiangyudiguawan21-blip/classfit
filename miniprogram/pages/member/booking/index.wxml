@@ -5,7 +5,7 @@
     <view class="brand-slash"></view>
     <view class="wordmark">ClassFit</view>
     <view class="booking-title">约课</view>
-    <button class="message-link" aria-label="站内消息" data-url="/pages/member/messages/index" bindtap="openPage"><image class="message-icon" src="/assets/icons/bell-dark.svg" mode="aspectFit" /></button>
+    <view class="booking-message"><template is="member-tab-message" data="{{unread}}" /></view>
     <view class="booking-actions">
       <view class="booking-search">
         <image class="search-icon" src="/assets/icons/search.svg" mode="aspectFit" />
@@ -71,8 +71,14 @@
       <view class="card-arrow"><image src="/assets/icons/next-dark.svg" mode="aspectFit" /></view>
     </view>
     <view class="booking-links">
-      <button class="secondary" data-url="/pages/member/venues/index" bindtap="openPage">场馆和课表</button>
-      <button class="secondary" data-url="/pages/member/courses/index" bindtap="openPage">课程库</button>
+      <button class="booking-entry" data-url="/pages/member/venues/index" bindtap="openPage">
+        <view class="booking-entry-icon"><image src="/assets/icons/pin-dark.svg" mode="aspectFit" /></view>
+        <text>场馆和课表</text><image class="booking-entry-arrow" src="/assets/icons/next-dark.svg" mode="aspectFit" />
+      </button>
+      <button class="booking-entry" data-url="/pages/member/courses/index" bindtap="openPage">
+        <view class="booking-entry-icon"><image src="/assets/icons/order-dark.svg" mode="aspectFit" /></view>
+        <text>课程库</text><image class="booking-entry-arrow" src="/assets/icons/next-dark.svg" mode="aspectFit" />
+      </button>
     </view>
   </view>
 </scroll-view>

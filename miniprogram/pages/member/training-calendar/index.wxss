@@ -3,9 +3,13 @@
 .month-label button { margin:0; padding:0 5rpx; color:#5e5e5e; background:#fff; font-size:26rpx; }
 .month-label button[disabled] { color:#a2a19d; }
 .month-label button::after { border:0; }
-.calendar-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12rpx; text-align:center; font-size:31rpx; font-weight:750; }
-.calendar-stats .activity-card { padding:24rpx 5rpx; }
-.calendar-stats .activity-note { font-weight:400; font-size:23rpx; }
+.calendar-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:22rpx 10rpx; border-radius:28rpx; background:#141414; text-align:center; }
+.calendar-stat { min-width:0; padding:1rpx 6rpx; }
+.calendar-stat + .calendar-stat { border-left:1rpx solid #454542; }
+.calendar-stat-label, .calendar-stat-unit { color:#d0cfca; font-size:23rpx; }
+.calendar-stat-label { margin-bottom:8rpx; }
+.calendar-stat-value { color:#ccff00; font-size:43rpx; line-height:1.15; font-weight:850; font-variant-numeric:tabular-nums; }
+.calendar-stat-unit { margin-left:6rpx; }
 .calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10rpx 4rpx; padding:19rpx; text-align:center; }
 .weekday,.calendar-cell { padding:13rpx 0; font-size:27rpx; }
 .weekday { color:#5e5e5e; }

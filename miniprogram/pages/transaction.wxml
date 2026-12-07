@@ -15,3 +15,34 @@
     </block>
   </view>
 </template>
+
+
+<template name="member-tab-message">
+  <button class="member-tab-message {{dark ? 'on-dark' : ''}}" aria-label="{{unread ? '站内消息，有未读' : '站内消息'}}" data-url="/pages/member/messages/index" bindtap="openPage">
+    <image src="/assets/icons/bell-dark.svg" mode="aspectFit" />
+    <view wx:if="{{unread}}" class="member-tab-unread"></view>
+  </button>
+</template>
+
+<template name="member-tab-hero">
+  <view class="member-tab-hero">
+    <image class="member-tab-photo {{photoClass}}" src="{{photo}}" mode="aspectFill" />
+    <view class="member-tab-shade"></view>
+    <view class="member-tab-angle"></view>
+    <view class="member-tab-hero-content">
+      <view class="member-tab-brand">ClassFit</view>
+      <view class="member-tab-heading">{{title}}</view>
+      <view wx:if="{{identity}}" class="member-tab-identity">
+        <view class="member-tab-avatar"><image src="/assets/icons/user-dark.svg" mode="aspectFit" /></view>
+        <view class="member-tab-identity-copy">
+          <view class="member-tab-nickname">{{nickname || '会员'}}</view>
+          <text wx:if="{{nickname}}" class="member-tab-subtitle">会员</text>
+        </view>
+      </view>
+      <view wx:else class="member-tab-subtitle">{{subtitle}}</view>
+      <view class="member-tab-hero-message">
+        <template is="member-tab-message" data="{{unread, dark: true}}" />
+      </view>
+    </view>
+  </view>
+</template>

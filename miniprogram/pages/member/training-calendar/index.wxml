@@ -7,9 +7,9 @@
   <template is="feedback" data="{{loading,error}}" />
   <button wx:if="{{error}}" class="activity-button outline" bindtap="refresh">重试</button>
   <view wx:if="{{stats}}" class="calendar-stats">
-    <view class="activity-card"><view class="activity-note">本月完成</view><view>{{stats.doneCount}} 次</view></view>
-    <view class="activity-card"><view class="activity-note">累计时长</view><view>{{stats.totalMinutes}} 分钟</view></view>
-    <view class="activity-card"><view class="activity-note">连续训练</view><view>{{stats.streakDays}} 天</view></view>
+    <view class="calendar-stat"><view class="calendar-stat-label">本月完成</view><view><text class="calendar-stat-value">{{stats.doneCount}}</text><text class="calendar-stat-unit">次</text></view></view>
+    <view class="calendar-stat"><view class="calendar-stat-label">累计时长</view><view><text class="calendar-stat-value">{{stats.totalMinutes}}</text><text class="calendar-stat-unit">分钟</text></view></view>
+    <view class="calendar-stat"><view class="calendar-stat-label">连续训练</view><view><text class="calendar-stat-value">{{stats.streakDays}}</text><text class="calendar-stat-unit">天</text></view></view>
   </view>
   <view wx:if="{{days.length}}" class="activity-card calendar-grid">
     <view wx:for="{{weekdays}}" wx:key="*this" class="weekday">{{item}}</view>
