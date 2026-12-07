@@ -1,1 +1,6 @@
 @import "../transaction-visual.wxss";
+
+.checkout-page { display: flex; flex-direction: column; min-height: 100vh; }
+.checkout-page .tx-content { flex: 1; gap: 18rpx; padding-bottom: 24rpx; }
+.checkout-page .tx-dark { gap: 14rpx; padding: 26rpx 30rpx; }
+.checkout-page .tx-actions { position: static; flex: none; }

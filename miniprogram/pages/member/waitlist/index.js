@@ -32,7 +32,6 @@ listPage({
   setup(options) {
     const focusId = options.id || ''
     this.setData({ focusId })
-    wx.setNavigationBarTitle?.({ title: focusId ? '候补详情' : '我的候补' })
     this.confirmations = new Map()
     this.cards = []
     this.coupons = []
@@ -40,6 +39,7 @@ listPage({
   methods: {
     async onShow() {
       if (!requireRole(0)) return
+      wx.setNavigationBarTitle?.({ title: this.data.focusId ? '候补详情' : '我的候补' })
       this.setData({ authorized: true })
       this.active = true
       this.clockReady = false

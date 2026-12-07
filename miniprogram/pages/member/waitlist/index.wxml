@@ -28,10 +28,12 @@
           <view class="tx-line" wx:if="{{item.status === 0 || item.locked}}"><text>确认时限</text><text>{{item.locked ? item.expireAt : '收到通知后 10 分钟内（不晚于开课前）'}}</text></view>
           <view class="tx-line" wx:if="{{item.convertedBookingId}}"><text>预约记录号</text><text>{{item.convertedBookingId}}</text></view>
         </view>
-        <button wx:if="{{item.active}}" class="tx-card tx-entry tx-reminder" data-url="/pages/member/messages/index" bindtap="openPage">
-          <image src="/assets/icons/bell-dark.svg" mode="aspectFit" />
-          <view class="reminder-text">候补空位提醒<view class="muted">有空位时微信通知我，避免错过名额</view></view>
-          <text>去设置 ›</text>
+        <button wx:if="{{item.active}}" class="tx-entry waitlist-reminder" data-url="/pages/member/messages/index" bindtap="openPage">
+          <view class="tx-card tx-reminder">
+            <image src="/assets/icons/bell-dark.svg" mode="aspectFit" />
+            <view class="reminder-text">候补空位提醒<view class="muted">有空位时微信通知我，避免错过名额</view></view>
+            <text>去设置 ›</text>
+          </view>
         </button>
         <button wx:if="{{item.canConfirm && assetId !== item.id}}" class="tx-outline" disabled="{{busy || loading || assetLoading}}" data-id="{{item.id}}" bindtap="chooseAssets">选择结算方式</button>
         <view class="tx-card" wx:if="{{item.canConfirm && assetId === item.id}}">

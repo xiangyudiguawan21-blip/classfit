@@ -1,1 +1,3 @@
 @import "../transaction-visual.wxss";
+
+.waitlist-reminder { padding: 0; background: transparent; }
