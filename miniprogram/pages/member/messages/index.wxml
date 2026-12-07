@@ -3,20 +3,16 @@
   <view class="messages-toolbar">
     <view class="messages-tabs">
       <button wx:for="{{categories}}" wx:key="label" class="messages-chip {{category === index ? 'active' : ''}}"
-        disabled="{{loading || acting || opening}}" data-field="category" data-index="{{index}}" bindtap="filter">{{item.label}}</button>
+        disabled="{{loading || acting || opening}}" data-index="{{index}}" bindtap="chooseCategory">{{item.label}}</button>
     </view>
     <button class="messages-mark" disabled="{{loading || acting || opening || !total}}" bindtap="markAll">全部标为已读</button>
   </view>
-  <view class="messages-read-filter">
-    <view class="message-segments" aria-label="按阅读状态筛选">
-      <button wx:for="{{readOptions}}" wx:key="*this" class="message-segment {{read === index ? 'active' : ''}}"
-        disabled="{{loading || acting || opening}}" aria-pressed="{{read === index}}" data-field="read" data-index="{{index}}" bindtap="filter">{{item}}</button>
-    </view>
-    <text class="muted" wx:if="{{total !== null}}">{{total}} 条未读</text>
-  </view>
   <view class="tx-note error" wx:if="{{targetError || actionError}}" role="alert">{{targetError || actionError}}</view>
   <view class="tx-card message-card {{item.isRead ? '' : 'message-unread'}}" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="readMessage">
-    <view class="message-title">{{item.title}}</view>
+    <view class="messages-row message-heading">
+      <view class="message-title">{{item.title}}</view>
+      <text wx:if="{{!item.isRead}}" class="message-unread-label">未读</text>
+    </view>
     <view class="messages-row message-header">
       <view class="message-type">
         <view class="message-type-icon {{item.kind.tone}}"><image src="/assets/icons/{{item.kind.icon}}" mode="aspectFit" /></view>
@@ -25,17 +21,13 @@
       <text wx:if="{{item.time}}" class="message-time">{{item.time}}</text>
     </view>
     <text wx:if="{{item.content}}" class="message-body">{{item.content}}</text>
-    <view class="messages-row message-footer">
-      <view class="message-read-label">
-        <view wx:if="{{!item.isRead}}" class="unread-dot"></view>
-        <text>{{item.isRead ? '已读' : '未读'}}</text>
-      </view>
-      <button wx:if="{{item.link}}" class="message-record" disabled="{{loading || acting || opening}}" data-id="{{item.id}}" catchtap="openRelated">
+    <view wx:if="{{item.link}}" class="message-footer">
+      <button class="message-record" disabled="{{loading || acting || opening}}" data-id="{{item.id}}" catchtap="openRelated">
         <text>{{item.link}}</text><image src="/assets/icons/next-dark.svg" mode="aspectFit" />
       </button>
     </view>
   </view>
-  <view wx:if="{{!loading && !error && !records.length}}" class="tx-card message-empty muted">{{read === 1 ? '暂无未读消息' : read === 2 ? '暂无已读消息' : '暂无消息'}}</view>
+  <view wx:if="{{!loading && !error && !records.length}}" class="tx-card message-empty muted">暂无消息</view>
   <template is="feedback" data="{{loading, error}}" />
   <button wx:if="{{more}}" class="tx-outline" disabled="{{loading || acting || opening}}" bindtap="loadMore">加载更多</button>
   <button wx:if="{{error}}" class="tx-outline" disabled="{{loading || acting || opening}}" bindtap="refresh">重新加载</button>

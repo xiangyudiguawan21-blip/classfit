@@ -38,9 +38,9 @@ function timeLabel(value) {
 
 listPage({
   path: '/notification/list',
-  data: { categories, category: 0, read: 0, readOptions: ['全部', '未读', '已读'], total: null,
+  data: { categories, category: 0, total: null,
     actionError: '', targetError: '', notice: '', acting: false, opening: false, mock: env.USE_MOCK, settings: false },
-  query: ({ data }) => ({ type: categories[data.category].type, isRead: data.read ? data.read === 2 : undefined }),
+  query: ({ data }) => ({ type: categories[data.category].type }),
   decorate: (row) => ({ ...row, time: timeLabel(row.createTime), link: links[row.bizType] || '',
     kind: messageTypes[row.type] || messageTypes[4] }),
   methods: {
@@ -49,12 +49,11 @@ listPage({
       try { this.setData({ total: await unreadCount() }) }
       catch (error) { this.setData({ actionError: error.message }) }
     },
-    filter(event) {
+    chooseCategory(event) {
       if (this.data.loading || this.data.acting || this.data.opening) return
-      const { field, index } = event.currentTarget.dataset
-      const value = Number(index)
-      if (value === this.data[field]) return
-      this.setData({ [field]: value, records: [], more: false, targetError: '', actionError: '' })
+      const category = Number(event.currentTarget.dataset.index)
+      if (category === this.data.category) return
+      this.setData({ category, records: [], more: false, targetError: '', actionError: '' })
       return this.refresh()
     },
     async readMessage(event) {

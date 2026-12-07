@@ -127,7 +127,7 @@ test('返修 Mock 的公开评价支持评分排序和有图筛选，且本人�
     assert.deepEqual(mine.data.records.map((row) => row.rating), [4, 5])
     await mine.filter({ currentTarget: { dataset: { field: 'sort' } }, detail: { value: '1' } })
     assert.deepEqual(mine.data.records.map((row) => row.rating), [5, 4])
-    await mine.filter({ currentTarget: { dataset: { field: 'hasImage' } }, detail: { value: true } })
+    await mine.choosePhotos({ currentTarget: { dataset: { withImage: true } } })
     assert.deepEqual(mine.data.records.map((row) => row.rating), [4])
     await mine.filter({ currentTarget: { dataset: { field: 'filter' } }, detail: { value: '5' } })
     assert.deepEqual(mine.data.records, [])

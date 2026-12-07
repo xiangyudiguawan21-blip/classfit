@@ -1,27 +1,24 @@
 @import "../transaction-visual.wxss";
 
 .messages-page.tx-content { padding: 34rpx 30rpx calc(28rpx + env(safe-area-inset-bottom)); gap: 22rpx; }
-.messages-toolbar, .messages-tabs, .messages-row, .messages-read-filter { display: flex; align-items: center; gap: 12rpx; }
-.messages-toolbar, .messages-row, .messages-read-filter { justify-content: space-between; }
+.messages-toolbar, .messages-tabs, .messages-row { display: flex; align-items: center; gap: 12rpx; }
+.messages-toolbar, .messages-row { justify-content: space-between; }
 .messages-toolbar { flex-wrap: wrap; }
 .messages-tabs { flex-wrap: wrap; }
-.messages-chip, .messages-mark, .message-record, .message-segment, .message-settings-button { margin:0; color:#141414; }
-.messages-chip::after, .messages-mark::after, .message-record::after, .message-segment::after, .message-settings-button::after { border:0; }
+.messages-chip, .messages-mark, .message-record, .message-settings-button { margin:0; color:#141414; }
+.messages-chip::after, .messages-mark::after, .message-record::after, .message-settings-button::after { border:0; }
 .messages-chip { padding:0 19rpx; border-radius:999rpx; background:#fff; border:1px solid #d8d6d0; font-size:24rpx; line-height:54rpx; }
 .messages-chip.active, .messages-chip.active[disabled] { background:#ccff00; border-color:#ccff00; font-weight:750; color:#141414; }
 .messages-mark { padding:0 14rpx; min-height:54rpx; background:transparent; border:1rpx solid #d8d6d0; border-radius:14rpx; color:#44443f; font-size:23rpx; line-height:52rpx; }
 .messages-mark[disabled] { opacity:.58; }
-.messages-read-filter { font-size:23rpx; }
-.messages-read-filter .muted { font-size:inherit; }
-.message-segments { display:flex; gap:4rpx; padding:4rpx; border-radius:14rpx; background:#e6e4dd; }
-.message-segment { padding:0 18rpx; background:transparent; border-radius:11rpx; font-size:23rpx; line-height:47rpx; }
-.message-segment.active { background:#fff; color:#141414; font-weight:750; }
 .message-card, .message-settings { padding:26rpx 28rpx; border-radius:23rpx; }
 .message-card { gap:12rpx; }
 .message-header { align-items:center; }
-.message-footer { margin-top:4rpx; }
-.message-card.message-unread { border-color:#9cae62; }
-.message-type, .message-read-label { display:flex; align-items:center; gap:9rpx; color:#656560; font-size:22rpx; }
+.message-footer { display:flex; justify-content:flex-end; margin-top:4rpx; }
+.message-card.message-unread { border-color:#bfce8b; box-shadow:inset 7rpx 0 #ccff00; background:#faffec; }
+.message-heading { align-items:flex-start; }
+.message-unread-label { flex:none; border-radius:999rpx; padding:5rpx 13rpx; background:#ccff00; color:#253000; font-size:22rpx; font-weight:750; }
+.message-type { display:flex; align-items:center; gap:9rpx; color:#656560; font-size:22rpx; }
 .message-type-icon { display:grid; place-items:center; width:36rpx; height:36rpx; flex:none; border-radius:12rpx; background:#eceae4; }
 .message-type-icon image { width:22rpx; height:22rpx; }
 .message-type-icon.booking { background:#e9f4ba; }
@@ -31,7 +28,6 @@
 .message-title { min-width:0; font-size:38rpx; font-weight:850; line-height:1.18; color:#141414; overflow-wrap:anywhere; }
 .message-time { flex:none; color:#595957; font-size:22rpx; }
 .message-body { color:#454542; font-size:27rpx; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
-.message-read-label .unread-dot { flex:none; border:1rpx solid #768e00; }
 .message-record { display:flex; align-items:center; gap:9rpx; min-height:55rpx; padding:0 14rpx; background:#f2f0ec; font-size:24rpx; line-height:1.2; border-radius:13rpx; font-weight:750; }
 .message-record image { width:18rpx; height:21rpx; }
 .message-settings-title { font-size: 27rpx; font-weight: 750; }

@@ -1,40 +1,50 @@
 <import src="../../transaction.wxml" />
 <view class="activity reviews-page" wx:if="{{authorized}}">
-  <view class="activity-heading reviews-heading">{{mine ? '我的评价' : '公开评价'}}</view>
-  <view class="review-filters">
-    <picker disabled="{{loading}}" range="{{mine ? statuses : ratings}}" value="{{filter}}" data-field="filter" bindchange="filter"><view class="input picker-field"><text>{{mine ? statuses[filter] : ratings[filter]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
-    <picker wx:if="{{!mine}}" disabled="{{loading}}" range="{{sorts}}" value="{{sort}}" data-field="sort" bindchange="filter"><view class="input picker-field"><text>{{sorts[sort]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
-    <view wx:if="{{!mine}}" class="reviews-photo-filter"><text>仅看有图</text><switch color="#8aa800" checked="{{hasImage}}" disabled="{{loading}}" data-field="hasImage" bindchange="filter" /></view>
-  </view>
-  <view class="activity-card stack review-row" wx:for="{{records}}" wx:key="id" wx:for-item="row">
-    <view class="activity-row review-byline">
-      <view class="review-author">
-        <view class="review-author-icon"><image src="{{mine ? '/assets/icons/order-dark.svg' : '/assets/icons/user-dark.svg'}}" mode="aspectFit" /></view>
-        <view class="review-author-name">{{mine ? row.courseName : row.anonymous ? '匿名会员' : row.nickname || '会员'}}</view>
+  <view class="activity-heading reviews-heading">{{mine ? '我的评价' : coachOnly ? '教练评价' : '课程评价'}}</view>
+  <view class="review-feed">
+    <view wx:if="{{!mine}}" class="review-view-tabs" aria-label="评价范围">
+      <button class="review-view-tab {{!hasImage ? 'active' : ''}}" aria-pressed="{{!hasImage}}" disabled="{{loading}}" data-with-image="{{false}}" bindtap="choosePhotos">全部评价</button>
+      <button class="review-view-tab {{hasImage ? 'active' : ''}}" aria-pressed="{{hasImage}}" disabled="{{loading}}" data-with-image="{{true}}" bindtap="choosePhotos">有图评价</button>
+    </view>
+    <view class="review-filters">
+      <picker disabled="{{loading}}" range="{{mine ? statuses : ratings}}" value="{{filter}}" data-field="filter" bindchange="filter"><view class="input picker-field"><text>{{mine ? statuses[filter] : ratings[filter]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+      <picker wx:if="{{!mine}}" disabled="{{loading}}" range="{{sorts}}" value="{{sort}}" data-field="sort" bindchange="filter"><view class="input picker-field"><text>{{sorts[sort]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+    </view>
+    <view class="stack review-row" wx:for="{{records}}" wx:key="id" wx:for-item="row">
+      <view class="activity-row review-byline">
+        <view class="review-author">
+          <view class="review-author-icon">
+            <image wx:if="{{row.authorAvatar}}" class="review-avatar" src="{{row.authorAvatar}}" mode="aspectFill" data-id="{{row.id}}" data-src="{{row.authorAvatar}}" binderror="avatarFailed" />
+            <image wx:else src="{{mine ? '/assets/icons/order-dark.svg' : '/assets/icons/user-dark.svg'}}" mode="aspectFit" />
+          </view>
+          <view class="review-author-text">
+            <view class="review-author-name">{{mine ? row.courseName : row.anonymous ? '匿名会员' : row.nickname || '会员'}}</view>
+            <text wx:if="{{row.date}}" class="review-date">{{row.date}}</text>
+          </view>
+        </view>
+        <text wx:if="{{mine}}" class="activity-badge {{row.tone}}">{{row.stateLabel}}</text>
       </view>
-      <text wx:if="{{mine}}" class="activity-badge {{row.tone}}">{{row.stateLabel}}</text>
+      <view class="review-details">
+        <view class="review-score">
+          <text>{{row.rating}} 分</text>
+          <template is="review-stars" data="{{stars, rating: row.rating}}" />
+        </view>
+        <text wx:if="{{row.context}}" class="review-context">{{row.context}}</text>
+      </view>
+      <view wx:if="{{row.content}}" class="review-copy">{{row.content}}</view>
+      <view wx:if="{{row.tags.length}}" class="review-tags"><text wx:for="{{row.tags}}" wx:key="*this" class="review-chip">{{item}}</text></view>
+      <view wx:if="{{row.images.length}}" class="review-pictures {{row.images.length === 1 ? 'single' : row.images.length === 2 ? 'pair' : ''}}">
+        <image wx:for="{{row.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-id="{{row.id}}" data-src="{{item}}" bindtap="previewImages" />
+      </view>
+      <text wx:if="{{row.hiddenReason}}" class="error">{{row.hiddenReason}}</text>
     </view>
-    <view class="review-score">
-      <template is="review-stars" data="{{stars, rating: row.rating}}" />
-      <text>{{row.rating}} 分</text>
+    <template is="feedback" data="{{loading,error}}" />
+    <view wx:if="{{!records.length && !loading && !error}}" class="review-empty">
+      <view class="activity-note">{{mine && filter ? '暂无' + statuses[filter] + '评价' : filter || hasImage ? '暂无符合条件的评价' : mine ? '还没有发表评价，完成课程后可在预约详情中评价。' : '暂无公开评价'}}</view>
+      <button wx:if="{{filter || hasImage}}" class="activity-button outline" bindtap="clearFilters">查看全部</button>
+      <button wx:elif="{{mine}}" class="activity-button" bindtap="reservations">前往我的预约</button>
     </view>
-    <view wx:if="{{row.content}}" class="review-copy">{{row.content}}</view>
-    <view wx:if="{{row.tags.length}}" class="review-tags"><text wx:for="{{row.tags}}" wx:key="*this" class="review-chip">{{item}}</text></view>
-    <view wx:if="{{row.images.length}}" class="review-pictures">
-      <image wx:for="{{row.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-id="{{row.id}}" data-src="{{item}}" bindtap="previewImages" />
-    </view>
-    <text wx:if="{{row.hiddenReason}}" class="error">{{row.hiddenReason}}</text>
-    <view class="activity-row review-meta">
-      <view wx:if="{{row.createTime}}" class="review-time"><image src="/assets/icons/clock-white.svg" mode="aspectFit" /><text>{{row.createTime}}</text></view>
-      <text wx:if="{{mine && row.coachName}}">{{row.coachName}}</text>
-    </view>
+    <button wx:if="{{error}}" class="activity-button outline" bindtap="refresh">重试</button>
+    <button wx:if="{{more}}" class="activity-button outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
   </view>
-  <template is="feedback" data="{{loading,error}}" />
-  <view wx:if="{{!records.length && !loading && !error}}" class="activity-card review-empty">
-    <view class="activity-note">{{mine && filter ? '暂无' + statuses[filter] + '评价' : filter || hasImage ? '暂无符合条件的评价' : mine ? '还没有发表评价，完成课程后可在预约详情中评价。' : '暂无公开评价'}}</view>
-    <button wx:if="{{filter || hasImage}}" class="activity-button outline" bindtap="clearFilters">查看全部</button>
-    <button wx:elif="{{mine}}" class="activity-button" bindtap="reservations">前往我的预约</button>
-  </view>
-  <button wx:if="{{error}}" class="activity-button outline" bindtap="refresh">重试</button>
-  <button wx:if="{{more}}" class="activity-button outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
 </view>
