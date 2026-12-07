@@ -3,20 +3,41 @@
 <scroll-view wx:if="{{authorized}}" class="member-tab-scroll profile-screen" scroll-y style="height: {{contentHeight ? contentHeight + 'px' : 'calc(100vh - ' + (topInset || 48) + 'px)'}}">
   <template is="member-tab-hero" data="{{title: '我的', photo: '/assets/account/profile-hero.png', identity: true, nickname, unread}}" />
   <view class="profile-content">
-    <view class="profile-panel">
+    <view class="profile-assets-section">
       <view class="account-heading">我的资产</view>
       <view class="profile-assets">
-        <button class="profile-asset" data-url="/pages/member/cards/index" bindtap="openPage"><view class="profile-asset-icon"><image src="/assets/icons/card-dark.svg" mode="aspectFit" /></view>会员卡与购卡</button>
-        <button class="profile-asset" data-url="/pages/member/coupons/index?mine=1" bindtap="openPage"><view class="profile-asset-icon"><image src="/assets/icons/coupon-dark.svg" mode="aspectFit" /></view>优惠券</button>
-        <button class="profile-asset" data-url="/pages/member/points/index" bindtap="openPage"><view class="profile-asset-icon"><image src="/assets/icons/points-dark.svg" mode="aspectFit" /></view>积分与兑换</button>
+        <button class="profile-asset" hover-class="profile-pressed" data-url="/pages/member/cards/index" bindtap="openPage">
+          <image src="/assets/icons/profile-cards.svg" mode="aspectFit" />
+          <text>会员卡与购卡</text>
+        </button>
+        <button class="profile-asset" hover-class="profile-pressed" data-url="/pages/member/coupons/index?mine=1" bindtap="openPage">
+          <image src="/assets/icons/profile-ticket.svg" mode="aspectFit" />
+          <text>优惠券</text>
+        </button>
+        <button class="profile-asset" hover-class="profile-pressed" data-url="/pages/member/points/index" bindtap="openPage">
+          <image src="/assets/icons/profile-coin.svg" mode="aspectFit" />
+          <text>积分与兑换</text>
+        </button>
       </view>
     </view>
 
-    <view class="profile-panel profile-menu">
-      <button class="profile-row" data-url="/pages/member/profile-edit/index" bindtap="openPage"><view class="profile-icon"><image src="/assets/icons/user-dark.svg" mode="aspectFit" /></view><view class="profile-row-copy"><view>本人资料</view><view>查看与编辑个人资料</view></view><image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" /></button>
-      <button class="profile-row" bindtap="showOrders"><view class="profile-icon"><image src="/assets/icons/order-dark.svg" mode="aspectFit" /></view><view class="profile-row-copy"><view>订单查询</view><view>查看预约与支付记录</view></view><image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" /></button>
-      <button class="profile-row" data-url="/pages/member/reviews/index" bindtap="openPage"><view class="profile-icon"><image src="/assets/icons/points-dark.svg" mode="aspectFit" /></view><view class="profile-row-copy"><view>我的评价</view></view><image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" /></button>
+    <view class="profile-menu">
+      <button class="profile-row" hover-class="profile-pressed" data-url="/pages/member/profile-edit/index" bindtap="openPage">
+        <image class="profile-row-icon" src="/assets/icons/user-dark.svg" mode="aspectFit" />
+        <text>本人资料</text>
+        <image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" />
+      </button>
+      <button class="profile-row" hover-class="profile-pressed" bindtap="showOrders">
+        <image class="profile-row-icon" src="/assets/icons/order-dark.svg" mode="aspectFit" />
+        <text>订单查询</text>
+        <image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" />
+      </button>
+      <button class="profile-row" hover-class="profile-pressed" data-url="/pages/member/reviews/index" bindtap="openPage">
+        <image class="profile-row-icon" src="/assets/icons/profile-review.svg" mode="aspectFit" />
+        <text>我的评价</text>
+        <image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" />
+      </button>
     </view>
-    <button class="profile-row profile-logout" bindtap="signOut"><view class="profile-row-copy">退出登录</view><image class="profile-next" src="/assets/icons/next-dark.svg" mode="aspectFit" /></button>
+    <button class="profile-logout" hover-class="profile-pressed" bindtap="signOut">退出登录</button>
   </view>
 </scroll-view>
