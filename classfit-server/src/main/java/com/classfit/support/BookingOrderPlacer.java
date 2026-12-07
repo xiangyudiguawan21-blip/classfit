@@ -100,25 +100,19 @@ public class BookingOrderPlacer {
         int booked = locked.getBookedCount() == null ? 0 : locked.getBookedCount();
         LocalDateTime lockedNow = LocalDateTime.now(clock);
         checkBookable(locked, lockedNow);
+        ensureNotBooked(userId, locked.getId());
+        if (capacity.hasGroupHold(locked.getId(), userId, lockedNow)) {
+            throw new BusinessException(1203, "您已参与该场次拼团");
+        }
         if (capacity.available(locked, lockedNow, excludeHoldWaitlistId) == 0) {
             throw new BusinessException(1201, "该场次已约满，可加入候补");
         }
 
-        String checkinCode = generateCheckinCode();
-        Booking booking = new Booking();
-        booking.setOrderNo(OrderNoGenerator.generate("B"));
-        booking.setUserId(userId);
-        booking.setScheduleId(locked.getId());
-        booking.setVenueId(locked.getVenueId());
-        booking.setCourseId(locked.getCourseId());
-        booking.setCoachId(locked.getCoachId());
-        booking.setCardId(cardId);
-        booking.setUserCouponId(userCouponId);
+        Booking booking = newBooking(userId, locked, cardId, userCouponId, now);
         booking.setStatus(price.payAmount.signum() > 0 ? 0 : 1);
         booking.setTotalAmount(price.total);
         booking.setDiscountAmount(price.card != null ? BigDecimal.ZERO : price.couponDiscount);
         booking.setPayAmount(price.payAmount);
-        booking.setPointsEarned(0);
         LocalDateTime payExpireTime = null;
         if (price.payAmount.signum() > 0) {
             payExpireTime = now.plusMinutes(15);
@@ -127,16 +121,12 @@ public class BookingOrderPlacer {
             }
         }
         booking.setPayExpireTime(payExpireTime);
-        booking.setCheckinCode(checkinCode);
         booking.setSource(source);
         booking.setAgentSessionId(agentSessionId);
-        booking.setCancelRuleSnapshot(buildCancelRuleSnapshot());
         booking.setRemark(remark == null ? "" : remark);
-        booking.setCreateTime(now);
-        booking.setUpdateTime(now);
         bookingMapper.insert(booking);
         stringRedisTemplate.opsForValue()
-                .set(RedisConstant.CHECKIN_CODE_KEY + checkinCode, String.valueOf(booking.getId()));
+                .set(RedisConstant.CHECKIN_CODE_KEY + booking.getCheckinCode(), String.valueOf(booking.getId()));
 
         if (price.card != null) {
             deductCard(price.card, booking, userId, now);
@@ -189,6 +179,38 @@ public class BookingOrderPlacer {
         vo.setRemain(remain);
         vo.setScheduleId(String.valueOf(locked.getId()));
         return vo;
+    }
+
+    public Booking confirmGroupBooking(CourseSchedule schedule, long userId, Long cardId, Long userCouponId,
+                                       BigDecimal price, BigDecimal paid, LocalDateTime now) {
+        Booking booking = newBooking(userId, schedule, cardId, userCouponId, now);
+        booking.setStatus(1);
+        booking.setSource(1);
+        booking.setTotalAmount(price);
+        booking.setDiscountAmount(cardId == null ? price.subtract(paid) : BigDecimal.ZERO);
+        booking.setPayAmount(paid);
+        booking.setRemark("拼团成团");
+        bookingMapper.insert(booking);
+        notificationEvents.bookingConfirmed(userId, booking.getId(), schedule.getStartTime());
+        return booking;
+    }
+
+    private Booking newBooking(long userId, CourseSchedule schedule, Long cardId, Long userCouponId, LocalDateTime now) {
+        Booking booking = new Booking();
+        booking.setOrderNo(OrderNoGenerator.generate("B"));
+        booking.setUserId(userId);
+        booking.setScheduleId(schedule.getId());
+        booking.setVenueId(schedule.getVenueId());
+        booking.setCourseId(schedule.getCourseId());
+        booking.setCoachId(schedule.getCoachId());
+        booking.setCardId(cardId);
+        booking.setUserCouponId(userCouponId);
+        booking.setPointsEarned(0);
+        booking.setCheckinCode(generateCheckinCode());
+        booking.setCancelRuleSnapshot(buildCancelRuleSnapshot());
+        booking.setCreateTime(now);
+        booking.setUpdateTime(now);
+        return booking;
     }
 
     // ---------------- 校验/计价/资产逻辑 ----------------

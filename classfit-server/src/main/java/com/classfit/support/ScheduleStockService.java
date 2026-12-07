@@ -46,6 +46,13 @@ public class ScheduleStockService {
             redis.call('SET', KEYS[1], ARGV[1])
             return tonumber(ARGV[1])
             """, Long.class);
+    private static final DefaultRedisScript<Long> RELEASE_GROUP = new DefaultRedisScript<>("""
+            local stock = tonumber(redis.call('GET', KEYS[1]))
+            local available = tonumber(ARGV[1])
+            if stock then available = math.min(stock + tonumber(ARGV[2]), available) end
+            redis.call('SET', KEYS[1], available)
+            return available
+            """, Long.class);
     private static final DefaultRedisScript<Long> RECONCILE = new DefaultRedisScript<>("""
             redis.replicate_commands()
             local time = redis.call('TIME')
@@ -122,6 +129,15 @@ public class ScheduleStockService {
 
     public void release(Long scheduleId, int expectedIfAbsent) {
         stringRedisTemplate.execute(RELEASE, List.of(stockKey(scheduleId)), Integer.toString(Math.max(expectedIfAbsent, 0)));
+    }
+
+    public void releaseGroupSeats(long scheduleId, int available, int released) {
+        try {
+            stringRedisTemplate.execute(RELEASE_GROUP, List.of(stockKey(scheduleId)),
+                    Integer.toString(available), Integer.toString(released));
+        } catch (DataAccessException ex) {
+            log.warn("拼团释放库存缓存失败，等待对账 scheduleId={}", scheduleId, ex);
+        }
     }
 
     public Integer read(Long scheduleId) {

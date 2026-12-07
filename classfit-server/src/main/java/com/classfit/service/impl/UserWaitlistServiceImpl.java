@@ -32,6 +32,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -54,7 +55,7 @@ public class UserWaitlistServiceImpl implements UserWaitlistService {
     private final MemberFreezePolicy freezePolicy;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public WaitlistJoinVO join(WaitlistJoinDTO dto) {
         Long userId = currentUserId();
         LocalDateTime now = LocalDateTime.now(clock);
@@ -203,7 +204,7 @@ public class UserWaitlistServiceImpl implements UserWaitlistService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public WaitlistConfirmVO confirm(Long id, WaitlistConfirmDTO dto) {
         Long userId = currentUserId();
         LocalDateTime now = LocalDateTime.now(clock);

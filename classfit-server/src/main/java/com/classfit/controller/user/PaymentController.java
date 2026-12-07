@@ -33,6 +33,7 @@ public class PaymentController {
     @Idempotent(biz = "pay")
     @PostMapping("/mock-pay")
     @Operation(summary = "模拟支付",
+            description = "支持购卡、普通预约补差和拼团。拼团支付在个人截止时间内确认，全员付齐后返回本人的预约 ID。",
             parameters = @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true,
                     description = "模拟支付使用独立的 UUID，同一次支付重试沿用原值"))
     public Result<MockPayVO> mockPay(@Valid @RequestBody MockPayDTO dto) {

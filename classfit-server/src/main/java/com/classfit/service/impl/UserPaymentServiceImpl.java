@@ -18,6 +18,7 @@ import com.classfit.mapper.MembershipCardMapper;
 import com.classfit.mapper.PaymentOrderMapper;
 import com.classfit.mapper.RefundRecordMapper;
 import com.classfit.service.UserPaymentService;
+import com.classfit.service.GroupBuyService;
 import com.classfit.support.CardPaymentWindow;
 import com.classfit.support.ScheduleStockService;
 import com.classfit.utils.OrderNoGenerator;
@@ -28,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -40,7 +42,7 @@ import java.util.Map;
  * 模拟支付（3.5）：
  * - mock-pay 仅当 payment.status=0 且业务单据待支付、now <= 截止窗口时推进；
  * - bizType=2 截止守卫统一读取 booking.pay_expire_time（下单固化值，历史空值兜底）；
- * - bizType=3（拼团）随 3.14 批次实现，当前返回 1500 并提示暂未开放。
+ * - bizType=3 按成员个人支付时钟确认，全员付齐后成团。
  */
 @Slf4j
 @Service
@@ -59,9 +61,10 @@ public class UserPaymentServiceImpl implements UserPaymentService {
     private final ScheduleStockService scheduleStockService;
     private final Clock clock;
     private final NotificationOutbox notificationEvents;
+    private final GroupBuyService groups;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public MockPayVO mockPay(MockPayDTO dto) {
         Long userId = currentUserId();
         if (Integer.valueOf(2).equals(dto.getChannel())) {
@@ -164,8 +167,19 @@ public class UserPaymentServiceImpl implements UserPaymentService {
             notificationEvents.bookingConfirmed(userId, booking.getId(), schedule == null ? null : schedule.getStartTime());
             vo.setBookingId(String.valueOf(booking.getId()));
             vo.setBookingStatus(1);
+        } else if (Integer.valueOf(3).equals(order.getBizType())) {
+            var confirmation = groups.confirmPayment(order, transactionNo);
+            Booking booking = confirmation.booking();
+            if (booking != null) {
+                vo.setBookingId(booking.getId().toString());
+                vo.setBookingStatus(booking.getStatus());
+            }
+            vo.setPayTime(confirmation.payTime());
+            vo.setStatus(1);
+            vo.setPointsEarned(0);
+            return vo;
         } else {
-            throw new BusinessException(1500, "拼团支付暂未开放");
+            throw new BusinessException(1404, "支付类型无效");
         }
 
         int orderUpdated = jdbcTemplate.update(

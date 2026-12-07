@@ -59,6 +59,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -155,7 +156,7 @@ public class UserBookingServiceImpl implements UserBookingService {
     // ------------------------------------------------------------------ create
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public BookingCreateVO create(BookingCreateDTO dto) {
         Long userId = currentUserId();
         LocalDateTime now = LocalDateTime.now(clock);
@@ -780,13 +781,7 @@ public class UserBookingServiceImpl implements UserBookingService {
     }
 
     private PaymentOrder latestPaymentOrder(Long bookingId) {
-        List<PaymentOrder> list = paymentOrderMapper.selectList(
-                new LambdaQueryWrapper<PaymentOrder>()
-                        .eq(PaymentOrder::getBizType, 2)
-                        .eq(PaymentOrder::getBizId, bookingId)
-                        .orderByDesc(PaymentOrder::getId)
-                        .last("LIMIT 1"));
-        return list.isEmpty() ? null : list.get(0);
+        return paymentOrderMapper.findForBooking(bookingId, false);
     }
 
     private BookingDetailVO.PaymentBrief latestPaymentBrief(Long bookingId) {

@@ -16,7 +16,9 @@ import com.classfit.dto.ScheduleSaveDTO;
 import com.classfit.dto.ScheduleStatusDTO;
 import com.classfit.dto.ScheduleUpdateDTO;
 import com.classfit.mapper.*;
+import com.classfit.service.GroupBuyService;
 import com.classfit.service.ScheduleService;
+import com.classfit.support.ScheduleCapacity;
 import com.classfit.vo.SchedulePageVO;
 import com.classfit.vo.ScheduleSaveVO;
 import com.classfit.vo.ScheduleStatusVO;
@@ -27,6 +29,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -48,6 +51,9 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
     private final RefundExecutor refundExecutor;
     private final Clock clock;
     private final NotificationOutbox notificationEvents;
+    private final GroupBuyStore groupStore;
+    private final GroupBuyService groupBuy;
+    private final ScheduleCapacity scheduleCapacity;
 
     /**
      * 分页查询场次/排课（4.5.1）：日期跨度不得超过 31 天
@@ -116,9 +122,9 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
      * 修改场次/排课（4.5.3）：字段可选、未传保持原值；版本乐观锁；
      * 不允许通过编辑变更 status / venueId / courseId；容量不得小于已约人数；容量变更后同步 Redis 库存
      */
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public ScheduleUpdateVO updateSchedule(ScheduleUpdateDTO dto) {
-        CourseSchedule exist = this.getById(dto.getId());
+        CourseSchedule exist = scheduleMapper.selectByIdForUpdate(dto.getId());
         if (exist == null) throw new BusinessException(1003, "场次不存在");
         if (exist.getStatus() == 3 || exist.getStatus() == 4) throw new BusinessException(1405, "场次已结束或取消，不可修改");
 
@@ -138,6 +144,10 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
         validateCapacityPrice(capacity, price);
         if (capacity < exist.getBookedCount()) {
             throw new BusinessException(1003, "容量不能小于已预约人数 " + exist.getBookedCount());
+        }
+        int reserved = exist.getCapacity() - scheduleCapacity.available(exist, now);
+        if (dto.getCapacity() != null && capacity < reserved) {
+            throw new BusinessException(1003, "容量不能小于已有预约、候补和拼团占用人数 " + reserved);
         }
 
         boolean coachChanged = dto.getCoachId() != null && !dto.getCoachId().equals(exist.getCoachId());
@@ -163,10 +173,13 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
 
         boolean success = this.updateById(update);
         if (!success) throw new BusinessException(1208, "场次已被其他管理员修改，请刷新后重试");
+        if (startTime.isBefore(exist.getStartTime())) {
+            groupStore.tightenDeadlines(dto.getId(), startTime.minusMinutes(30));
+        }
 
-        // 容量变更时同步 Redis 库存：newCapacity - bookedCount
+        // 场次库存还须扣除候补锁位与拼团预锁位
         boolean capacityChanged = dto.getCapacity() != null && !dto.getCapacity().equals(exist.getCapacity());
-        int remain = Math.max(capacity - exist.getBookedCount(), 0);
+        int remain = Math.max(capacity - reserved, 0);
         boolean synced = false;
         if (capacityChanged && (exist.getStatus() == 1 || exist.getStatus() == 2)) {
             stringRedisTemplate.opsForValue().set(
@@ -188,12 +201,12 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
      * 取消时清空 Redis 库存、候补置 3 已过期、预约按系统取消处理（有实付的置 5 退款中并触发退款）；
      * 恢复可约仅允许原状态 4 且未到开课时间
      */
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public ScheduleStatusVO changeStatus(ScheduleStatusDTO dto) {
         if (dto.getStatus() != 1 && dto.getStatus() != 4) {
             throw new BusinessException(1003, "仅支持恢复可约或取消场次");
         }
-        CourseSchedule schedule = this.getById(dto.getId());
+        CourseSchedule schedule = scheduleMapper.selectByIdForUpdate(dto.getId());
         if (schedule == null) throw new BusinessException(1003, "场次不存在");
 
         ScheduleStatusVO vo = new ScheduleStatusVO();
@@ -225,6 +238,7 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
             update.setStatus(4);
             boolean success = this.updateById(update);
             if (!success) throw new BusinessException(1208, "场次已被其他管理员修改，请刷新后重试");
+            BigDecimal groupRefund = groupBuy.cancelForSchedule(dto.getId(), now);
 
             // 清空库存
             stringRedisTemplate.delete(RedisConstant.SCHEDULE_STOCK_KEY + dto.getId());
@@ -237,7 +251,7 @@ public class ScheduleServiceImpl extends ServiceImpl<CourseScheduleMapper, Cours
                     "UPDATE course_schedule SET waitlist_count = 0 WHERE id = ?", dto.getId());
 
             // 预约按系统取消处理（平台责任免责，违约金 0）
-            BigDecimal refundAmount = BigDecimal.ZERO;
+            BigDecimal refundAmount = groupRefund;
             int affectedBookings = 0;
             List<Map<String, Object>> bookings = jdbcTemplate.queryForList(
                     "SELECT id, user_id, status, pay_amount FROM booking WHERE schedule_id = ? AND status IN (0,1) AND deleted = 0",

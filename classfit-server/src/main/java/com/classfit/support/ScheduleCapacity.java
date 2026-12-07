@@ -29,4 +29,12 @@ public class ScheduleCapacity {
                 """, Integer.class, schedule.getId(), now);
         return Math.max(0, schedule.getCapacity() - schedule.getBookedCount() - holds - groups);
     }
+
+    public boolean hasGroupHold(long scheduleId, long userId, LocalDateTime now) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM group_buy_member m JOIN group_buy g ON m.group_id = g.id
+                WHERE m.user_id = ? AND m.deleted = 0 AND m.status = 0
+                  AND g.schedule_id = ? AND g.deleted = 0 AND g.status = 0 AND g.expire_time > ?)
+                """, Boolean.class, userId, scheduleId, now));
+    }
 }

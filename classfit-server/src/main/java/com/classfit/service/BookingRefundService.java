@@ -68,9 +68,7 @@ public class BookingRefundService {
             throw new BusinessException(1405, "当前预约状态不可退款");
         }
 
-        PaymentOrder payment = payments.selectOne(Wrappers.<PaymentOrder>lambdaQuery()
-                .eq(PaymentOrder::getBizType, 2).eq(PaymentOrder::getBizId, bookingId)
-                .orderByDesc(PaymentOrder::getId).last("LIMIT 1 FOR UPDATE"));
+        PaymentOrder payment = payments.findForBooking(bookingId, true);
         if (payment != null && (payment.getStatus() != 1 || payment.getChannel() != 1
                 || !booking.getUserId().equals(payment.getUserId()))) {
             throw new BusinessException(1405, "当前预约状态不可退款");
