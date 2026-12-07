@@ -1,4 +1,5 @@
 <import src="../catalog-visual.wxml" />
+<import src="../../transaction.wxml" />
 <block wx:if="{{detail}}">
   <template is="catalog-hero" data="{{detail, badgeTone: detail.status === 0 ? 'venue-closed' : ''}}" />
   <view class="catalog-content">
@@ -15,12 +16,11 @@
       <view class="account-heading catalog-heading">场次与课程</view>
       <view class="muted">近期暂无可约场次或在售课程</view>
     </view>
-    <view wx:if="{{sessions.length || scheduleError || !loading && detail.courses.length}}" class="tx-card">
+    <template wx:if="{{scheduleError}}" is="schedule-retry" data="{{loading}}" />
+    <view wx:elif="{{sessions.length || !loading && detail.courses.length}}" class="tx-card">
       <view class="account-heading catalog-heading">近期场次</view>
       <template wx:for="{{sessions}}" wx:key="id" is="catalog-session-row" data="{{row: item, showCourse: true}}" />
-      <view wx:if="{{scheduleError}}" class="error" role="alert">场次加载失败 · {{scheduleError}}</view>
-      <button wx:if="{{scheduleError}}" class="tx-outline" bindtap="refresh" disabled="{{loading}}">重新加载</button>
-      <view wx:elif="{{!loading && !sessions.length}}" class="muted">近期暂无可约场次</view>
+      <view wx:if="{{!loading && !sessions.length}}" class="muted">近期暂无可约场次</view>
     </view>
     <view wx:if="{{detail.courses.length || !loading && sessions.length}}" class="tx-card">
       <view class="account-heading catalog-heading">在售课程</view>

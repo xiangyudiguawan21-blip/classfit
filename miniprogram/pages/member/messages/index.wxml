@@ -16,6 +16,7 @@
   </view>
   <view class="tx-note error" wx:if="{{targetError || actionError}}" role="alert">{{targetError || actionError}}</view>
   <view class="tx-card message-card {{item.isRead ? '' : 'message-unread'}}" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="readMessage">
+    <view class="message-title">{{item.title}}</view>
     <view class="messages-row message-header">
       <view class="message-type">
         <view class="message-type-icon {{item.kind.tone}}"><image src="/assets/icons/{{item.kind.icon}}" mode="aspectFit" /></view>
@@ -23,9 +24,8 @@
       </view>
       <text wx:if="{{item.time}}" class="message-time">{{item.time}}</text>
     </view>
-    <view class="message-title">{{item.title}}</view>
     <text wx:if="{{item.content}}" class="message-body">{{item.content}}</text>
-    <view class="messages-row">
+    <view class="messages-row message-footer">
       <view class="message-read-label">
         <view wx:if="{{!item.isRead}}" class="unread-dot"></view>
         <text>{{item.isRead ? '已读' : '未读'}}</text>

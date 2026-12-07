@@ -18,8 +18,8 @@
 
 
 <template name="member-tab-message">
-  <button class="member-tab-message {{dark ? 'on-dark' : ''}}" aria-label="{{unread ? '站内消息，有未读' : '站内消息'}}" data-url="/pages/member/messages/index" bindtap="openPage">
-    <image src="/assets/icons/bell-dark.svg" mode="aspectFit" />
+  <button class="member-tab-message" aria-label="{{unread ? '站内消息，有未读' : '站内消息'}}" data-url="/pages/member/messages/index" bindtap="openPage">
+    <image src="/assets/icons/bell-white.svg" mode="aspectFit" />
     <view wx:if="{{unread}}" class="member-tab-unread"></view>
   </button>
 </template>
@@ -41,8 +41,16 @@
       </view>
       <view wx:else class="member-tab-subtitle">{{subtitle}}</view>
       <view class="member-tab-hero-message">
-        <template is="member-tab-message" data="{{unread, dark: true}}" />
+        <template is="member-tab-message" data="{{unread}}" />
       </view>
     </view>
+  </view>
+</template>
+
+
+<template name="schedule-retry">
+  <view class="schedule-retry">
+    <text role="alert">暂时无法获取课表</text>
+    <button class="schedule-retry-button" disabled="{{loading}}" bindtap="refresh">重新加载</button>
   </view>
 </template>

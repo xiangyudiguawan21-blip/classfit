@@ -22,13 +22,13 @@ async function loadCourseCovers() {
 }
 
 Page({
-  data: { authorized: false, topInset: 48, contentHeight: 0, nickname: '', upcoming: [], sessions: [], dates: [], types, selectedDate: "", selectedType: 0, scheduleError: "", loading: false, error: '' },
+  data: { authorized: false, topInset: 48, contentHeight: 0, nickname: '', upcoming: [], sessions: [], dates: [], types, selectedDate: "", selectedType: 0, scheduleError: "", scheduleLoading: false, loading: false, error: '' },
   onLoad: measureTabViewport,
   onShow() {
     const session = requireRole(0)
     this.setData({ authorized: Boolean(session), nickname: session ? session.nickname : '' })
     if (!session) return
-    unreadCount().then((unread) => this.setData({ unread }), () => {})
+    unreadCount().catch(() => {})
     syncClock().then(() => this.tick(), () => {})
     this.timer = setInterval(() => this.tick(), 1000)
     this.clockTimer = setInterval(() => syncClock().catch(() => {}), 30000)
@@ -52,7 +52,7 @@ Page({
     const token = {}
     this.sessionQuery = token
     this.upcoming = []
-    this.setData({ scheduleError: '', saleError: '', sessions: [], upcoming: [] })
+    this.setData({ scheduleLoading: true, scheduleError: '', saleError: '', sessions: [], upcoming: [] })
     await Promise.all([this.loadSessions(date, type, token), this.loadUpcoming(type, token)])
   },
   async loadUpcoming(type, token) {
@@ -85,7 +85,9 @@ Page({
       this.tick()
       if (sessions.length) await this.applyCourseCovers('sessions', sessions, token)
     } catch (error) {
-      if (this.sessionQuery === token) this.setData({ scheduleError: error.message })
+      if (this.sessionQuery === token) this.setData({ scheduleError: error.message || '暂时无法获取课表' })
+    } finally {
+      if (this.sessionQuery === token) this.setData({ scheduleLoading: false })
     }
   },
   async applyCourseCovers(section, rows, token) {

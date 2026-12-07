@@ -180,6 +180,14 @@ test('场馆资料可展示，课表加载失败区别于无排课', async () =>
   assert.equal(venue.data.detail.phone, undefined)
   assert.deepEqual(venue.data.sessions, [])
   assert.match(venue.data.scheduleError, /暂时无法获取课表/)
+  const home = await mount('member/booking')
+  assert.equal(home.data.scheduleLoading, false)
+  assert.match(home.data.scheduleError, /暂时无法获取课表/)
+  assert.deepEqual(home.data.sessions, [])
+  env.MOCK_TRANSACTION_SCENARIO = 'standard'
+  await home.refresh()
+  assert.equal(home.data.scheduleError, '')
+  assert.ok(home.data.sessions.length)
 })
 
 test('首页经场馆、课程和课表进入场次，开售归零允许预结算并由服务端裁决', async () => {
@@ -253,10 +261,7 @@ test('现金下单、模拟支付与二次确认取消，服务端返回 30% 扣
   assert.equal(detail.data.cancelResult.cancelPenalty, 14.7)
   assert.equal(detail.data.cancelResult.refundAmount, 34.3)
   assert.equal(detail.data.label, '退款中')
-  reservations.toggleStatus()
-  assert.equal(reservations.data.filterOpen, true)
   await reservations.chooseStatus({ detail: { value: '6' } })
-  assert.equal(reservations.data.filterOpen, false)
   assert.deepEqual(reservations.data.records.map((row) => row.id), [bookingId])
 })
 

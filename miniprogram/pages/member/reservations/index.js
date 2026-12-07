@@ -43,7 +43,7 @@ function record(row, section) {
 
 listPage({
   path: (page) => sections[page.data.section].path,
-  data: { filters, filter: 0, sections, section: 0, unread: 0, filterOpen: false },
+  data: { filters, filter: 0, sections, section: 0, unread: 0 },
   setup: measureTabViewport,
   query: (page) => ({ status: page.data.section === 0 && page.data.filter ? page.data.filter - 1 : undefined }),
   decorate: (row, page) => record(row, page.data.section),
@@ -59,17 +59,12 @@ listPage({
     chooseSection(event) {
       const section = Number(event.currentTarget.dataset.section)
       if (this.data.loading || section === this.data.section || !sections[section]) return
-      this.setData({ section, records: [], more: false, filterOpen: false })
+      this.setData({ section, records: [], more: false })
       return this.refresh()
-    },
-    toggleStatus() {
-      if (!this.data.loading) this.setData({ filterOpen: !this.data.filterOpen })
     },
     chooseStatus(event) {
       const filter = Number(event.detail.value)
-      if (this.data.loading || !filters[filter]) return
-      this.setData({ filterOpen: false })
-      if (filter === this.data.filter) return
+      if (this.data.loading || !filters[filter] || filter === this.data.filter) return
       this.setData({ filter, records: [], more: false })
       return this.refresh()
     },
