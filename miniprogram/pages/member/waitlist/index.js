@@ -1,5 +1,5 @@
 const { requireRole } = require('../../../services/navigation')
-const { listPage, pageUrl, load } = require('../../../services/transaction-page')
+const { listPage, pageUrl, load, findWaitlistRecord } = require('../../../services/transaction-page')
 const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, timestamp, shanghaiTime } = require('../../../services/transaction-time')
@@ -76,14 +76,7 @@ listPage({
       const { focusId } = this.data
       if (!focusId) return this.fetchPage(1)
       return load(this, async () => {
-        let row
-        let page = 1
-        let pages
-        do {
-          const result = await request({ path: '/waitlist/my', query: { page: page++, pageSize: 100 } })
-          row = result.records.find((item) => item.id === focusId)
-          pages = result.pages
-        } while (!row && page <= pages)
+        const row = await findWaitlistRecord(focusId)
         this.setData({ records: row ? [view(row, this.clockReady)] : [], more: false })
       })
     },

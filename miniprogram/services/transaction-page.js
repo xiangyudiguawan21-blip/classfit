@@ -50,4 +50,16 @@ function listPage({ path, role = 0, query = () => ({}), data = {}, setup, decora
   })
 }
 
-module.exports = { openPage, pageUrl, load, listPage }
+async function findWaitlistRecord(id) {
+  let page = 1
+  let pages
+  do {
+    const result = await request({ path: '/waitlist/my', query: { page: page++, pageSize: 100 } })
+    const row = result.records.find((item) => item.id === id)
+    if (row) return row
+    pages = result.pages
+  } while (page <= pages)
+  return null
+}
+
+module.exports = { openPage, pageUrl, load, listPage, findWaitlistRecord }

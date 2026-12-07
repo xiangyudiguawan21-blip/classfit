@@ -1,3 +1,4 @@
+const env = require('../config/env')
 const { paginate } = require('./catalog')
 const { shanghaiTime } = require('../services/transaction-time')
 const { templateKeys, results: allowedResults } = require('../services/subscriptions')
@@ -6,7 +7,36 @@ const messages = new Map()
 const demoMember = '1847362910283746305'
 let serial = 0
 
+function seedVisualInbox(rows) {
+  const now = Date.now()
+  const { schedules } = require('./catalog')
+  const { insertBooking } = require('./booking')
+  const schedule = schedules[1]
+  const booking = insertBooking({ userId: demoMember, nickname: '演示会员' }, schedule,
+    { needPay: false, totalAmount: schedule.price, payAmount: schedule.price }, now - 300000, true)
+  rows.push(
+    { id: '1847362910283747602', type: 5, title: '预约已确认',
+      content: '您已成功预约「力量入门」，开课前可在预约详情查看核销码。',
+      createTime: booking.createTime, isRead: false, bizType: 'booking', bizId: booking.id },
+    { id: '1847362910283747603', type: 2, title: '候补状态更新',
+      content: '您排队的候补名额曾获递补，请查看候补记录。',
+      createTime: shanghaiTime(now - 3600000), isRead: false, bizType: 'waitlist', bizId: '1847362910286499999' },
+    { id: '1847362910283747604', type: 4, title: '微信消息提醒',
+      content: '可在消息中心设置开课与候补提醒。',
+      createTime: shanghaiTime(now - 86400000), isRead: true, bizType: null, bizId: null },
+  )
+}
+
 function inbox(userId) {
+  const visual = env.MOCK_TRANSACTION_SCENARIO === 'group-messages'
+  if (visual) {
+    if (!messages.has(userId)) {
+      const rows = []
+      messages.set(userId, rows)
+      if (userId === demoMember) seedVisualInbox(rows)
+    }
+    return messages.get(userId)
+  }
   if (!messages.has(userId)) messages.set(userId, [])
   const rows = messages.get(userId)
   if (userId === demoMember && !rows.length) rows.push({

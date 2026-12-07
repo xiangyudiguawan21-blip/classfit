@@ -1,3 +1,4 @@
+const env = require('../config/env')
 const { schedules, paginate, scheduleView } = require('./catalog')
 const { insertBooking, bookings, preview } = require('./booking')
 const { timestamp, shanghaiTime } = require('../services/transaction-time')
@@ -58,9 +59,66 @@ function groupView(group, now) {
     remainSeconds: seconds(group.expireTime, now), ...counts(group) }
 }
 
+function addMember(target, owner, quote, creating, now) {
+  const member = { memberId: id(), userId: owner.userId, nickname: owner.nickname, isCreator: creating, status: 0,
+    paid: !quote.needPay, quote, joinedAt: shanghaiTime(now), bookingId: null,
+    payExpireTime: shanghaiTime(Math.min(now + 900000, timestamp(target.expireTime), timestamp(target.schedule.startTime))) }
+  if (quote.needPay) {
+    const paymentId = id()
+    const orderNo = 'P' + shanghaiTime(now).replace(/\D/g, '') + '6' + paymentId.slice(-5)
+    member.payment = { id: paymentId, orderNo, status: 0, channel: 1, payTime: null }
+    orders.set(orderNo, { target, member, userId: member.userId, payment: member.payment, createTime: member.joinedAt })
+  }
+
+  target.members.push(member)
+  target.schedule.groupLocked = (target.schedule.groupLocked || 0) + 1
+  return member
+}
+
+let visualSeeded = false
+
+function seedVisualGroups(now) {
+  if (env.MOCK_TRANSACTION_SCENARIO !== 'group-messages' || visualSeeded) return
+  visualSeeded = true
+  const schedule = schedules[0]
+  const demo = { userId: '1847362910283746305', nickname: '演示会员' }
+  const teammates = [
+    { userId: '1847362910300900011', nickname: '陈 *' },
+    { userId: '1847362910300900012', nickname: '林 *' },
+  ]
+  const groupPrice = Math.round(schedule.price * 80) / 100
+  const quote = preview(demo, { ...schedule, price: groupPrice }, {}, now)
+  const create = (leader, createdAt, expiresAt) => {
+    const target = { id: id(), schedule, groupPrice, minMembers: 2, status: 0, members: [],
+      expireTime: shanghaiTime(expiresAt) }
+    groups.push(target)
+    addMember(target, leader, quote, true, createdAt)
+    return target
+  }
+  const pay = (target, member, time) => {
+    member.payment.status = 1
+    member.payment.payTime = shanghaiTime(time)
+    paidGroupOrder({ target, member }, time)
+  }
+  const expiredAt = now - 60000
+  const expired = create(demo, expiredAt - 7200000, expiredAt)
+  pay(expired, expired.members[0], expiredAt - 7199000)
+
+  const formed = create(demo, now - 900000, now + 3600000)
+  addMember(formed, teammates[0], quote, false, now - 870000)
+  for (const member of formed.members) pay(formed, member, now - 600000)
+
+  const pending = create(teammates[1], now, now + 7200000)
+  addMember(pending, demo, quote, false, now)
+
+  const discoverable = create(teammates[0], now, now + 7200000)
+  pay(discoverable, discoverable.members[0], now)
+}
+
 function groupsResponse({ path, method, query, data, owner, header, response, ok, now }) {
   if (!/^\/group-buy(?:\/|$)/.test(path)) return
   if (owner.role !== 0) return response(1002, '仅会员可参与拼团')
+  seedVisualGroups(now)
   sweep(now)
   const parts = path.split('/')
   const group = groups.find((item) => item.id === parts[2])
@@ -109,18 +167,8 @@ function groupsResponse({ path, method, query, data, owner, header, response, ok
   if (!quote.canBook) return response(quote.failCode, quote.failMsg)
   const target = group || { id: id(), schedule, groupPrice, minMembers, status: 0, members: [],
     expireTime: shanghaiTime(Math.min(now + 7200000, timestamp(schedule.startTime) - 1800000)) }
-  const member = { memberId: id(), userId: owner.userId, nickname: owner.nickname, isCreator: creating, status: 0,
-    paid: !quote.needPay, quote, joinedAt: shanghaiTime(now), bookingId: null,
-    payExpireTime: shanghaiTime(Math.min(now + 900000, timestamp(target.expireTime), timestamp(schedule.startTime))) }
-  if (quote.needPay) {
-    const paymentId = id()
-    const orderNo = 'P' + shanghaiTime(now).replace(/\D/g, '') + '6' + paymentId.slice(-5)
-    member.payment = { id: paymentId, orderNo, status: 0, channel: 1, payTime: null }
-    orders.set(orderNo, { target, member, userId: member.userId, payment: member.payment, createTime: member.joinedAt })
-  }
   if (creating) groups.push(target)
-  target.members.push(member)
-  schedule.groupLocked = (schedule.groupLocked || 0) + 1
+  const member = addMember(target, owner, quote, creating, now)
   settle(target, now)
   const result = { ...groupView(target, now), memberId: member.memberId, memberStatus: member.status,
     payExpireTime: member.payExpireTime, payAmount: quote.payAmount, needPay: quote.needPay,

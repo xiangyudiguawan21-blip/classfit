@@ -1,30 +1,48 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">消息中心</view>
-  <view wx:if="{{total !== null}}">{{total}} 条未读</view>
-  <view class="inline">
-    <picker disabled="{{loading || acting}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input">{{types[type]}}</view></picker>
-    <picker disabled="{{loading || acting}}" range="{{readOptions}}" value="{{read}}" data-field="read" bindchange="filter"><view class="input">{{readOptions[read]}}</view></picker>
+<view class="messages-page tx-content" wx:if="{{authorized}}">
+  <view class="messages-toolbar">
+    <view class="messages-tabs">
+      <button wx:for="{{categories}}" wx:key="label" class="messages-chip {{category === index ? 'active' : ''}}"
+        disabled="{{loading || acting || opening}}" data-field="category" data-index="{{index}}" bindtap="filter">{{item.label}}</button>
+    </view>
+    <button class="messages-mark" disabled="{{loading || acting || opening || !total}}" bindtap="markAll">全部标为已读</button>
   </view>
-  <button class="secondary" disabled="{{loading || acting || !total}}" bindtap="markAll">{{type ? '此类型全部已读' : '全部标为已读'}}</button>
-  <view class="panel stack" wx:if="{{selected}}">
-    <view class="row-title">{{selected.title}}</view>
-    <view>{{selected.content}}</view>
-    <button wx:if="{{selected.bizType === 'booking' || selected.bizType === 'waitlist' || selected.bizType === 'refund'}}" class="secondary" bindtap="openRelated">{{selected.bizType === 'refund' ? '前往我的预约查看退款' : '查看相关记录'}}</button>
+  <view class="messages-read-filter">
+    <text class="muted" wx:if="{{total !== null}}">{{total}} 条未读</text>
+    <picker range="{{readOptions}}" value="{{read}}" disabled="{{loading || acting || opening}}" data-field="read" bindchange="filter">
+      <view>{{readOptions[read]}} ⌄</view>
+    </picker>
   </view>
-  <view class="panel stack" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="openMessage" role="button">
-    <view class="row-title">{{item.isRead ? '' : '● '}}{{item.title}}</view>
-    <view class="muted">{{item.label}} · {{item.createTime}}</view>
+  <view class="tx-note error" wx:if="{{targetError || actionError}}" role="alert">{{targetError || actionError}}</view>
+  <view class="tx-card message-card" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="readMessage">
+    <view class="messages-row message-header">
+      <view class="message-title"><view wx:if="{{!item.isRead}}" class="unread-dot"></view><text>{{item.title}}</text></view>
+      <text wx:if="{{item.time}}" class="message-time">{{item.time}}</text>
+    </view>
+    <text wx:if="{{item.content}}" class="message-body">{{item.content}}</text>
+    <view class="messages-row">
+      <text class="message-time">{{item.isRead ? '已读' : '未读'}}</text>
+      <button wx:if="{{item.link}}" class="message-record" disabled="{{loading || acting || opening}}" data-id="{{item.id}}" catchtap="openRelated">{{item.link}} ›</button>
+    </view>
   </view>
+  <view wx:if="{{!loading && !error && !records.length}}" class="tx-card message-empty muted">{{read === 1 ? '暂无未读消息' : '暂无消息'}}</view>
   <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
-  <view class="panel stack">
-    <view class="row-title">微信订阅提醒</view>
-    <view class="muted">{{mock ? '当前为离线模拟。' : '未授权时仍可在消息中心收到通知。'}}</view>
-    <button class="secondary" disabled="{{acting}}" data-group="booking" bindtap="authorize">订阅预约与退款提醒</button>
-    <button class="secondary" disabled="{{acting}}" data-group="waitlist" bindtap="authorize">订阅候补递补提醒</button>
-    <button class="secondary" disabled="{{acting}}" data-group="system" bindtap="authorize">订阅系统通知</button>
-    <view wx:if="{{notice}}">{{notice}}</view>
+  <button wx:if="{{more}}" class="tx-outline" disabled="{{loading || acting || opening}}" bindtap="loadMore">加载更多</button>
+  <button wx:if="{{error}}" class="tx-outline" disabled="{{loading || acting || opening}}" bindtap="refresh">重新加载</button>
+  <view class="tx-card message-settings">
+    <view class="messages-row">
+      <view>
+        <view class="message-settings-title">开课与候补微信提醒</view>
+        <view class="message-time">订阅授权独立于预约状态</view>
+      </view>
+      <button class="message-settings-button" bindtap="toggleSettings">{{settings ? '收起' : '去设置'}}</button>
+    </view>
+    <block wx:if="{{settings}}">
+      <view class="muted tx-small" wx:if="{{mock}}">当前为离线模拟。</view>
+      <button class="tx-outline" disabled="{{acting || opening}}" data-group="booking" bindtap="authorize">订阅预约与退款提醒</button>
+      <button class="tx-outline" disabled="{{acting || opening}}" data-group="waitlist" bindtap="authorize">订阅候补递补提醒</button>
+      <button class="tx-outline" disabled="{{acting || opening}}" data-group="system" bindtap="authorize">订阅系统通知</button>
+      <view class="muted tx-small" wx:if="{{notice}}">{{notice}}</view>
+    </block>
   </view>
-  <view wx:if="{{actionError}}" class="error" role="alert">{{actionError}}</view>
 </view>

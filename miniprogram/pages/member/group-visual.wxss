@@ -1,0 +1,38 @@
+@import "./transaction-visual.wxss";
+
+.group-page { display: flex; flex-direction: column; min-height: 100vh; }
+.group-page .tx-content { flex: 1; padding: 24rpx 30rpx; }
+.group-page .tx-actions { position: static; flex: none; }
+.group-hero .hero-copy { padding: 12rpx 34rpx 72rpx; min-height: 180rpx; box-sizing: border-box; }
+.group-hero .account-heading { font-size: 45rpx; }
+.group-hero .hero-lime { width: 86rpx; clip-path: polygon(91% 20%,100% 20%,100% 100%,0 100%); }
+.group-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 16rpx; margin-top: 16rpx; }
+.group-slot { font-size: 24rpx; }
+.group-photo { position: absolute; top: 0; right: 0; width: 44%; height: calc(100% - 36rpx); }
+.group-heading { font-size: 33rpx; font-style: italic; }
+.group-row { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; }
+.group-row .account-badge { flex: none; }
+.group-card-title { min-width: 0; font-size: 31rpx; font-weight: 800; }
+.group-price { font-size: 38rpx; font-weight: 850; font-style: italic; }
+.group-small-action { flex: none; margin: 0; padding: 0 20rpx; font-size: 25rpx; line-height: 55rpx; border-radius: 14rpx; color: #141414; background: #f1efeb; }
+.group-small-action::after { border: 0; }
+.group-small-action.active { background: #ccff00; }
+.group-note { background: #e9f1fa; color: #215d98; font-size: 26rpx; line-height: 1.4; }
+.group-price-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10rpx; }
+.group-active-count { font-variant-numeric: tabular-nums; }
+.group-empty { text-align: center; }
+.group-clock-card { display: flex; flex-direction: row; align-items: stretch; gap: 24rpx; background: #141414; color: #fff; border: 0; }
+.group-clock { flex: 1; min-width: 0; }
+.group-clock + .group-clock { border-left: 1px solid #555; padding-left: 24rpx; }
+.group-clock-label, .group-deadline { color: #bebeb9; font-size: 23rpx; line-height: 1.4; }
+.group-clock-value { color: #ccff00; margin: 10rpx 0; font-size: 43rpx; font-style: italic; font-weight: 850; line-height: 1.1; overflow-wrap: anywhere; }
+.group-clock.personal .group-clock-value { color: #fff; }
+.group-deadline { overflow-wrap: anywhere; }
+.group-members { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.group-member { flex: 1 1 235rpx; display: flex; justify-content: space-between; gap: 8rpx; background: #f1efeb; border-radius: 14rpx; padding: 16rpx 18rpx; min-width: 0; font-size: 24rpx; }
+.group-member.self { background: #ccff00; }
+.group-member-name { font-weight: 750; min-width: 0; overflow-wrap: anywhere; }
+.group-member-status { flex: none; }
+.group-progress-value { text-align: right; font-weight: 750; }
+.group-status-good { color: #12633b; }
+.group-status-warn { color: #785700; }

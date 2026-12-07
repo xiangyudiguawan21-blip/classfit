@@ -1,17 +1,37 @@
 <import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">{{forSchedule ? '场次拼团' : '我的拼团'}}</view>
-  <view wx:if="{{forSchedule}}" class="panel stack">
-    <picker range="{{sizes}}" value="{{size}}" disabled="{{submitting || retry}}" data-field="size" bindchange="pick"><view class="input">成团人数 · {{sizes[size]}} 人</view></picker>
-    <button class="primary" disabled="{{submitting}}" bindtap="create">{{retry ? '重试本次开团' : '发起拼团'}}</button>
-    <view class="error" wx:if="{{actionError}}">{{actionError}}</view>
+<import src="../group-visual.wxml" />
+<view class="group-page" wx:if="{{authorized}}">
+  <template wx:if="{{schedule}}" is="groupHero" data="{{title: schedule.courseName, photo, slot, badge: heroPrice, tone: 'good'}}" />
+  <view class="tx-content">
+    <view wx:if="{{forSchedule}}" class="tx-note group-note">先支付后成团，仅已确认付款的成员计入成团人数。</view>
+    <view wx:if="{{forSchedule}}" class="account-heading group-heading">本场次进行中的拼团</view>
+    <picker wx:else range="{{options}}" value="{{filter}}" disabled="{{loading}}" bindchange="pick">
+      <view class="input">拼团状态 · {{options[filter]}}</view>
+    </picker>
+    <view class="tx-card" wx:for="{{records}}" wx:key="groupBuyId">
+      <view class="group-row">
+        <text class="group-card-title">{{forSchedule ? item.progressTitle : item.courseName}}</text>
+        <text class="account-badge {{item.tone}}">{{item.label}}</text>
+      </view>
+      <view class="group-row muted">
+        <text>{{item.progress}}</text>
+        <text wx:if="{{forSchedule && item.remaining}}" class="group-active-count">活动剩余 {{item.remaining}}</text>
+        <text wx:elif="{{!forSchedule && item.role}}">{{item.role === 'creator' ? '团长' : '团员'}}</text>
+      </view>
+      <view wx:if="{{!forSchedule && item.slot}}" class="muted">{{item.slot}}</view>
+      <view class="group-row tx-rule">
+        <view class="group-price-line"><text class="group-price">{{item.price}}</text><text wx:if="{{item.origin}}" class="muted">原价 {{item.origin}}</text></view>
+        <button class="group-small-action {{item.available ? 'active' : ''}}" data-url="{{item.url}}" bindtap="openPage">{{item.available ? '去参团' : '查看进度'}}</button>
+      </view>
+    </view>
+    <view class="tx-card group-empty muted" wx:if="{{!loading && !error && !records.length}}">{{forSchedule ? '本场次暂无进行中的拼团' : '暂无拼团记录'}}</view>
+    <template is="feedback" data="{{loading, error}}" />
+    <button wx:if="{{more}}" class="tx-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
+    <button wx:if="{{error || summaryError}}" class="tx-outline" disabled="{{loading}}" bindtap="refresh">重新加载</button>
+    <view wx:if="{{summaryError || actionError}}" class="error" role="alert">{{summaryError || actionError}}</view>
   </view>
-  <picker wx:else range="{{options}}" value="{{filter}}" disabled="{{loading}}" data-field="filter" bindchange="pick"><view class="input">{{options[filter]}}</view></picker>
-  <view class="panel stack" wx:for="{{records}}" wx:key="groupBuyId" data-url="/pages/member/group/index?id={{item.groupBuyId}}" bindtap="openPage">
-    <view class="row-title">{{item.courseName || item.creatorNickname}} · ¥{{item.groupPrice}}</view>
-    <view>{{item.label}} · {{item.joinedCount}} / {{item.minMembers}} 人</view>
-    <view class="muted">活动截止 {{item.expireTime}}</view>
+  <view wx:if="{{forSchedule}}" class="tx-actions">
+    <button class="account-primary" loading="{{submitting}}" disabled="{{loading || submitting || !schedule}}" bindtap="chooseSize">{{retry ? '重试本次开团' : '发起新拼团'}}</button>
+    <button class="tx-outline" bindtap="backToSchedule">返回场次详情</button>
   </view>
-  <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
 </view>

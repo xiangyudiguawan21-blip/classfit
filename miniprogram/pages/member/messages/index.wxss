@@ -1,0 +1,27 @@
+@import "../transaction-visual.wxss";
+
+.messages-page.tx-content { padding: 34rpx 30rpx calc(28rpx + env(safe-area-inset-bottom)); gap: 22rpx; }
+.messages-toolbar, .messages-tabs, .messages-row, .messages-read-filter { display: flex; align-items: center; gap: 12rpx; }
+.messages-toolbar, .messages-row, .messages-read-filter { justify-content: space-between; }
+.messages-toolbar { flex-wrap: wrap; }
+.messages-tabs { flex-wrap: wrap; }
+.messages-chip, .messages-mark, .message-record, .message-settings-button { margin: 0; color: #141414; }
+.messages-chip::after, .messages-mark::after, .message-record::after, .message-settings-button::after { border: 0; }
+.messages-chip { padding: 0 19rpx; border-radius: 999rpx; background: #fff; border: 1px solid #d8d6d0; font-size: 24rpx; line-height: 54rpx; }
+.messages-chip.active, .messages-chip.active[disabled] { background: #ccff00; border-color: #ccff00; font-weight: 750; color: #141414; }
+.messages-mark, .message-record { padding: 0; background: transparent; font-size: 24rpx; line-height: 1.5; }
+.messages-mark, .messages-read-filter, .message-time { color: #595957; }
+.messages-mark[disabled], .message-record[disabled] { background: transparent; }
+.messages-read-filter { font-size: 22rpx; }
+.messages-read-filter .muted { font-size: inherit; }
+.messages-read-filter picker { margin: 0 0 0 auto; }
+.message-card, .message-settings { padding: 28rpx 30rpx; border-radius: 23rpx; }
+.message-header { align-items: baseline; }
+.message-title { display: flex; align-items: center; gap: 13rpx; min-width: 0; font-size: 30rpx; font-weight: 800; overflow-wrap: anywhere; }
+.message-title .unread-dot { flex: none; width: 15rpx; height: 15rpx; }
+.message-time { flex: none; font-size: 22rpx; }
+.message-body { color: #595957; font-size: 25rpx; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message-record { font-weight: 750; }
+.message-settings-title { font-size: 27rpx; font-weight: 750; }
+.message-settings-button { flex: none; border: 1px solid #d8d6d0; background: #f4f2ee; font-weight: 750; border-radius: 15rpx; font-size: 25rpx; padding: 0 20rpx; line-height: 57rpx; }
+.message-empty { text-align: center; }

@@ -1,17 +1,39 @@
 const env = require('../../../config/env')
-const { listPage } = require('../../../services/transaction-page')
+const { listPage, findWaitlistRecord } = require('../../../services/transaction-page')
 const { request } = require('../../../services/request')
 const { subscribe } = require('../../../services/subscriptions')
 const { unreadCount, updateBadge, messageLink } = require('../../../services/notifications')
+const { serverNow } = require('../../../services/clock')
+const { shanghaiTime, timestamp, validDeadline } = require('../../../services/transaction-time')
 
-const types = ['全部类型', '开课提醒', '候补递补', '取消结果', '系统通知', '预约成功', '退款结果']
+const categories = [
+  { label: '全部' },
+  { label: '预约提醒', type: '1,2,3,5,6' },
+  { label: '系统通知', type: 4 },
+]
+const links = { booking: '查看预约', waitlist: '查看候补', refund: '查看退款记录' }
+const templateGroups = {
+  waitlist: ['WAITLIST_CALL'], booking: ['CLASS_REMIND', 'BOOKING_RESULT', 'REFUND_RESULT'], system: ['SYSTEM_NOTICE'],
+}
+
+function timeLabel(value) {
+  const createdAt = validDeadline(value)
+  if (!createdAt) return value || ''
+  const now = serverNow()
+  const elapsed = now - timestamp(createdAt)
+  if (elapsed >= 0 && elapsed < 60000) return '刚刚'
+  if (elapsed >= 0 && elapsed < 3600000) return Math.floor(elapsed / 60000) + ' 分钟前'
+  if (elapsed >= 0 && elapsed < 86400000) return Math.floor(elapsed / 3600000) + ' 小时前'
+  if (createdAt.slice(0, 10) === shanghaiTime(now - 86400000).slice(0, 10)) return '昨天 ' + createdAt.slice(11, 16)
+  return createdAt.slice(0, 16)
+}
 
 listPage({
   path: '/notification/list',
-  data: { types, type: 0, read: 0, readOptions: ['全部消息', '仅未读', '仅已读'], total: null,
-    actionError: '', notice: '', acting: false, mock: env.USE_MOCK, selected: null },
-  query: ({ data }) => ({ type: data.type || undefined, isRead: data.read ? data.read === 2 : undefined }),
-  decorate: (row) => ({ ...row, label: types[row.type] }),
+  data: { categories, category: 0, read: 0, readOptions: ['全部消息', '仅未读', '仅已读'], total: null,
+    actionError: '', targetError: '', notice: '', acting: false, opening: false, mock: env.USE_MOCK, settings: false },
+  query: ({ data }) => ({ type: categories[data.category].type, isRead: data.read ? data.read === 2 : undefined }),
+  decorate: (row) => ({ ...row, time: timeLabel(row.createTime), link: links[row.bizType] || '' }),
   methods: {
     async refresh() {
       await this.fetchPage(1)
@@ -19,25 +41,48 @@ listPage({
       catch (error) { this.setData({ actionError: error.message }) }
     },
     filter(event) {
-      if (this.data.loading || this.data.acting) return
-      this.setData({ [event.currentTarget.dataset.field]: Number(event.detail.value), selected: null, actionError: '' })
+      if (this.data.loading || this.data.acting || this.data.opening) return
+      const { field, index } = event.currentTarget.dataset
+      const value = Number(field === 'read' ? event.detail.value : index)
+      if (value === this.data[field]) return
+      this.setData({ [field]: value, records: [], more: false, targetError: '', actionError: '' })
       return this.refresh()
     },
-    async openMessage(event) {
-      if (this.data.acting || this.data.loading) return
+    async readMessage(event) {
+      if (this.data.loading || this.data.acting || this.data.opening) return
+      const row = this.data.records.find(({ id }) => id === event.currentTarget.dataset.id)
+      if (row && !row.isRead) await this.mark({ ids: [row.id] })
+    },
+    async openRelated(event) {
+      if (this.data.loading || this.data.acting || this.data.opening) return
       const row = this.data.records.find(({ id }) => id === event.currentTarget.dataset.id)
       if (!row) return
-      this.setData({ selected: row })
-      if (!row.isRead) await this.mark({ ids: [row.id] })
+      this.setData({ opening: true, targetError: '' })
+      try {
+        if (!row.isRead) await this.mark({ ids: [row.id] })
+        if (row.bizType === 'refund') {
+          wx.switchTab({ url: '/pages/member/reservations/index', fail: () => this.targetUnavailable() })
+          return
+        }
+        const url = messageLink(row)
+        if (!url || (row.bizType === 'waitlist' && !await findWaitlistRecord(row.bizId))) {
+          this.targetUnavailable()
+          return
+        }
+        if (row.bizType === 'booking') await request({ path: '/booking/' + encodeURIComponent(row.bizId) })
+        wx.navigateTo({ url, fail: () => this.targetUnavailable() })
+      } catch (error) {
+        if ([1002, 1003, 1209, 1302].includes(error.code)) this.targetUnavailable()
+        else this.setData({ targetError: '暂时无法打开相关记录，请稍后重试。' })
+      } finally {
+        this.setData({ opening: false })
+      }
     },
-    openRelated() {
-      const row = this.data.selected
-      if (!row) return
-      const url = messageLink(row)
-      if (url) wx.navigateTo({ url })
-      else if (row.bizType === 'refund') wx.switchTab({ url: '/pages/member/reservations/index' })
+    targetUnavailable() { this.setData({ targetError: '该消息关联的记录已不可查看。' }) },
+    markAll() {
+      if (this.data.opening || !this.data.total) return
+      return this.mark({ all: true })
     },
-    markAll() { return this.mark({ all: true, ...(this.data.type ? { type: this.data.type } : {}) }) },
     async mark(data) {
       if (this.data.acting || this.data.loading) return
       this.setData({ acting: true, actionError: '' })
@@ -49,15 +94,14 @@ listPage({
       } catch (error) { this.setData({ actionError: error.message }) }
       finally { this.setData({ acting: false }) }
     },
+    toggleSettings() { this.setData({ settings: !this.data.settings }) },
     async authorize(event) {
-      if (this.data.acting) return
+      if (this.data.acting || this.data.opening) return
       const group = event.currentTarget.dataset.group
-      const templates = { waitlist: ['WAITLIST_CALL'], booking: ['CLASS_REMIND', 'BOOKING_RESULT', 'REFUND_RESULT'],
-        system: ['SYSTEM_NOTICE'] }
-      if (!templates[group]) return
+      if (!templateGroups[group]) return
       this.setData({ acting: true, actionError: '', notice: '' })
       try {
-        const result = await subscribe(templates[group], group === 'waitlist' ? 'waitlist' : 'booking')
+        const result = await subscribe(templateGroups[group], group === 'waitlist' ? 'waitlist' : 'booking')
         this.setData({ notice: '已授权 ' + result.subscribed.length + ' 项，未授权 ' + result.rejected.length + ' 项。' })
       } catch (error) { this.setData({ actionError: error.message }) }
       finally { this.setData({ acting: false }) }

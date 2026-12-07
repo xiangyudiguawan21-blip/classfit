@@ -1,0 +1,15 @@
+<template name="groupHero">
+  <view class="account-hero group-hero">
+    <image wx:if="{{photo}}" class="group-photo" src="{{photo}}" mode="aspectFill" binderror="clearPhoto" />
+    <view class="hero-shade"></view>
+    <view class="hero-lime"></view>
+    <view class="hero-copy">
+      <view class="account-heading">{{title}}</view>
+      <view class="group-hero-meta">
+        <text wx:if="{{badge}}" class="account-badge {{tone}}">{{badge}}</text>
+        <text class="group-slot">{{slot}}</text>
+      </view>
+    </view>
+    <view class="hero-edge"></view>
+  </view>
+</template>
