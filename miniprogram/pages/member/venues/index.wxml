@@ -1,14 +1,6 @@
-<import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">场馆列表</view>
-  <form bindsubmit="search" class="inline">
-    <input class="input" name="keyword" maxlength="50" placeholder="搜索场馆" />
-    <button class="secondary" form-type="submit" disabled="{{loading}}">搜索</button>
-  </form>
-  <view class="panel" wx:for="{{records}}" wx:key="id" data-url="/pages/member/venue/index?id={{item.id}}" bindtap="openPage" role="button">
-    <view class="row-title">{{item.name}}</view>
-    <view class="muted">{{item.city}} {{item.district}} · {{item.address}}</view>
-  </view>
-  <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
+<import src="../catalog-visual.wxml" />
+<view class="catalog-content" wx:if="{{authorized}}">
+  <template is="catalog-search" data="{{keyword, loading, placeholder: '搜索场馆名或地址'}}" />
+  <template wx:for="{{records}}" wx:key="id" is="catalog-card" data="{{id: item.id, title: item.name, meta: item.fullAddress, icon: '/assets/icons/pin-dark.svg', extra: item.businessHours, badge: item.badge, tone: 'good', photo: item.photo, placeholderIcon: '/assets/icons/pin-dark.svg', url: '/pages/member/venue/index?id=' + item.id}}" />
+  <template is="catalog-feedback" data="{{loading, error, more, hasRecords: records.length, emptyText: keyword ? '没有找到匹配的场馆' : '暂无场馆'}}" />
 </view>

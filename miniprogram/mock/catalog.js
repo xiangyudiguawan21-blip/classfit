@@ -1,3 +1,4 @@
+const env = require('../config/env')
 const { shanghaiTime, timestamp } = require('../services/transaction-time')
 
 const venue = {
@@ -30,6 +31,29 @@ const schedules = [
   saleTime: shanghaiTime(started + sale * minute), capacity: suffix === '6706' ? 1 : 20, bookedCount: suffix === '6706' ? 1 : 0, waitlistCount: 0, price,
 }))
 
+const catalogVisual = env.MOCK_TRANSACTION_SCENARIO === 'catalog-visual'
+const galleryVenue = { ...venue, coverUrl: '/pages/member/session/group-thumbnail.png' }
+const remoteVenue = { id: '1847362910283746502', name: 'ClassFit 城西运动恢复与体能训练综合体验中心',
+  city: '', district: '', address: '', status: 1, courseCount: 0 }
+const longCourse = { id: '1847362910283746603', name: '进阶瑜伽核心稳定与全身柔韧恢复综合训练课',
+  type: 1, difficulty: 2, durationMinutes: 75, coachId: coach.id, coachName: coach.realName, status: 1,
+  coverUrl: null, avgRating: 0, reviewCount: 0,
+  description: '从呼吸与关节热身开始，依次练习髋部活动度、核心稳定和肩背控制。训练中会提供不同难度的动作供选择。课程后半段安排全身拉伸和放松，并留出时间说明回家后如何进行恢复练习。' }
+
+if (catalogVisual) {
+  const slots = [
+    ['6710', 0, 240, -45, 20, 0],
+    ['6711', 1, 330, -45, 1, 1],
+    ['6712', 0, 450, 240, 20, 0],
+    ['6713', 0, -150, -500, 20, 5],
+  ]
+  for (const [suffix, course, starts, sale, capacity, bookedCount] of slots) {
+    schedules.push({ ...schedules[course], id: '184736291028374' + suffix, capacity, bookedCount,
+      startTime: shanghaiTime(started + starts * minute), endTime: shanghaiTime(started + (starts + 60) * minute),
+      saleTime: shanghaiTime(started + sale * minute) })
+  }
+}
+
 function scheduleView(row, now = Date.now()) {
   const remain = row.capacity - row.bookedCount - (row.groupLocked || 0)
   const status = now < timestamp(row.saleTime) ? 0 : now >= timestamp(row.endTime) ? 3 : remain === 0 ? 2 : 1
@@ -49,15 +73,19 @@ function catalogResponse({ url, method, response }) {
   const result = (data) => response(0, 'ok', data)
   const now = Date.now()
   const rows = schedules.map((row) => scheduleView(row, now)).sort((a, b) => a.startTime.localeCompare(b.startTime))
-  const visibleCourses = courses.concat(require('./coach-courses').publishedCourses())
+  const visibleCourses = (catalogVisual ? [courses[0], { ...courses[1], coverUrl: null }, longCourse] : courses)
+    .concat(require('./coach-courses').publishedCourses())
+  const venues = catalogVisual ? [galleryVenue, remoteVenue] : [venue]
   const [ , resource, id, suffix ] = path.split('/')
   if (resource === 'venue' && id === 'list') {
     const keyword = query.keyword || ''
-    return result(paginate([venue].filter((item) => (!query.city || item.city === query.city) &&
+    return result(paginate(venues.filter((item) => (!query.city || item.city === query.city) &&
       (item.name + item.address).includes(keyword)), query))
   }
   if (resource === 'venue' && /^\d+$/.test(id)) {
-    return id === venue.id ? result({ ...venue, courses: visibleCourses, coaches: [coach] }) : response(1003, '场馆不存在')
+    const item = venues.find((row) => row.id === id)
+    if (!item) return response(1003, '场馆不存在')
+    return result({ ...item, courses: id === venue.id ? visibleCourses : [], coaches: id === venue.id ? [coach] : [] })
   }
   if (resource === 'course' && id === 'list') {
     return result(paginate(visibleCourses.filter((item) => item.name.includes(query.keyword || '') &&

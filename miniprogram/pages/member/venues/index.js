@@ -1,13 +1,3 @@
-const { listPage } = require('../../../services/transaction-page')
+const { catalogList, venueDisplay } = require('../../../services/transaction-page')
 
-listPage({
-  path: '/venue/list',
-  data: { keyword: '' },
-  query: (page) => ({ keyword: page.data.keyword }),
-  methods: {
-    search(event) {
-      this.setData({ keyword: event.detail.value.keyword.trim(), records: [], more: false })
-      return this.refresh()
-    },
-  },
-})
+catalogList({ path: '/venue/list', decorate: venueDisplay })

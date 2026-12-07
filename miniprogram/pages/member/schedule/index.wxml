@@ -1,15 +1,16 @@
-<import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">课表</view>
-  <view class="inline">
-    <picker mode="date" value="{{date}}" bindchange="chooseDate"><view class="input">{{date || '筛选日期'}}</view></picker>
-    <button wx:if="{{date}}" class="secondary" bindtap="clearDate" disabled="{{loading}}">清除</button>
+<import src="../catalog-visual.wxml" />
+<view class="catalog-schedule" wx:if="{{authorized}}">
+  <view class="catalog-schedule-filters">
+    <button class="{{date ? 'tx-outline' : 'account-primary'}}" bindtap="clearDate" disabled="{{loading}}">全部日期</button>
+    <picker mode="date" value="{{date}}" bindchange="chooseDate" disabled="{{loading}}"><view class="input">{{date || '选择日期'}} ⌄</view></picker>
   </view>
-  <view class="panel stack" wx:for="{{records}}" wx:key="id" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage" role="button">
-    <view class="row-title">{{item.courseName}}</view>
-    <view class="muted">{{item.startTime}} · {{item.venueName}}</view>
-    <view>{{item.statusLabel}} · 余 {{item.remain}} · ¥{{item.price}}</view>
+  <view class="date-strip">
+    <button wx:for="{{dates}}" wx:key="date" class="date-item catalog-date {{date === item.date ? 'date-active' : ''}}" data-date="{{item.date}}" bindtap="pickDate" disabled="{{loading}}" aria-label="{{item.date}}">
+      <text>{{item.weekday}}</text><text class="date-number">{{item.day}}</text>
+    </button>
   </view>
-  <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
+  <view class="catalog-content">
+    <template wx:for="{{records}}" wx:key="id" is="catalog-card" data="{{id: item.id, title: item.courseName, time: item.timeLabel, meta: item.venueName, icon: '/assets/icons/pin-dark.svg', extra: (date ? '' : item.dateLabel + ' · ') + (item.coachName || '教练待定'), price: item.priceLabel, badge: item.statusLabel, tone: item.status === 1 ? 'lime' : item.status === 0 ? 'warn' : '', stock: item.stockLabel, sale: item.saleLabel, photo: item.photo, placeholderIcon: '/assets/icons/tab-booking-default.png', url: '/pages/member/session/index?id=' + item.id}}" />
+    <template is="catalog-feedback" data="{{loading, error, more, hasRecords: records.length, emptyText: date ? '该日期暂无场次' : '暂无场次'}}" />
+  </view>
 </view>

@@ -1,20 +1,39 @@
-<import src="../../transaction.wxml" />
-<view class="screen stack">
-  <template is="feedback" data="{{loading, error}}" />
-  <button wx:if="{{error}}" class="secondary" bindtap="refresh">重试</button>
-  <block wx:if="{{detail}}">
-    <image wx:if="{{detail.coverUrl}}" class="cover" mode="aspectFill" src="{{detail.coverUrl}}" />
-    <view class="title">{{detail.name}}</view>
-    <view class="panel stack">
-      <view>{{detail.city}} {{detail.district}} {{detail.address}}</view>
-      <view>营业时间 {{detail.businessHours}}</view>
-      <view>联系电话 {{detail.phone}}</view>
-      <view class="muted">{{detail.description}}</view>
+<import src="../catalog-visual.wxml" />
+<block wx:if="{{detail}}">
+  <template is="catalog-hero" data="{{detail, meta: detail.fullAddress, icon: '/assets/icons/pin-white.svg'}}" />
+  <view class="catalog-content">
+    <view class="tx-card">
+      <view class="account-heading catalog-heading">场馆信息</view>
+      <view class="tx-line"><text>地址</text><text>{{detail.fullAddress || '暂无地址'}}</text></view>
+      <view class="tx-line"><text>营业时间</text><text>{{detail.businessHours || '暂无营业时间'}}</text></view>
+      <view class="tx-line"><text>联系电话</text><text>{{detail.phone || '暂无联系方式'}}</text></view>
+      <view wx:if="{{detail.description}}" class="muted catalog-review">{{detail.description}}</view>
     </view>
-    <button class="primary" data-url="/pages/member/schedule/index?venueId={{detail.id}}" bindtap="openPage">查看课表</button>
-    <view class="section">在售课程</view>
-    <view class="panel" wx:for="{{detail.courses}}" wx:key="id" data-url="/pages/member/course/index?id={{item.id}}" bindtap="openPage" role="button">{{item.name}} · {{item.durationMinutes}} 分钟</view>
-    <view class="section" wx:if="{{detail.coaches.length}}">教练</view>
-    <view class="panel" wx:for="{{detail.coaches}}" wx:key="id">{{item.realName}} · {{item.specialties}}</view>
-  </block>
+    <button class="account-primary" data-url="/pages/member/schedule/index?venueId={{detail.id}}" bindtap="openPage">查看场馆课表</button>
+    <view class="tx-card">
+      <view class="account-heading catalog-heading">近期场次</view>
+      <template wx:for="{{sessions}}" wx:key="id" is="catalog-session-row" data="{{row: item, showCourse: true}}" />
+      <view wx:if="{{scheduleError}}" class="error" role="alert">{{scheduleError}}</view>
+      <view wx:elif="{{!loading && !sessions.length}}" class="muted">近期暂无可约场次</view>
+    </view>
+    <view class="tx-card">
+      <view class="account-heading catalog-heading">在售课程</view>
+      <view class="catalog-entry" wx:for="{{detail.courses}}" wx:key="id" data-url="/pages/member/course/index?id={{item.id}}" bindtap="openPage" role="button">
+        <view class="catalog-entry-copy">
+          <view class="catalog-entry-title">{{item.name}}</view>
+          <view wx:if="{{item.durationMinutes}}" class="muted tx-small">{{item.durationMinutes}} 分钟</view>
+        </view>
+        <text class="catalog-chevron">›</text>
+      </view>
+      <view wx:if="{{!detail.courses.length}}" class="muted">暂无在售课程</view>
+    </view>
+    <view wx:if="{{detail.coaches.length}}" class="tx-card">
+      <view class="account-heading catalog-heading">场馆教练</view>
+      <view wx:for="{{detail.coaches}}" wx:key="id" class="catalog-review"><view class="catalog-entry-title">{{item.realName}}</view><view class="muted">{{item.specialties}}</view></view>
+    </view>
+    <button wx:if="{{scheduleError}}" class="tx-outline" bindtap="refresh" disabled="{{loading}}">刷新场次</button>
+  </view>
+</block>
+<view wx:if="{{!detail || error}}" class="catalog-content">
+  <template is="catalog-feedback" data="{{loading, error}}" />
 </view>

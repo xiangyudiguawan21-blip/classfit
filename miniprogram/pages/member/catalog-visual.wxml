@@ -1,0 +1,72 @@
+<template name="catalog-search">
+  <form class="catalog-search-form" bindsubmit="search">
+    <view class="catalog-search">
+      <view class="booking-search">
+        <image class="search-icon" src="/assets/icons/search.svg" mode="aspectFit" />
+        <input name="keyword" maxlength="50" confirm-type="search" bindconfirm="search" value="{{keyword}}" placeholder="{{placeholder}}" />
+        <button wx:if="{{keyword}}" class="catalog-search-clear" aria-label="清除搜索" disabled="{{loading}}" bindtap="clearSearch">×</button>
+      </view>
+      <button class="catalog-search-submit" form-type="submit" disabled="{{loading}}">搜索</button>
+    </view>
+  </form>
+</template>
+
+<template name="catalog-card">
+  <view class="catalog-card" role="button" aria-label="{{title}}，查看详情" data-url="{{url}}" bindtap="openPage">
+    <view class="catalog-copy">
+      <view wx:if="{{time}}" class="catalog-time">{{time}}</view>
+      <view class="catalog-name">{{title}}</view>
+      <view wx:if="{{meta}}" class="catalog-meta">
+        <image wx:if="{{icon}}" src="{{icon}}" mode="aspectFit" />
+        <text>{{meta}}</text>
+      </view>
+      <view wx:if="{{extra}}" class="catalog-meta">{{extra}}</view>
+      <view wx:if="{{price || badge || stock}}" class="catalog-card-status">
+        <text wx:if="{{price}}" class="catalog-price">{{price}}</text>
+        <text wx:if="{{badge}}" class="account-badge {{tone}}">{{badge}}</text>
+        <text wx:if="{{stock}}" class="catalog-stock">{{stock}}</text>
+      </view>
+      <view wx:if="{{sale}}" class="catalog-meta">{{sale}}</view>
+      <text class="catalog-card-link">查看详情 ›</text>
+    </view>
+    <view class="catalog-media">
+      <image wx:if="{{photo}}" class="catalog-photo" mode="aspectFill" src="{{photo}}" data-id="{{id}}" data-source="{{photo}}" binderror="photoFailed" />
+      <image wx:else class="catalog-media-icon" src="{{placeholderIcon}}" mode="aspectFit" />
+    </view>
+  </view>
+</template>
+
+<template name="catalog-hero">
+  <view class="account-hero catalog-hero {{detail.photo ? '' : 'catalog-hero-empty'}}">
+    <image wx:if="{{detail.photo}}" class="catalog-hero-photo" mode="aspectFill" src="{{detail.photo}}" data-source="{{detail.photo}}" binderror="photoFailed" />
+    <view class="catalog-hero-shade"></view>
+    <view class="catalog-hero-lime"></view>
+    <view class="hero-copy catalog-hero-copy">
+      <view class="catalog-hero-name">{{detail.name}}</view>
+      <text wx:if="{{detail.badge}}" class="account-badge">{{detail.badge}}</text>
+      <view wx:if="{{meta}}" class="catalog-hero-meta"><image wx:if="{{icon}}" src="{{icon}}" mode="aspectFit" /><text>{{meta}}</text></view>
+    </view>
+  </view>
+</template>
+
+<template name="catalog-feedback">
+  <view wx:if="{{loading}}" class="catalog-empty muted">加载中…</view>
+  <view wx:elif="{{error}}" class="catalog-empty error" role="alert">{{error}}</view>
+  <view wx:elif="{{!hasRecords && emptyText}}" class="catalog-empty muted">{{emptyText}}</view>
+  <button wx:if="{{error}}" class="tx-outline" disabled="{{loading}}" bindtap="refresh">重新加载</button>
+  <button wx:if="{{more && !error}}" class="tx-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
+</template>
+
+<template name="catalog-session-row">
+  <view class="catalog-entry" data-url="/pages/member/session/index?id={{row.id}}" bindtap="openPage" role="button">
+    <view class="catalog-entry-copy">
+      <view class="catalog-entry-title">{{row.dateLabel}} · {{row.timeLabel}}</view>
+      <view class="muted tx-small">{{showCourse ? row.courseName : row.venueName}}</view>
+    </view>
+    <view class="catalog-entry-tail">
+      <text wx:if="{{row.priceLabel}}" class="catalog-price">{{row.priceLabel}}</text>
+      <text wx:if="{{row.statusLabel}}" class="account-badge {{row.status === 1 ? 'good' : row.status === 0 ? 'warn' : ''}}">{{row.statusLabel}}</text>
+      <text class="catalog-chevron">›</text>
+    </view>
+  </view>
+</template>

@@ -20,4 +20,14 @@ function validDeadline(value) {
   return Number.isFinite(time) && shanghaiTime(time) === value ? value : ''
 }
 
-module.exports = { timestamp, shanghaiTime, countdown, validDeadline }
+const day = 86400000
+
+function weekDates(now) {
+  const today = new Date(now + 8 * 3600000).getUTCDay()
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = shanghaiTime(now + (index - (today + 6) % 7) * day).slice(0, 10)
+    return { date, weekday: '一二三四五六日'[index], day: date.slice(-2) }
+  })
+}
+
+module.exports = { timestamp, shanghaiTime, countdown, validDeadline, weekDates }

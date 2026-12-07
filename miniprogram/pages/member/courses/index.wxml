@@ -1,14 +1,11 @@
-<import src="../../transaction.wxml" />
-<view class="screen stack" wx:if="{{authorized}}">
-  <view class="title">课程列表</view>
-  <form bindsubmit="search" class="inline">
-    <input class="input" name="keyword" maxlength="50" placeholder="搜索课程" />
-    <button class="secondary" form-type="submit" disabled="{{loading}}">搜索</button>
-  </form>
-  <view class="panel" wx:for="{{records}}" wx:key="id" data-url="/pages/member/course/index?id={{item.id}}" bindtap="openPage" role="button">
-    <view class="row-title">{{item.name}}</view>
-    <view class="muted">{{item.durationMinutes}} 分钟 · 评分 {{item.avgRating}}</view>
-  </view>
-  <template is="feedback" data="{{loading, error}}" />
-  <template is="pagination" data="{{records, more, loading, error}}" />
+<import src="../catalog-visual.wxml" />
+<view class="catalog-content" wx:if="{{authorized}}">
+  <template is="catalog-search" data="{{keyword, loading, placeholder: '搜索课程名称'}}" />
+  <scroll-view scroll-x class="catalog-types">
+    <view class="catalog-type-row">
+      <button wx:for="{{types}}" wx:key="*this" class="catalog-type {{type === index ? 'active' : ''}}" data-type="{{index}}" disabled="{{loading}}" bindtap="chooseType"><text>{{item}}</text></button>
+    </view>
+  </scroll-view>
+  <template wx:for="{{records}}" wx:key="id" is="catalog-card" data="{{id: item.id, title: item.name, meta: item.durationLabel, icon: '/assets/icons/clock-white.svg', extra: item.ratingLabel, badge: item.badge, tone: 'neutral', photo: item.photo, placeholderIcon: '/assets/icons/tab-booking-default.png', url: '/pages/member/course/index?id=' + item.id}}" />
+  <template is="catalog-feedback" data="{{loading, error, more, hasRecords: records.length, emptyText: keyword || type ? '没有找到符合条件的课程' : '暂无课程'}}" />
 </view>

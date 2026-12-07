@@ -1,25 +1,31 @@
-<import src="../../transaction.wxml" />
-<view class="screen stack">
-  <template is="feedback" data="{{loading, error}}" />
-  <button wx:if="{{error}}" class="secondary" bindtap="refresh">重试</button>
-  <block wx:if="{{detail}}">
-    <image wx:if="{{detail.coverUrl}}" class="cover" mode="aspectFill" src="{{detail.coverUrl}}" />
-    <view class="title">{{detail.name}}</view>
-    <view class="panel stack">
-      <view>{{detail.durationMinutes}} 分钟 · 评分 {{detail.avgRating}}</view>
-      <view wx:if="{{detail.coachName}}">教练 {{detail.coachName}}</view>
-      <view class="muted">{{detail.description}}</view>
+<import src="../catalog-visual.wxml" />
+<block wx:if="{{detail}}">
+  <template is="catalog-hero" data="{{detail, meta: detail.coachName, icon: '/assets/icons/user-white.svg'}}" />
+  <view class="catalog-content">
+    <view class="tx-card">
+      <view class="account-heading catalog-heading">课程简介</view>
+      <view class="tx-line"><text>课程时长</text><text>{{detail.durationLabel || '暂无时长'}}</text></view>
+      <view class="tx-line"><text>课程评分</text><text>{{detail.ratingLabel}}</text></view>
+      <view class="muted catalog-review">{{detail.description || '暂无课程简介'}}</view>
     </view>
-    <button class="primary" data-url="/pages/member/schedule/index?courseId={{detail.id}}" bindtap="openPage">查看课表</button>
-    <view class="section" wx:if="{{detail.nextSchedules.length}}">近期场次</view>
-    <view class="panel" wx:for="{{detail.nextSchedules}}" wx:key="id" data-url="/pages/member/session/index?id={{item.id}}" bindtap="openPage" role="button">
-      <view>{{item.startTime}}</view><view class="muted">{{item.venueName}} · ¥{{item.price}} · 余 {{item.remain}}</view>
+    <button class="account-primary" data-url="/pages/member/schedule/index?courseId={{detail.id}}" bindtap="openPage">查看课程课表</button>
+    <view class="tx-card">
+      <view class="account-heading catalog-heading">近期场次</view>
+      <template wx:for="{{detail.nextSchedules}}" wx:key="id" is="catalog-session-row" data="{{row: item}}" />
+      <view wx:if="{{!detail.nextSchedules.length}}" class="muted">近期暂无可约场次</view>
     </view>
-    <view class="section">课程评价</view>
-    <button class="secondary" data-url="/pages/member/reviews/index?courseId={{detail.id}}" bindtap="openPage">查看课程评价</button>
-    <button wx:if="{{detail.coachId}}" class="secondary" data-url="/pages/member/reviews/index?coachId={{detail.coachId}}" bindtap="openPage">查看教练评价</button>
-    <view class="panel" wx:for="{{detail.recentReviews}}" wx:key="id">
-      <view>{{item.nickname}} · {{item.rating}} 分</view><view class="muted">{{item.content}}</view>
+    <view class="tx-card">
+      <view class="account-heading catalog-heading">课程评价</view>
+      <view wx:for="{{detail.recentReviews}}" wx:key="id" class="catalog-review">
+        <view class="catalog-review-title">{{item.nickname || '学员'}} · {{item.rating}} 分</view>
+        <view wx:if="{{item.content}}" class="muted">{{item.content}}</view>
+      </view>
+      <view wx:if="{{!detail.recentReviews.length}}" class="muted">暂无公开评价</view>
+      <button class="tx-outline" data-url="/pages/member/reviews/index?courseId={{detail.id}}" bindtap="openPage">查看全部课程评价</button>
+      <button wx:if="{{detail.coachId}}" class="tx-link" data-url="/pages/member/reviews/index?coachId={{detail.coachId}}" bindtap="openPage">查看教练评价 ›</button>
     </view>
-  </block>
+  </view>
+</block>
+<view wx:if="{{!detail || error}}" class="catalog-content">
+  <template is="catalog-feedback" data="{{loading, error}}" />
 </view>

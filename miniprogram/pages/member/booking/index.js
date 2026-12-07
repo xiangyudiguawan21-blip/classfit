@@ -1,20 +1,11 @@
 const { requireRole } = require('../../../services/navigation')
 const { request } = require('../../../services/request')
 const { serverNow } = require('../../../services/clock')
-const { countdown, shanghaiTime } = require('../../../services/transaction-time')
-const { load, openPage, pageUrl } = require('../../../services/transaction-page')
+const { countdown, shanghaiTime, weekDates } = require('../../../services/transaction-time')
 const { unreadCount } = require('../../../services/notifications')
+const { load, openPage, pageUrl } = require('../../../services/transaction-page')
 
 const types = ['全部', '瑜伽', '搏击', '舞蹈', '力量', '单车', '普拉提', '其他']
-const day = 86400000
-function week(now) {
-  const today = new Date(now + 8 * 3600000).getUTCDay()
-  return Array.from({ length: 7 }, (_, index) => {
-    const date = shanghaiTime(now + (index - (today + 6) % 7) * day).slice(0, 10)
-    return { date, weekday: '一二三四五六日'[index], day: date.slice(-2) }
-  })
-}
-
 async function loadCourseCovers() {
   const covers = new Map()
   let page = 1
@@ -52,7 +43,7 @@ Page({
       const { list } = await request({ path: '/schedule/onsale', query: { limit: 10 } })
       this.upcoming = list
       const now = serverNow()
-      const dates = week(now)
+      const dates = weekDates(now)
       if (!this.data.selectedDate) this.setData({ dates, selectedDate: shanghaiTime(now).slice(0, 10) })
       await this.listSessions()
       this.tick()

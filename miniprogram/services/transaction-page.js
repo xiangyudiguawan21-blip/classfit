@@ -23,7 +23,7 @@ async function load(page, action) {
   }
 }
 
-function listPage({ path, role = 0, query = () => ({}), data = {}, setup, decorate = (row) => row, methods = {} }) {
+function listPage({ path, role = 0, query = () => ({}), data = {}, setup, prepare, decorate = (row) => row, methods = {} }) {
   Page({
     data: { records: [], more: false, loading: false, error: '', ...data },
     onLoad(options) {
@@ -41,7 +41,8 @@ function listPage({ path, role = 0, query = () => ({}), data = {}, setup, decora
       return load(this, async () => {
         const result = await request({ path: typeof path === 'function' ? path(this) : path, query: { ...query(this), page } })
         this.pageNumber = page
-        const rows = result.records.map((row) => decorate(row, this))
+        const records = prepare ? await prepare(result.records, this) : result.records
+        const rows = records.map((row) => decorate(row, this))
         this.setData({ records: page === 1 ? rows : this.data.records.concat(rows), more: page < result.pages, recordTotal: result.total })
       })
     },
@@ -62,4 +63,67 @@ async function findWaitlistRecord(id) {
   return null
 }
 
-module.exports = { openPage, pageUrl, load, listPage, findWaitlistRecord }
+const courseTypes = ['全部', '瑜伽', '搏击', '舞蹈', '力量', '单车', '普拉提', '其他']
+const scheduleStatuses = ['未开售', '可约', '已满', '已结束', '已取消']
+const selectedPhoto = (row) => row.coverUrl?.trim() || ''
+
+function venueDisplay(row) {
+  return { ...row, photo: selectedPhoto(row), fullAddress: [row.city, row.district, row.address].filter(Boolean).join(' '),
+    badge: row.status === 1 ? '营业中' : '' }
+}
+
+function courseDisplay(row) {
+  return { ...row, photo: selectedPhoto(row), badge: courseTypes[row.type],
+    durationLabel: row.durationMinutes > 0 ? row.durationMinutes + ' 分钟' : '',
+    ratingLabel: row.avgRating > 0 && row.reviewCount !== 0 ? Number(row.avgRating).toFixed(1) + ' 分' : '暂无评分' }
+}
+
+function scheduleDisplay(row) {
+  const state = row.status
+  return { ...row, dateLabel: row.startTime?.slice(0, 10), timeLabel: row.startTime?.slice(11, 16),
+    priceLabel: row.price == null ? '' : '¥' + Number(row.price).toFixed(2), statusLabel: scheduleStatuses[state],
+    stockLabel: state === 1 && row.remain != null ? '余 ' + row.remain + ' 位' : '',
+    saleLabel: state === 0 && row.saleTime ? row.saleTime.slice(5, 16) + ' 开售' : '' }
+}
+
+function hideRecordPhoto(event) {
+  const { id, source } = event.currentTarget.dataset
+  this.setData({ records: this.data.records.map((row) => row.id === id && row.photo === source ? { ...row, photo: '' } : row) })
+}
+
+function hideDetailPhoto(event) {
+  const { source } = event.currentTarget.dataset
+  const { detail } = this.data
+  if (detail?.photo === source) {
+    this.failedPhoto = source
+    this.setData({ detail: { ...detail, photo: '' } })
+  }
+}
+
+function catalogList({ path, decorate, types }) {
+  listPage({
+    path, decorate,
+    data: { keyword: '', type: 0, ...(types ? { types } : {}) },
+    setup({ keyword }) { if (keyword) this.setData({ keyword }) },
+    query: ({ data }) => ({ keyword: data.keyword || undefined, type: data.type || undefined }),
+    methods: {
+      search(event) {
+        const { value } = event.detail
+        return this.changeSearch({ keyword: (typeof value === 'string' ? value : value.keyword || '').trim() })
+      },
+      clearSearch() { return this.changeSearch({ keyword: '' }) },
+      chooseType(event) { return this.changeSearch({ type: event.currentTarget.dataset.type }) },
+      changeSearch(filters) {
+        if (this.data.loading) return
+        this.setData({ ...filters, records: [], more: false })
+        return this.refresh()
+      },
+      photoFailed: hideRecordPhoto,
+    },
+  })
+}
+
+module.exports = {
+  openPage, pageUrl, load, listPage, findWaitlistRecord,
+  catalogList, courseTypes, venueDisplay, courseDisplay, scheduleDisplay, hideDetailPhoto,
+}
