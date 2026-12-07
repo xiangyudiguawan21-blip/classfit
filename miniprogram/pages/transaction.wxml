@@ -7,3 +7,11 @@
   <button wx:if="{{more}}" class="secondary" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
   <button wx:if="{{error}}" class="secondary" disabled="{{loading}}" bindtap="refresh">重试</button>
 </template>
+<template name="review-stars">
+  <view class="review-stars" aria-label="{{rating}} 星">
+    <block wx:for="{{stars}}" wx:key="*this">
+      <button wx:if="{{editable}}" class="review-star {{item <= rating ? 'filled' : ''}}" disabled="{{disabled}}" aria-label="{{item}} 星" data-rating="{{item}}" bindtap="rate">★</button>
+      <text wx:else class="review-star {{item <= rating ? 'filled' : ''}}">★</text>
+    </block>
+  </view>
+</template>

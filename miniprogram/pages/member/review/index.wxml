@@ -1,5 +1,4 @@
 <import src="../../transaction.wxml" />
-<import src="../review-visual.wxml" />
 <view class="activity {{booking.canReview ? 'actions-space' : ''}}">
   <template is="feedback" data="{{loading,error}}" />
   <button wx:if="{{!booking && error}}" class="activity-button outline" bindtap="refresh">重试</button>

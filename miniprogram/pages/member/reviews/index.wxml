@@ -1,5 +1,4 @@
 <import src="../../transaction.wxml" />
-<import src="../review-visual.wxml" />
 <view class="activity" wx:if="{{authorized}}">
   <view class="activity-heading">{{mine ? '我的评价' : '公开评价'}}</view>
   <view class="inline">
