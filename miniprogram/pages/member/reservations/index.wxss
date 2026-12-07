@@ -5,7 +5,13 @@
 .records-tab.selected { background: #ccff00; font-weight: 700; }
 .records-tab::after, .records-orders::after, .record-order::after { border: 0; }
 .records-tab[disabled] { color: #494944; }
-.records-filter { display: flex; justify-content: space-between; padding: 18rpx; background: white; border-radius: 14rpx; }
+.records-filter { display:inline-flex; align-items:center; gap:12rpx; margin:0; padding:0 19rpx; min-height:60rpx; border:1rpx solid #d8d6d0; border-radius:999rpx; background:#fff; font-size:25rpx; line-height:1.2; }
+.records-filter.is-filtered { background:#e9f4ba; }
+.records-filter::after { border:0; }
+.records-filter-options { display:block; margin-top:10rpx; padding:4rpx 18rpx; border:1rpx solid #d8d6d0; border-radius:18rpx; background:#fff; }
+.records-filter-option { display:flex; align-items:center; justify-content:space-between; gap:12rpx; min-height:62rpx; font-size:27rpx; }
+.records-filter-option + .records-filter-option { border-top:1rpx solid #eeece7; }
+.records-filter-option radio { transform:scale(.78); }
 .record-card { display: flex; position: relative; border-radius: 24rpx; overflow: hidden; background: #fff; min-height: 192rpx; }
 .record-media { position: relative; width: 33%; flex: none; align-self: stretch; background: #242423; clip-path: polygon(12% 0, 100% 0, 64% 100%, 0 100%, 0 15%); }
 .record-media::after { position: absolute; inset: 0; background: #ccff00; clip-path: polygon(94% 0,100% 0,64% 100%,58% 100%); content: ''; }

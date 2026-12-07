@@ -1,1 +1,3 @@
 @import "../catalog-visual.wxss";
+
+.catalog-hero .account-badge.venue-closed { background:#e5e4dd; color:#141414; }

@@ -120,7 +120,7 @@ test('第三轮 Mock 从场次发现到本人拼团状态及原预约，消息�
   assert.equal(navigation.at(-1), pageUrl('member/waitlist', { id: waitlist[0].id }))
   await messages.markAll()
   assert.equal(messages.data.total, 0)
-  await messages.filter({ ...tap({ field: 'read' }), detail: { value: '1' } })
+  await messages.filter(tap({ field: 'read', index: 1 }))
   assert.deepEqual(messages.data.records, [])
   messages.toggleSettings()
   assert.equal(messages.data.settings, true)

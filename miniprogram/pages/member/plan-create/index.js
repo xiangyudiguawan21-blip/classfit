@@ -13,7 +13,7 @@ const periods = Array.from({ length: 12 }, (_, index) => index + 1)
 const choices = [days, types, intensities]
 
 Page({
-  data: { name: '', goals, goalIndex: 0, weeksIndex: 0, periods, choices, items: [], busy: false, error: '', authorized: false, draft: null },
+  data: { name: '', goals, goalIndex: 0, weeksIndex: 0, periods, choices, items: [], trainingDays: [], busy: false, error: '', authorized: false, draft: null },
   onLoad(options = {}) {
     this.fromAssistant = options.preview === 'assistant'
     this.opener = this.getOpenerEventChannel?.()
@@ -31,15 +31,24 @@ Page({
   },
   onShow() { this.setData({ authorized: Boolean(requireRole(0)) }) },
   setName(event) { this.setData({ name: event.detail.value }) },
-  chooseValue(event) { this.setData({ [event.currentTarget.dataset.key]: Number(event.detail.value) }) },
+  chooseGoal(event) { this.setData({ goalIndex: Number(event.currentTarget.dataset.index) }) },
+  chooseValue(event) { this.setData({ weeksIndex: Number(event.detail.value) }) },
   add(event) {
     const [day, type, intensity] = event.detail.value.map(Number)
     if (this.data.items.length >= 28) return
     const item = { key: (this.nextKey = (this.nextKey || 0) + 1), dayIndex: day + 1, courseType: types[type],
       intensity: intensity + 1, day: days[day], intensityLabel: intensities[intensity] }
-    this.setData({ items: this.data.items.concat(item), error: '' })
+    this.setItems(this.data.items.concat(item))
   },
-  remove(event) { this.setData({ items: this.data.items.filter((item) => item.key !== event.currentTarget.dataset.key) }) },
+  remove(event) {
+    this.setItems(this.data.items.filter((item) => item.key !== event.currentTarget.dataset.key))
+  },
+  setItems(items) {
+    const trainingDays = days.map((day, index) => ({
+      day, items: items.filter((item) => item.dayIndex === index + 1),
+    })).filter((group) => group.items.length)
+    this.setData({ items, trainingDays, error: '' })
+  },
   async submit() {
     if (this.data.busy || this.data.awaitingDraft) return
     const { draft, items, goalIndex, weeksIndex } = this.data

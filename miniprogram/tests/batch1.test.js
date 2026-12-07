@@ -117,10 +117,12 @@ test('第五轮场馆、课程和课表使用接口状态并保留缺图时的�
   assert.ok(venue.photo)
   assert.equal(remote.photo, '')
   const missing = await mount('member/venue', { id: remote.id })
-  assert.equal(missing.data.detail.fullAddress, '')
+  assert.equal(missing.data.detail.hasInfo, false)
+  assert.equal(missing.data.detail.badge, '营业中')
   assert.deepEqual(missing.data.sessions, [])
   const gallery = await mount('member/venue', { id: venue.id })
-  assert.match(gallery.data.detail.fullAddress, /江南大道/)
+  assert.match(gallery.data.detail.address, /江南大道/)
+  assert.ok(gallery.data.detail.businessHours && gallery.data.detail.phone && gallery.data.detail.photo)
   assert.ok(gallery.data.sessions.length)
   gallery.openPage(tap('/pages/member/schedule/index?venueId=' + venue.id))
   assert.equal(navigation.pop(), '/pages/member/schedule/index?venueId=' + venue.id)
@@ -168,6 +170,16 @@ test('第五轮场馆、课程和课表使用接口状态并保留缺图时的�
   assert.equal(navigation.pop(), '/pages/member/session/index?id=' + rows[0].id)
   const session = await mount('member/session', { id: rows[0].id })
   assert.equal(session.data.detail.id, rows[0].id)
+})
+
+test('场馆资料可展示，课表加载失败区别于无排课', async () => {
+  env.MOCK_TRANSACTION_SCENARIO = 'venue-detail'
+  await signIn()
+  const venue = await mount('member/venue', { id: '1847362910283746503' })
+  assert.equal(venue.data.detail.hasInfo, true)
+  assert.equal(venue.data.detail.phone, undefined)
+  assert.deepEqual(venue.data.sessions, [])
+  assert.match(venue.data.scheduleError, /暂时无法获取课表/)
 })
 
 test('首页经场馆、课程和课表进入场次，开售归零允许预结算并由服务端裁决', async () => {
@@ -241,7 +253,10 @@ test('现金下单、模拟支付与二次确认取消，服务端返回 30% 扣
   assert.equal(detail.data.cancelResult.cancelPenalty, 14.7)
   assert.equal(detail.data.cancelResult.refundAmount, 34.3)
   assert.equal(detail.data.label, '退款中')
+  reservations.toggleStatus()
+  assert.equal(reservations.data.filterOpen, true)
   await reservations.chooseStatus({ detail: { value: '6' } })
+  assert.equal(reservations.data.filterOpen, false)
   assert.deepEqual(reservations.data.records.map((row) => row.id), [bookingId])
 })
 

@@ -59,6 +59,38 @@ test('训练日历和统计按同月返回，超范围月份受限', async () =>
   await assert.rejects(read('/training/calendar', { month: '2026-08' }), { code: 1003 })
 })
 
+test('手动计划按训练日展示，移除同步更新频次，按原契约提交', async () => {
+  let definition
+  let destination
+  global.Page = (page) => { definition = page }
+  wx.redirectTo = ({ url }) => { destination = url }
+  require('../pages/member/plan-create/index')
+  const page = { ...definition, data: structuredClone(definition.data), setData(patch) { Object.assign(this.data, patch) } }
+  page.onLoad()
+  page.onShow()
+  await page.submit()
+  assert.match(page.data.error, /至少一项/)
+  const input = (value) => ({ detail: { value } })
+  page.setName(input('每周训练'))
+  page.chooseGoal({ currentTarget: { dataset: { index: 3 } } })
+  page.chooseValue(input('3'))
+  page.add(input(['4', '1', '2']))
+  page.add(input(['1', '0', '1']))
+  page.add(input(['1', '3', '0']))
+  assert.deepEqual(page.data.trainingDays.map(({ day, items }) => [day, items.length]), [['周二', 2], ['周五', 1]])
+  page.remove({ currentTarget: { dataset: { key: page.data.items[1].key } } })
+  assert.equal(page.data.items.length, 2)
+  await page.submit()
+  const { records: [saved] } = await read('/plan/list')
+  const detail = await read('/plan/' + saved.id)
+  assert.equal(destination, '/pages/member/plan/index?id=' + saved.id)
+  assert.equal(detail.goal, '体能')
+  assert.equal(detail.weeks, 4)
+  assert.deepEqual(detail.items.map(({ dayIndex, courseType, intensity }) => ({ dayIndex, courseType, intensity })), [
+    { dayIndex: 2, courseType: '力量', intensity: 1 }, { dayIndex: 5, courseType: '搏击', intensity: 3 },
+  ])
+})
+
 test('计划部分执行可幂等重放，放弃保留原预约及候补', async () => {
   assert.deepEqual((await read('/plan/list')).records, [])
   const result = await post('/plan', { name: '验证计划', goal: '减脂', weeks: 1,

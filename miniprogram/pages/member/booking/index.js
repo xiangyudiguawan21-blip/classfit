@@ -128,8 +128,7 @@ Page({
       const remaining = countdown(row.saleTime, now)
       if (seen.has(row.id)) continue
       seen.add(row.id)
-      upcoming.push({ ...row, remaining, saleLabel: row.saleTime?.slice(5, 16),
-        startLabel: row.startTime?.slice(5, 16) })
+      upcoming.push({ ...row, remaining, startLabel: row.startTime?.slice(5, 16) })
     }
     this.setData({ upcoming })
   },

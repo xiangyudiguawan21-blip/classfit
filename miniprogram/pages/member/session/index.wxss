@@ -27,3 +27,6 @@ page { background: #f2f0ec; font-family: "Microsoft YaHei", sans-serif; }
 .session-bottom button { margin: 0; min-height: 90rpx; background: #ccff00; color: #141414; line-height: 90rpx; font-size: 32rpx; clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%); }
 .session-bottom button::after { border: 0; }
 .session-bottom button[disabled] { background: #dddcd5; color: #565752; }
+
+.session-sale-time { display:flex; justify-content:space-between; gap:12rpx; padding:14rpx 35rpx; border-top:1rpx solid #eceae4; background:#fff; color:#565752; font-size:23rpx; }
+.session-sale-time text { color:#141414; }

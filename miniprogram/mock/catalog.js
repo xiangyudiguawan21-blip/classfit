@@ -35,6 +35,8 @@ const catalogVisual = ['catalog-visual', 'member-repair'].includes(env.MOCK_TRAN
 const galleryVenue = { ...venue, coverUrl: '/pages/member/session/group-thumbnail.png' }
 const remoteVenue = { id: '1847362910283746502', name: 'ClassFit 城西运动恢复与体能训练综合体验中心',
   city: '', district: '', address: '', status: 1, courseCount: 0 }
+const unavailableVenue = { id: '1847362910283746503', name: 'ClassFit 城北训练馆',
+  city: '杭州', district: '拱墅区', address: '祥园路 88 号 2 层', status: 1, courseCount: 0 }
 const longCourse = { id: '1847362910283746603', name: '进阶瑜伽核心稳定与全身柔韧恢复综合训练课',
   type: 1, difficulty: 2, durationMinutes: 75, coachId: coach.id, coachName: coach.realName, status: 1,
   coverUrl: null, avgRating: 0, reviewCount: 0,
@@ -83,7 +85,9 @@ function catalogResponse({ url, method, response }) {
   const rows = schedules.map((row) => scheduleView(row, now)).sort((a, b) => a.startTime.localeCompare(b.startTime))
   const visibleCourses = (catalogVisual ? [courses[0], { ...courses[1], coverUrl: null }, longCourse] : courses)
     .concat(require('./coach-courses').publishedCourses())
-  const venues = catalogVisual ? [galleryVenue, remoteVenue] : [venue]
+  const venueDetailVisual = env.MOCK_TRANSACTION_SCENARIO === 'venue-detail'
+  const venues = venueDetailVisual ? [galleryVenue, remoteVenue, unavailableVenue] :
+    catalogVisual ? [galleryVenue, remoteVenue] : [venue]
   const [ , resource, id, suffix ] = path.split('/')
   if (resource === 'venue' && id === 'list') {
     const keyword = query.keyword || ''
@@ -91,7 +95,7 @@ function catalogResponse({ url, method, response }) {
       (item.name + item.address).includes(keyword)), query))
   }
   if (resource === 'venue' && /^\d+$/.test(id)) {
-    const item = venues.find((row) => row.id === id)
+    const item = id === venue.id ? galleryVenue : venues.find((row) => row.id === id)
     if (!item) return response(1003, '场馆不存在')
     return result({ ...item, courses: id === venue.id ? visibleCourses : [], coaches: id === venue.id ? [coach] : [] })
   }
@@ -109,6 +113,7 @@ function catalogResponse({ url, method, response }) {
   if (resource !== 'schedule') return
   if (id === 'list') {
     if (!query.venueId && !query.courseId) return response(1003, '请至少指定场馆或课程')
+    if (venueDetailVisual && query.venueId === unavailableVenue.id) return response(1500, '暂时无法获取课表')
     const filtered = rows.filter((row) => (!query.venueId || row.venueId === query.venueId) &&
       (!query.courseId || row.courseId === query.courseId) && (!query.coachId || row.coachId === query.coachId) &&
       (!query.date || row.startTime.startsWith(query.date)) &&

@@ -6,7 +6,7 @@ module.exports = {
   USE_MOCK: true,
   // demo 为演示会员准备预约、候补及拼团截图；standard 使用常规 Mock。
   MOCK_RESERVATIONS_SCENARIO: 'standard',
-  // 截图场景：visual、payment-failure、payment-expiry、group-messages、assets-visual、assets-empty、catalog-visual、member-repair。
+  // 截图场景：visual、payment-failure、payment-expiry、group-messages、assets-visual、assets-empty、catalog-visual、member-repair、venue-detail。
   MOCK_TRANSACTION_SCENARIO: 'standard',
   // 训练首页截图状态：empty、existing、partial、draft。仅影响离线 Mock。
   MOCK_TRAINING_SCENARIO: 'empty',

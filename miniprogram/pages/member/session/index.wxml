@@ -18,8 +18,9 @@
     <view class="session-data">
       <view><text>单次价格</text><view class="metric">¥{{priceLabel}}</view></view>
       <view><text>剩余名额</text><view class="metric">{{blockedReason === '已结束' || blockedReason === '已取消' || blockedReason === '场次已开课' ? '—' : (availability ? availability.remain : detail.remain) + ' 位'}}</view></view>
-      <view><text>开售时间</text><view class="metric">{{remaining || (canContinue || canJoin ? '已开售' : '—')}}</view></view>
+      <view><text>{{remaining ? '距开售' : '开售状态'}}</text><view class="metric">{{remaining || (canContinue || canJoin ? '已开售' : '—')}}</view></view>
     </view>
+    <view wx:if="{{availability.saleTime || detail.saleTime}}" class="session-sale-time">开售时间 <text>{{availability.saleTime || detail.saleTime}}</text></view>
     <view class="session-body">
       <view class="review-heading"><text>课程评价</text><text wx:if="{{detail.courseId}}" data-url="/pages/member/reviews/index?courseId={{detail.courseId}}" bindtap="openPage">查看全部 ›</text></view>
       <view class="muted">{{reviewText || '查看课程学员的公开评价。'}}</view>

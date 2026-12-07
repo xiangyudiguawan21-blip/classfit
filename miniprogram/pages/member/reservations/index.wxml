@@ -6,9 +6,16 @@
     <view class="records-tabs">
       <button wx:for="{{sections}}" wx:key="label" class="records-tab {{section === index ? 'selected' : ''}}" data-section="{{index}}" disabled="{{loading}}" bindtap="chooseSection">{{item.label}}</button>
     </view>
-    <picker wx:if="{{section === 0}}" range="{{filters}}" value="{{filter}}" disabled="{{loading}}" bindchange="chooseStatus">
-      <view class="records-filter">预约状态 · {{filters[filter]}} <text>⌄</text></view>
-    </picker>
+    <view wx:if="{{section === 0}}" class="records-filter-area">
+      <button class="records-filter {{filter ? 'is-filtered' : ''}}" disabled="{{loading}}" aria-expanded="{{filterOpen}}" bindtap="toggleStatus">
+        <text>预约状态 · {{filters[filter]}}</text><text>{{filterOpen ? '⌃' : '⌄'}}</text>
+      </button>
+      <radio-group wx:if="{{filterOpen}}" class="records-filter-options" bindchange="chooseStatus">
+        <label wx:for="{{filters}}" wx:key="*this" class="records-filter-option">
+          <text>{{item}}</text><radio value="{{'' + index}}" checked="{{index === filter}}" disabled="{{loading}}" color="#768e00" />
+        </label>
+      </radio-group>
+    </view>
     <block wx:for="{{records}}" wx:key="id">
       <view class="record-card" role="button" data-url="{{item.url}}" bindtap="openPage">
         <view class="record-media">

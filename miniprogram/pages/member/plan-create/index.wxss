@@ -1,11 +1,22 @@
 @import "../activity.wxss";
 .create-form { display:flex; flex-direction:column; gap:22rpx; }
-.create-label { margin-bottom:6rpx; font-size:26rpx; font-weight:750; }
+.create-label { display:block; margin-bottom:6rpx; font-size:26rpx; font-weight:750; }
 .create-field { box-sizing:border-box; min-height:76rpx; padding:14rpx 20rpx; border:2rpx solid #d6d5ce; border-radius:16rpx; font-size:28rpx; }
 .create-form input { height:76rpx; }
-.create-course-heading { padding-top:20rpx; border-top:2rpx solid #e5e4dd; }
+.create-course-heading .activity-heading { flex:1; }
 .create-grid { display:grid; grid-template-columns:1fr 1fr; gap:18rpx; }
 .create-item,.create-add { padding:14rpx 20rpx; border-radius:16rpx; background:#f2f0ec; font-weight:650; }
 .create-add { font-size:25rpx; }
 .create-remove { margin:0; padding:0 7rpx; color:#5e5e5e; background:transparent; font-size:25rpx; }
 .create-remove::after { border:0; }
+
+.create-goals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10rpx; }
+.create-goal { margin:0; padding:0 6rpx; min-height:64rpx; border:1rpx solid #dedcd6; border-radius:14rpx; background:#f2f0ec; font-size:26rpx; line-height:62rpx; }
+.create-goal::after { border:0; }
+.create-goal.selected { background:#ccff00; border-color:#ccff00; font-weight:750; }
+.create-frequency { display:flex; align-items:baseline; gap:9rpx; flex-wrap:wrap; background:#f2f0ec; }
+.create-frequency .activity-note { font-size:22rpx; }
+.create-empty { display:flex; flex-direction:column; align-items:center; gap:14rpx; padding:24rpx 16rpx; background:#f2f0ec; border-radius:16rpx; }
+.create-empty .activity-button { min-height:60rpx; font-size:26rpx; }
+.create-day { display:flex; flex-direction:column; gap:9rpx; }
+.create-day .create-label { margin:0; }

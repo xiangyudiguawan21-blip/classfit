@@ -43,7 +43,7 @@
     <view class="catalog-hero-lime"></view>
     <view class="hero-copy catalog-hero-copy">
       <view class="catalog-hero-name">{{detail.name}}</view>
-      <text wx:if="{{detail.badge}}" class="account-badge">{{detail.badge}}</text>
+      <text wx:if="{{detail.badge}}" class="account-badge {{badgeTone || ''}}">{{detail.badge}}</text>
       <view wx:if="{{meta}}" class="catalog-hero-meta"><image wx:if="{{icon}}" src="{{icon}}" mode="aspectFit" /><text>{{meta}}</text></view>
     </view>
   </view>

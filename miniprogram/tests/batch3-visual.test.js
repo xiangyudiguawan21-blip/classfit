@@ -108,7 +108,6 @@ test('约课滚动区避开胶囊，开售列表按课型筛选且与上课日�
   home.upcoming = [list[0], list[0]]
   home.tick()
   assert.equal(home.data.upcoming.length, 1)
-  assert.equal(home.data.upcoming[0].saleLabel, list[0].saleTime.slice(5, 16))
   assert.equal(home.data.upcoming[0].startLabel, list[0].startTime.slice(5, 16))
   home.setData({ sessions: [list[0]] })
   home.tick()

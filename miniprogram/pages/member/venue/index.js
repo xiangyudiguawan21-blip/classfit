@@ -13,7 +13,14 @@ Page({
       const detail = await request({ path: '/venue/' + encodeURIComponent(this.id), auth: false })
       const display = venueDisplay(detail)
       if (display.photo === this.failedPhoto) display.photo = ''
-      this.setData({ detail: { ...display, courses: detail.courses || [], coaches: detail.coaches || [] } })
+      const address = detail.address?.trim() ? display.fullAddress : ''
+      const businessHours = detail.businessHours?.trim()
+      const phone = detail.phone?.trim()
+      const description = detail.description?.trim()
+      const badge = ({ 0: '暂停营业', 1: '营业中' })[detail.status] || ''
+      this.setData({ detail: { ...display, badge, address, businessHours, phone, description,
+        hasInfo: Boolean(address || businessHours || phone || description),
+        courses: detail.courses || [], coaches: detail.coaches || [] } })
       await this.loadSessions()
     })
   },
@@ -27,7 +34,7 @@ Page({
         query: { venueId: this.id, status: 1, startDate, endDate } })
       this.setData({ sessions: records.filter((row) => timestamp(row.startTime) > now).slice(0, 3).map(scheduleDisplay) })
     } catch (error) {
-      this.setData({ scheduleError: error.message })
+      this.setData({ sessions: [], scheduleError: error.message || '请稍后重试' })
     }
   },
   openPage,

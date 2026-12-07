@@ -11,6 +11,14 @@ const categories = [
   { label: '预约提醒', type: '1,2,3,5,6' },
   { label: '系统通知', type: 4 },
 ]
+const messageTypes = {
+  1: { label: '开课提醒', icon: 'bell-dark.svg', tone: 'booking' },
+  2: { label: '候补提醒', icon: 'clock-white.svg', tone: 'waitlist' },
+  3: { label: '取消结果', icon: 'order-dark.svg', tone: 'booking' },
+  4: { label: '系统通知', icon: 'bell-dark.svg', tone: 'system' },
+  5: { label: '预约结果', icon: 'tab-booking-default.png', tone: 'booking' },
+  6: { label: '退款结果', icon: 'card-dark.svg', tone: 'refund' },
+}
 const links = { booking: '查看预约', waitlist: '查看候补', refund: '查看退款记录' }
 const templateGroups = {
   waitlist: ['WAITLIST_CALL'], booking: ['CLASS_REMIND', 'BOOKING_RESULT', 'REFUND_RESULT'], system: ['SYSTEM_NOTICE'],
@@ -30,10 +38,11 @@ function timeLabel(value) {
 
 listPage({
   path: '/notification/list',
-  data: { categories, category: 0, read: 0, readOptions: ['全部消息', '仅未读', '仅已读'], total: null,
+  data: { categories, category: 0, read: 0, readOptions: ['全部', '未读', '已读'], total: null,
     actionError: '', targetError: '', notice: '', acting: false, opening: false, mock: env.USE_MOCK, settings: false },
   query: ({ data }) => ({ type: categories[data.category].type, isRead: data.read ? data.read === 2 : undefined }),
-  decorate: (row) => ({ ...row, time: timeLabel(row.createTime), link: links[row.bizType] || '' }),
+  decorate: (row) => ({ ...row, time: timeLabel(row.createTime), link: links[row.bizType] || '',
+    kind: messageTypes[row.type] || messageTypes[4] }),
   methods: {
     async refresh() {
       await this.fetchPage(1)
@@ -43,7 +52,7 @@ listPage({
     filter(event) {
       if (this.data.loading || this.data.acting || this.data.opening) return
       const { field, index } = event.currentTarget.dataset
-      const value = Number(field === 'read' ? event.detail.value : index)
+      const value = Number(index)
       if (value === this.data[field]) return
       this.setData({ [field]: value, records: [], more: false, targetError: '', actionError: '' })
       return this.refresh()

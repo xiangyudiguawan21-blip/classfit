@@ -8,23 +8,39 @@
       <view>{{item.courseName || item.courseType}}</view><view class="activity-note">第 {{item.dayIndex}} 天 · {{item.note}}</view>
     </view>
   </view>
-  <view wx:else class="activity-card create-form">
-    <view><view class="create-label">计划名称</view><input class="create-field" maxlength="100" value="{{name}}" placeholder="输入计划名称" bindinput="setName" /></view>
-    <view><view class="create-label">训练目标</view><picker range="{{goals}}" value="{{goalIndex}}" data-key="goalIndex" bindchange="chooseValue"><view class="create-field activity-row">{{goals[goalIndex]}} <text>⌄</text></view></picker></view>
-    <view class="create-grid">
-      <view><view class="create-label">每周频次</view><view class="create-field">{{items.length}} 次</view></view>
-      <view><view class="create-label">计划周期</view><picker range="{{periods}}" value="{{weeksIndex}}" data-key="weeksIndex" bindchange="chooseValue"><view class="create-field activity-row">{{periods[weeksIndex]}} 周 <text>⌄</text></view></picker></view>
+  <block wx:else>
+    <view class="activity-card create-form">
+      <view class="activity-heading">计划设置</view>
+      <view><label class="create-label" for="plan-name">计划名称</label><input id="plan-name" class="create-field" maxlength="100" value="{{name}}" placeholder="输入计划名称" bindinput="setName" /></view>
+      <view>
+        <view class="create-label">训练目标</view>
+        <view class="create-goals" aria-label="选择训练目标">
+          <button wx:for="{{goals}}" wx:key="*this" class="create-goal {{goalIndex === index ? 'selected' : ''}}" aria-pressed="{{goalIndex === index}}" data-index="{{index}}" bindtap="chooseGoal">{{item}}</button>
+        </view>
+      </view>
+      <view class="create-grid">
+        <view><view class="create-label">每周频次</view><view class="create-field create-frequency">{{items.length}} 次 <text class="activity-note">随课程更新</text></view></view>
+        <view><view class="create-label">计划周期</view><picker range="{{periods}}" value="{{weeksIndex}}" bindchange="chooseValue"><view class="create-field activity-row">{{periods[weeksIndex]}} 周 <text>⌄</text></view></picker></view>
+      </view>
     </view>
-    <view class="activity-row create-course-heading">
-      <view class="create-label">已选课程项（{{items.length}} 项）</view>
-      <picker wx:if="{{items.length < 28}}" mode="multiSelector" range="{{choices}}" value="{{[0,0,1]}}" bindchange="add"><view class="create-add">＋ 添加课程</view></picker>
+    <view class="activity-card create-form">
+      <view class="activity-row create-course-heading">
+        <view class="activity-heading">训练安排</view>
+        <picker wx:if="{{items.length && items.length < 28}}" mode="multiSelector" range="{{choices}}" value="{{[0,0,1]}}" bindchange="add"><view class="create-add">＋ 添加课程</view></picker>
+      </view>
+      <view wx:if="{{!items.length}}" class="create-empty">
+        <view class="activity-note">选择训练日、课型和强度</view>
+        <picker mode="multiSelector" range="{{choices}}" value="{{[0,0,1]}}" bindchange="add"><view class="activity-button">＋ 添加课程</view></picker>
+      </view>
+      <view wx:for="{{trainingDays}}" wx:key="day" wx:for-item="group" class="create-day">
+        <view class="create-label">{{group.day}}</view>
+        <view wx:for="{{group.items}}" wx:key="key" class="create-item activity-row">
+          <view class="activity-copy"><view>{{item.courseType}}</view><view class="activity-note">{{item.intensityLabel}}强度</view></view>
+          <button class="create-remove" data-key="{{item.key}}" bindtap="remove">移除</button>
+        </view>
+      </view>
     </view>
-    <view wx:if="{{!items.length}}" class="activity-note">选择训练日、课型和强度。</view>
-    <view wx:for="{{items}}" wx:key="key" class="create-item activity-row">
-      <view class="activity-copy"><view>{{item.courseType}}</view><view class="activity-note">{{item.day}} · {{item.intensityLabel}}强度</view></view>
-      <button class="create-remove" data-key="{{item.key}}" bindtap="remove">移除</button>
-    </view>
-  </view>
+  </block>
   <view wx:if="{{error}}" class="error">{{error}}</view>
   <view class="activity-fixed">
     <button class="activity-button" disabled="{{busy || awaitingDraft}}" loading="{{busy}}" bindtap="submit">确认创建计划</button>
