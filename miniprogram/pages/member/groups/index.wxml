@@ -6,7 +6,7 @@
     <view wx:if="{{forSchedule}}" class="tx-note group-note">先支付后成团，仅已确认付款的成员计入成团人数。</view>
     <view wx:if="{{forSchedule}}" class="account-heading group-heading">本场次进行中的拼团</view>
     <picker wx:else range="{{options}}" value="{{filter}}" disabled="{{loading}}" bindchange="pick">
-      <view class="input">拼团状态 · {{options[filter]}}</view>
+      <view class="input picker-field"><text>拼团状态 · {{options[filter]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view>
     </picker>
     <view class="tx-card" wx:for="{{records}}" wx:key="groupBuyId">
       <view class="group-row">

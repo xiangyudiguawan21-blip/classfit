@@ -8,9 +8,13 @@
 
 <view class="assistant-screen {{keyboardHeight ? 'keyboard-open' : ''}}" style="{{keyboardHeight ? 'height:calc(100% - ' + keyboardHeight + 'px)' : ''}}" wx:if="{{authorized}}">
   <view class="session-bar">
-    <button class="session-current" aria-label="查看会话列表" bindtap="toggleSessions">当前会话 · {{title}} {{listOpen ? '⌃' : '⌄'}}</button>
+    <button class="session-current" aria-label="查看会话列表" aria-expanded="{{listOpen}}" bindtap="toggleSessions">
+      <image class="session-icon" src="/assets/icons/chat-dark.svg" mode="aspectFit" />
+      <text>{{title}}</text>
+      <image class="picker-chevron {{listOpen ? 'expanded' : ''}}" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
+    </button>
     <button class="session-action strong" disabled="{{busy || loading}}" bindtap="newSession">新会话</button>
-    <button class="session-action" disabled="{{busy || loading || !sessionId}}" bindtap="clearSession">清空会话</button>
+    <button wx:if="{{sessionId}}" class="session-action session-clear" disabled="{{busy || loading}}" bindtap="clearSession">清空会话</button>
   </view>
 
   <scroll-view wx:if="{{listOpen}}" class="feed" scroll-y>
@@ -33,8 +37,12 @@
     <view class="feed-inner">
       <button wx:if="{{historyMore}}" class="more" disabled="{{loading || busy}}" bindtap="older">查看更早消息</button>
       <view wx:if="{{!messages.length && !live && !loading}}" class="starter">
-        <view class="strong">想了解什么？</view>
-        <button wx:for="{{starterQuestions}}" wx:key="*this" data-text="{{item}}" bindtap="suggest">{{item}} <text>›</text></button>
+        <view class="starter-heading"><view class="starter-icon"><image src="/assets/icons/chat-dark.svg" mode="aspectFit" /></view><text>想了解什么？</text></view>
+        <button wx:for="{{starterQuestions}}" wx:key="*this" class="starter-question" data-text="{{item}}" bindtap="suggest">
+          <image class="starter-question-icon" src="{{index === 0 ? '/assets/icons/search.svg' : index === 1 ? '/assets/icons/tab-training-default.png' : '/assets/icons/order-dark.svg'}}" mode="aspectFit" />
+          <text>{{item}}</text>
+          <image class="starter-arrow" src="/assets/icons/next-dark.svg" mode="aspectFit" />
+        </button>
       </view>
       <view class="chat-note" wx:if="{{loading}}">正在读取会话…</view>
       <view class="chat-note" wx:if="{{error}}">{{error}}</view>
@@ -81,6 +89,6 @@
 
   <view class="composer" wx:if="{{!listOpen}}">
     <input value="{{input}}" maxlength="2000" confirm-type="send" adjust-position="{{false}}" bindkeyboardheightchange="keyboardChanged" placeholder="输入你的训练目标、需求或问题…" bindinput="changeInput" bindconfirm="send" />
-    <button class="lime send" aria-label="发送" disabled="{{busy || loading || !input}}" bindtap="send">➤</button>
+    <button class="lime send" aria-label="发送" disabled="{{busy || loading || !input}}" bindtap="send"><image src="/assets/icons/send-dark.svg" mode="aspectFit" /></button>
   </view>
 </view>

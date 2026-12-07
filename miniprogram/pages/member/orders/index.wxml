@@ -1,11 +1,5 @@
 <import src="../../transaction.wxml" />
 <view wx:if="{{authorized}}">
-  <view class="account-hero orders-header">
-    <view class="hero-lime"></view>
-    <view class="hero-copy">按类型查看预约、购卡与拼团订单
-      <button class="hero-message" aria-label="消息" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" /></button>
-    </view>
-  </view>
   <view class="orders-body stack">
     <view class="records-tabs">
       <button wx:for="{{sections}}" wx:key="label" class="records-tab {{section === index ? 'selected' : ''}}" data-index="{{index}}" disabled="{{loading}}" bindtap="chooseSection">{{item.label}}</button>

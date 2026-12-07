@@ -23,13 +23,15 @@
         <picker range="{{choices}}" value="{{selected}}" disabled="{{loading || submitting || retrying || choices.length < 2}}" bindchange="choose">
           <view class="tx-choice {{selected ? 'is-selected' : (choices.length < 2 ? 'is-unavailable' : '')}}">
             <view class="tx-radio"></view><text class="tx-choice-main">次卡权益</text>
-            <text class="tx-choice-value">{{selected ? choices[selected] : (choices.length > 1 ? '请选择 ›' : '无可选卡')}}</text>
+            <text class="tx-choice-value">{{selected ? choices[selected] : (choices.length > 1 ? '请选择' : '无可选卡')}}</text>
+            <image wx:if="{{choices.length > 1}}" class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
           </view>
         </picker>
         <picker range="{{couponOptions}}" value="{{couponSelected}}" disabled="{{loading || submitting || retrying || couponOptions.length < 2}}" bindchange="chooseCoupon">
           <view class="tx-choice {{couponSelected ? 'is-selected' : (couponOptions.length < 2 ? 'is-unavailable' : '')}}">
             <view class="tx-radio"></view><text class="tx-choice-main">优惠券权益</text>
-            <text class="tx-choice-value">{{couponSelected ? couponOptions[couponSelected] : (couponOptions.length > 1 ? '请选择 ›' : '无可用券')}}</text>
+            <text class="tx-choice-value">{{couponSelected ? couponOptions[couponSelected] : (couponOptions.length > 1 ? '请选择' : '无可用券')}}</text>
+            <image wx:if="{{couponOptions.length > 1}}" class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
           </view>
         </picker>
       </view>

@@ -2,9 +2,9 @@
 <import src="../asset-visual.wxml" />
 <view class="asset-page" wx:if="{{authorized}}">
   <view class="asset-tools">
-    <picker disabled="{{loading}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input">{{types[type]}} ⌄</view></picker>
-    <picker disabled="{{loading}}" mode="date" value="{{startDate}}" end="{{endDate}}" data-field="startDate" bindchange="filter"><view class="input">{{startDate || '起始日期'}}</view></picker>
-    <picker disabled="{{loading}}" mode="date" value="{{endDate}}" start="{{startDate}}" data-field="endDate" bindchange="filter"><view class="input">{{endDate || '截止日期'}}</view></picker>
+    <picker disabled="{{loading}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input picker-field"><text>{{types[type]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+    <picker disabled="{{loading}}" mode="date" value="{{startDate}}" end="{{endDate}}" data-field="startDate" bindchange="filter"><view class="input picker-field"><text>{{startDate || '起始日期'}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+    <picker disabled="{{loading}}" mode="date" value="{{endDate}}" start="{{startDate}}" data-field="endDate" bindchange="filter"><view class="input picker-field"><text>{{endDate || '截止日期'}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
   </view>
   <button wx:if="{{startDate || endDate}}" class="tx-link" disabled="{{loading}}" bindtap="clearDates">清除日期</button>
   <template is="deductions" data="{{rows: records, loading, error}}" />

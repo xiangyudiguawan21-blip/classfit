@@ -2,7 +2,7 @@
 <view class="catalog-schedule" wx:if="{{authorized}}">
   <view class="catalog-schedule-filters">
     <button class="{{date ? 'tx-outline' : 'account-primary'}}" bindtap="clearDate" disabled="{{loading}}">全部日期</button>
-    <picker mode="date" value="{{date}}" bindchange="chooseDate" disabled="{{loading}}"><view class="input">{{date || '选择日期'}} ⌄</view></picker>
+    <picker mode="date" value="{{date}}" bindchange="chooseDate" disabled="{{loading}}"><view class="input picker-field"><text>{{date || '选择日期'}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
   </view>
   <view class="date-strip">
     <button wx:for="{{dates}}" wx:key="date" class="date-item catalog-date {{date === item.date ? 'date-active' : ''}}" data-date="{{item.date}}" bindtap="pickDate" disabled="{{loading}}" aria-label="{{item.date}}">

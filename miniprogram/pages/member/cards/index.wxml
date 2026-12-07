@@ -19,7 +19,7 @@
   <button wx:if="{{more}}" class="tx-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
   <button wx:if="{{error}}" class="tx-outline" disabled="{{loading}}" bindtap="refresh">重试</button>
   <view class="asset-tools">
-    <picker disabled="{{loading}}" range="{{filters}}" value="{{filter}}" data-field="filter" bindchange="choose"><view class="input">{{filters[filter]}} ⌄</view></picker>
+    <picker disabled="{{loading}}" range="{{filters}}" value="{{filter}}" data-field="filter" bindchange="choose"><view class="input picker-field"><text>{{filters[filter]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
     <button class="tx-link" data-url="/pages/member/card-deductions/index" bindtap="openPage">扣退次流水 ›</button>
   </view>
 
@@ -34,7 +34,7 @@
       <view class="asset-row"><text class="asset-product-name">{{item.title}}</text><text class="account-badge {{item.type === 1 ? 'good' : ''}}">{{item.label}}</text></view>
       <view class="muted tx-small">{{item.description}}</view>
       <view class="asset-row">
-        <picker wx:if="{{item.type === 1}}" disabled="{{buying || retrying}}" range="{{quantities}}" value="{{quantity}}" data-field="quantity" bindchange="choose"><view class="input">{{quantities[quantity]}} ⌄</view></picker>
+        <picker wx:if="{{item.type === 1}}" disabled="{{buying || retrying}}" range="{{quantities}}" value="{{quantity}}" data-field="quantity" bindchange="choose"><view class="input picker-field"><text>{{quantities[quantity]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
         <text wx:else class="muted tx-small">金额以订单为准</text>
         <button class="account-primary asset-button" disabled="{{buying || (retrying && type !== item.type)}}" loading="{{buying && type === item.type}}" data-type="{{item.type}}" bindtap="buy">{{retrying && type === item.type ? '重试购卡' : '立即购买'}}</button>
       </view>

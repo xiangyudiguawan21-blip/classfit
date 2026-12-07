@@ -61,3 +61,6 @@ page {
 .money { font-weight: 700; }
 .cover { width: 100%; border-radius: 22rpx; }
 .break-word { word-break: break-all; }
+
+.picker-field { display:flex; align-items:center; justify-content:space-between; gap:10rpx; box-sizing:border-box; }
+.picker-chevron { display:block; flex:none; width:26rpx; height:26rpx; }

@@ -38,8 +38,8 @@
         <button wx:if="{{item.canConfirm && assetId !== item.id}}" class="tx-outline" disabled="{{busy || loading || assetLoading}}" data-id="{{item.id}}" bindtap="chooseAssets">选择结算方式</button>
         <view class="tx-card" wx:if="{{item.canConfirm && assetId === item.id}}">
           <view wx:if="{{assetLoading}}" class="muted">正在查询可用卡券…</view>
-          <picker disabled="{{busy || assetLoading}}" range="{{cardOptions}}" value="{{cardIndex}}" bindchange="chooseCard"><view class="input">{{cardOptions[cardIndex]}}</view></picker>
-          <picker disabled="{{busy || assetLoading}}" range="{{couponOptions}}" value="{{couponIndex}}" bindchange="chooseCoupon"><view class="input">{{couponOptions[couponIndex]}}</view></picker>
+          <picker disabled="{{busy || assetLoading}}" range="{{cardOptions}}" value="{{cardIndex}}" bindchange="chooseCard"><view class="input picker-field"><text>{{cardOptions[cardIndex]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+          <picker disabled="{{busy || assetLoading}}" range="{{couponOptions}}" value="{{couponIndex}}" bindchange="chooseCoupon"><view class="input picker-field"><text>{{couponOptions[couponIndex]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
           <view wx:for="{{unusable}}" wx:for-item="coupon" wx:key="userCouponId" class="muted">{{coupon.name}} · {{coupon.reason}}</view>
         </view>
         <view wx:if="{{message}}" class="tx-note">{{message}}</view>

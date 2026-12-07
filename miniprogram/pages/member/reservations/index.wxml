@@ -12,7 +12,7 @@
         <view class="records-filter {{filter ? 'is-filtered' : ''}}">
           <image src="/assets/icons/filter-dark.svg" mode="aspectFit" />
           <text>{{filter ? filters[filter] : '全部状态'}}</text>
-          <image class="records-filter-arrow" src="/assets/icons/next-dark.svg" mode="aspectFit" />
+          <image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
         </view>
       </picker>
     </view>

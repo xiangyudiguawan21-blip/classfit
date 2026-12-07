@@ -9,7 +9,7 @@ const { groupLabels, groupTones, money, slotLabel, groupPhoto } = require('../..
 function memberStatus(member) {
   if (member.status === 3) return '已退款'
   if (member.status === 2) return '已关单'
-  return member.paid ? '已支付' : '待支付占位'
+  return member.paid ? '已支付' : '待支付'
 }
 Page({
   data: { group: null, mine: null, loading: false, error: '', actionError: '', working: false, retry: false },
@@ -32,17 +32,10 @@ Page({
     return load(this, async () => {
       const [group, ready] = await Promise.all([request({ path: this.path }), syncClock().then(() => true, () => false)])
       const mine = group.members.find((member) => member.userId === session.userId)
-      const needed = Math.max(0, group.minMembers - group.paidCount)
-      const mineLabel = !mine ? '' : mine.status === 1 ? '已成团' : mine.status === 3 ? '已退款' :
-        mine.status === 2 ? '已退出' : mine.paid ? '已支付，等待成团' : '已占位，待支付'
-      const mineNote = !mine ? '' : mine.status === 3 ? '活动未成团，已退回原支付方式或使用的权益。' :
-        mine.status === 0 && !mine.paid ? '请在个人支付截止前完成付款，付款确认后计入成团人数。' : ''
+      const mineNote = mine?.status === 3 ? '已退回原支付方式或使用的权益。' : ''
       this.setData({ group, mine: mine || null, ready, label: groupLabels[group.status], tone: groupTones[group.status],
-        slot: slotLabel(group), amount: money(group.groupPrice), mineLabel, mineNote,
-        mineTone: mine?.status === 0 && !mine.paid ? 'group-status-warn' : mine?.paid ? 'group-status-good' : '',
-        orderLabel: mine ? memberStatus(mine) : '',
-        progress: '已支付 ' + group.paidCount + ' / ' + group.minMembers + ' 人' +
-          (group.status === 0 && needed ? '（还差 ' + needed + ' 人）' : ''),
+        slot: slotLabel(group), amount: money(group.groupPrice), mineNote,
+        progress: '已支付 ' + group.paidCount + ' / ' + group.minMembers + ' 人',
         members: group.members.map((member) => ({ memberId: member.memberId,
           self: member.userId === session.userId,
           name: (member.isCreator ? '团长 ' : '') + (member.nickname || '会员'),

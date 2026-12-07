@@ -6,8 +6,8 @@
     <button class="{{tab === 'inactive' ? 'account-primary' : 'tx-outline'}}" disabled="{{loading || !!receiving || !!retryId}}" data-tab="inactive" bindtap="switchList">已失效</button>
   </view>
   <view wx:if="{{tab !== 'available'}}" class="asset-tools">
-    <picker wx:if="{{tab === 'center'}}" disabled="{{loading || !!receiving || !!retryId}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input">{{types[type]}} ⌄</view></picker>
-    <picker wx:else disabled="{{loading}}" range="{{inactiveStatuses}}" value="{{status}}" data-field="status" bindchange="filter"><view class="input">{{inactiveStatuses[status]}} ⌄</view></picker>
+    <picker wx:if="{{tab === 'center'}}" disabled="{{loading || !!receiving || !!retryId}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input picker-field"><text>{{types[type]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+    <picker wx:else disabled="{{loading}}" range="{{inactiveStatuses}}" value="{{status}}" data-field="status" bindchange="filter"><view class="input picker-field"><text>{{inactiveStatuses[status]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
   </view>
   <view wx:if="{{notice && tab !== 'inactive'}}" class="tx-note positive coupon-feedback" role="status">
     <text>{{notice}}</text>

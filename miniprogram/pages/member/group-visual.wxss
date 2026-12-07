@@ -33,5 +33,3 @@
 .group-member-name { font-weight: 750; min-width: 0; overflow-wrap: anywhere; }
 .group-member-status { flex: none; }
 .group-progress-value { text-align: right; font-weight: 750; }
-.group-status-good { color: #12633b; }
-.group-status-warn { color: #785700; }

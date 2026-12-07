@@ -10,7 +10,7 @@
 .records-list-toolbar { display:flex; justify-content:space-between; align-items:center; gap:14rpx; margin:-8rpx 0 -10rpx; padding:0 6rpx; }
 .records-list-heading { font-size:32rpx; }
 .records-filter image { width:28rpx; height:28rpx; flex:none; }
-.records-filter .records-filter-arrow { width:23rpx; height:23rpx; transform:rotate(90deg); }
+.records-filter .picker-chevron { width:24rpx; height:24rpx; }
 .record-card { display: flex; position: relative; border-radius: 24rpx; overflow: hidden; background: #fff; min-height: 192rpx; }
 .record-media { position: relative; width: 33%; flex: none; align-self: stretch; background: #242423; clip-path: polygon(12% 0, 100% 0, 64% 100%, 0 100%, 0 15%); }
 .record-media::after { position: absolute; inset: 0; background: #ccff00; clip-path: polygon(94% 0,100% 0,64% 100%,58% 100%); content: ''; }

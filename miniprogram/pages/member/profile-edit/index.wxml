@@ -13,7 +13,7 @@
         <text wx:if="{{nicknameError}}" class="error edit-feedback" role="alert">{{nicknameError}}</text>
       </view>
       <text>性别</text>
-      <picker range="{{genders}}" value="{{gender}}" disabled="{{saving}}" bindchange="changeGender"><view class="input edit-row">{{genders[gender]}}<text>⌄</text></view></picker>
+      <picker range="{{genders}}" value="{{gender}}" disabled="{{saving}}" bindchange="changeGender"><view class="input picker-field"><text>{{genders[gender]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
       <view class="edit-row edit-phone"><text class="muted">绑定手机号</text><text>{{phone}}</text></view>
     </view>
     <view class="profile-save">

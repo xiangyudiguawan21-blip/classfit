@@ -26,7 +26,6 @@
       </view>
     </view>
     <view class="tx-note muted tx-small" wx:if="{{pending && (!deadline || !clockReady)}}">{{!deadline ? '暂无法确认支付截止时间，请刷新支付单。' : '暂无法校准服务端时间，请刷新支付单。'}}</view>
-    <view class="tx-note muted tx-small" wx:elif="{{order.channel !== 2}}">当前为演示支付，支付结果以刷新查询为准。</view>
   </block>
 </view>
 <view class="tx-actions">

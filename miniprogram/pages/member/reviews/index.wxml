@@ -1,19 +1,22 @@
 <import src="../../transaction.wxml" />
-<view class="activity" wx:if="{{authorized}}">
-  <view class="activity-heading">{{mine ? '我的评价' : '公开评价'}}</view>
-  <view class="inline">
-    <picker disabled="{{loading}}" range="{{mine ? statuses : ratings}}" value="{{filter}}" data-field="filter" bindchange="filter"><view class="input">{{mine ? statuses[filter] : ratings[filter]}} ⌄</view></picker>
-    <picker wx:if="{{!mine}}" disabled="{{loading}}" range="{{sorts}}" value="{{sort}}" data-field="sort" bindchange="filter"><view class="input">{{sorts[sort]}} ⌄</view></picker>
-    <view wx:if="{{!mine}}" class="inline"><text class="muted">仅看有图</text><switch color="#8aa800" checked="{{hasImage}}" disabled="{{loading}}" data-field="hasImage" bindchange="filter" /></view>
+<view class="activity reviews-page" wx:if="{{authorized}}">
+  <view class="activity-heading reviews-heading">{{mine ? '我的评价' : '公开评价'}}</view>
+  <view class="review-filters">
+    <picker disabled="{{loading}}" range="{{mine ? statuses : ratings}}" value="{{filter}}" data-field="filter" bindchange="filter"><view class="input picker-field"><text>{{mine ? statuses[filter] : ratings[filter]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+    <picker wx:if="{{!mine}}" disabled="{{loading}}" range="{{sorts}}" value="{{sort}}" data-field="sort" bindchange="filter"><view class="input picker-field"><text>{{sorts[sort]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+    <view wx:if="{{!mine}}" class="reviews-photo-filter"><text>仅看有图</text><switch color="#8aa800" checked="{{hasImage}}" disabled="{{loading}}" data-field="hasImage" bindchange="filter" /></view>
   </view>
   <view class="activity-card stack review-row" wx:for="{{records}}" wx:key="id" wx:for-item="row">
-    <view class="activity-row">
-      <view class="activity-title">{{mine ? row.courseName : row.anonymous ? '匿名会员' : row.nickname || '会员'}}</view>
+    <view class="activity-row review-byline">
+      <view class="review-author">
+        <view class="review-author-icon"><image src="{{mine ? '/assets/icons/order-dark.svg' : '/assets/icons/user-dark.svg'}}" mode="aspectFit" /></view>
+        <view class="review-author-name">{{mine ? row.courseName : row.anonymous ? '匿名会员' : row.nickname || '会员'}}</view>
+      </view>
       <text wx:if="{{mine}}" class="activity-badge {{row.tone}}">{{row.stateLabel}}</text>
     </view>
-    <view class="activity-row">
+    <view class="review-score">
       <template is="review-stars" data="{{stars, rating: row.rating}}" />
-      <text class="muted">{{row.rating}} 分</text>
+      <text>{{row.rating}} 分</text>
     </view>
     <view wx:if="{{row.content}}" class="review-copy">{{row.content}}</view>
     <view wx:if="{{row.tags.length}}" class="review-tags"><text wx:for="{{row.tags}}" wx:key="*this" class="review-chip">{{item}}</text></view>
@@ -21,7 +24,10 @@
       <image wx:for="{{row.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-id="{{row.id}}" data-src="{{item}}" bindtap="previewImages" />
     </view>
     <text wx:if="{{row.hiddenReason}}" class="error">{{row.hiddenReason}}</text>
-    <view class="activity-row muted"><text wx:if="{{mine && row.coachName}}">{{row.coachName}}</text><text>{{row.createTime}}</text></view>
+    <view class="activity-row review-meta">
+      <view wx:if="{{row.createTime}}" class="review-time"><image src="/assets/icons/clock-white.svg" mode="aspectFit" /><text>{{row.createTime}}</text></view>
+      <text wx:if="{{mine && row.coachName}}">{{row.coachName}}</text>
+    </view>
   </view>
   <template is="feedback" data="{{loading,error}}" />
   <view wx:if="{{!records.length && !loading && !error}}" class="activity-card review-empty">

@@ -78,7 +78,7 @@ test('第三轮 Mock 从场次发现到本人拼团状态及原预约，消息�
   assert.match(navigation.at(-1), /payment\/index\?orderNo=P/)
   await request({ path: '/payment/mock-pay', method: 'POST', data: { orderNo: pendingPage.data.mine.paymentOrderNo } })
   await pendingPage.refresh()
-  assert.equal(pendingPage.data.mineLabel, '已支付，等待成团')
+  assert.equal(pendingPage.data.members.find((member) => member.self)?.label, '已支付')
   assert.equal(pendingPage.data.personal, '')
   assert.ok(pendingPage.data.activity)
   assert.equal(pendingPage.data.group.paidCount, 1)
@@ -92,7 +92,7 @@ test('第三轮 Mock 从场次发现到本人拼团状态及原预约，消息�
 
   const expiredPage = mount('group', { id: expired.groupBuyId })
   await expiredPage.refresh()
-  assert.equal(expiredPage.data.mineLabel, '已退款')
+  assert.equal(expiredPage.data.members.find((member) => member.self)?.label, '已退款')
   assert.equal(expiredPage.data.canPay, false)
   assert.equal((await request({ path: '/payment/' + expiredPage.data.mine.paymentOrderNo })).status, 3)
 

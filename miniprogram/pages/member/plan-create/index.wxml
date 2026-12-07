@@ -20,7 +20,7 @@
       </view>
       <view class="create-grid">
         <view><view class="create-label">每周频次</view><view class="create-field create-frequency">{{items.length}} 次 <text class="activity-note">随课程更新</text></view></view>
-        <view><view class="create-label">计划周期</view><picker range="{{periods}}" value="{{weeksIndex}}" bindchange="chooseValue"><view class="create-field activity-row">{{periods[weeksIndex]}} 周 <text>⌄</text></view></picker></view>
+        <view><view class="create-label">计划周期</view><picker range="{{periods}}" value="{{weeksIndex}}" bindchange="chooseValue"><view class="create-field picker-field"><text>{{periods[weeksIndex]}} 周</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker></view>
       </view>
     </view>
     <view class="activity-card create-form">
@@ -29,7 +29,6 @@
         <picker wx:if="{{items.length && items.length < 28}}" mode="multiSelector" range="{{choices}}" value="{{[0,0,1]}}" bindchange="add"><view class="create-add">＋ 添加课程</view></picker>
       </view>
       <view wx:if="{{!items.length}}" class="create-empty">
-        <view class="activity-note">选择训练日、课型和强度</view>
         <picker mode="multiSelector" range="{{choices}}" value="{{[0,0,1]}}" bindchange="add"><view class="activity-button">＋ 添加课程</view></picker>
       </view>
       <view wx:for="{{trainingDays}}" wx:key="day" wx:for-item="group" class="create-day">

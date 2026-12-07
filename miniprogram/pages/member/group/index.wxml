@@ -9,18 +9,17 @@
         <view class="group-clock">
           <view class="group-clock-label">活动剩余时间</view>
           <view class="group-clock-value {{activity ? 'member-countdown-on-dark' : ''}}">{{activity || (activityEnded ? '已截止' : '—')}}</view>
-          <view wx:if="{{group.expireTime}}" class="group-deadline">活动截止 {{group.expireTime}}</view>
+          <view wx:if="{{group.expireTime}}" class="group-deadline">截止 {{group.expireTime}}</view>
         </view>
         <view wx:if="{{mine && mine.status === 0 && !mine.paid}}" class="group-clock personal">
           <view class="group-clock-label">个人支付剩余</view>
           <view class="group-clock-value {{personal ? 'member-countdown-on-dark' : ''}}">{{personal || (personalEnded ? '已截止' : '—')}}</view>
-          <view wx:if="{{mine.payExpireTime}}" class="group-deadline">个人支付截止 {{mine.payExpireTime}}</view>
+          <view wx:if="{{mine.payExpireTime}}" class="group-deadline">截止 {{mine.payExpireTime}}</view>
         </view>
       </view>
       <view class="tx-card">
-        <view class="account-heading group-heading">成团进度与成员</view>
         <view class="group-row">
-          <text class="muted">成团进度</text>
+          <view class="account-heading group-heading">团员进度</view>
           <text class="group-progress-value">{{progress}}</text>
         </view>
         <view class="group-members">
@@ -29,13 +28,10 @@
             <text class="group-member-status">{{item.label}}</text>
           </view>
         </view>
-      </view>
-      <view class="tx-card" wx:if="{{mine}}">
-        <view class="account-heading group-heading">本人参团与订单</view>
-        <view class="tx-line"><text>本人状态</text><text class="{{mineTone}}">{{mineLabel}}</text></view>
-        <view class="tx-line"><text>订单状态</text><text>{{orderLabel}}</text></view>
-        <view class="tx-line" wx:if="{{amount}}"><text>{{mine.paid ? '成交团价' : '应付团价'}}</text><text class="tx-price-row">{{amount}}</text></view>
-        <view wx:if="{{mineNote}}" class="muted tx-small tx-rule">{{mineNote}}</view>
+        <view class="group-row tx-rule" wx:if="{{mine && amount}}">
+          <text class="muted">{{mine.paid ? '成交团价' : '应付团价'}}</text><text class="group-price">{{amount}}</text>
+        </view>
+        <view wx:if="{{mineNote}}" class="muted tx-small">{{mineNote}}</view>
       </view>
       <view wx:if="{{!ready && group.status === 0}}" class="muted">服务端时间校准失败，请刷新。</view>
     </block>

@@ -38,6 +38,7 @@
       <view wx:if="{{slotTime || detail.schedule.venueName || detail.schedule.venueAddress || detail.schedule.coachName}}" class="detail-card">
         <view class="account-heading">上课信息</view>
         <view wx:if="{{slotTime}}" class="detail-field"><text>上课时间</text><text>{{slotTime}}</text></view>
+        <view wx:if="{{detail.schedule.coachName}}" class="detail-field"><text>教练</text><text>{{detail.schedule.coachName}}</text></view>
         <view wx:if="{{detail.schedule.venueName || detail.schedule.venueAddress}}" class="detail-field">
           <text>场馆位置</text>
           <view class="detail-venue">
@@ -45,7 +46,6 @@
             <view wx:if="{{detail.schedule.venueAddress}}" class="{{detail.schedule.venueName ? 'detail-address' : ''}}">{{detail.schedule.venueAddress}}</view>
           </view>
         </view>
-        <view wx:if="{{detail.schedule.coachName}}" class="detail-field"><text>教练</text><text>{{detail.schedule.coachName}}</text></view>
       </view>
 
       <view wx:if="{{checkinLabel || pendingMakeup || detail.checkinTime}}" class="detail-card">

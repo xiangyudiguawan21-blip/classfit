@@ -1,5 +1,4 @@
 @import "../reservations/index.wxss";
-.orders-header .hero-copy { display:flex; align-items:center; justify-content:space-between; padding: 30rpx 32rpx; gap: 12rpx; }
 .orders-body { padding: 32rpx 30rpx calc(34rpx + env(safe-area-inset-bottom)); }
 .order-card { padding: 28rpx; border: 2rpx solid #dedcd6; border-radius: 30rpx; background: white; }
 .order-title, .order-line, .order-link { display:flex; align-items:center; justify-content:space-between; gap: 16rpx; }
