@@ -31,7 +31,7 @@ async function load(page, action) {
   }
 }
 
-function listPage({ path, role = 0, query = () => ({}), data = {}, setup, prepare, decorate = (row) => row, methods = {} }) {
+function listPage({ path, role = 0, query = () => ({}), data = {}, setup, prepare, decorate = (row) => row, compare, methods = {} }) {
   Page({
     data: { records: [], more: false, loading: false, error: '', ...data },
     onLoad(options) {
@@ -51,7 +51,9 @@ function listPage({ path, role = 0, query = () => ({}), data = {}, setup, prepar
         this.pageNumber = page
         const records = prepare ? await prepare(result.records, this) : result.records
         const rows = records.map((row) => decorate(row, this))
-        this.setData({ records: page === 1 ? rows : this.data.records.concat(rows), more: page < result.pages, recordTotal: result.total })
+        const merged = page === 1 ? rows : this.data.records.concat(rows)
+        if (compare) merged.sort(compare)
+        this.setData({ records: merged, more: page < result.pages, recordTotal: result.total })
       })
     },
     openPage,

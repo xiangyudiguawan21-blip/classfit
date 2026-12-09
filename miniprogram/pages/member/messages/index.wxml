@@ -20,7 +20,7 @@
       </view>
       <text wx:if="{{item.time}}" class="message-time">{{item.time}}</text>
     </view>
-    <text wx:if="{{item.content}}" class="message-body">{{item.content}}</text>
+    <text wx:if="{{item.content}}" class="message-body"><text wx:for="{{item.bodyParts}}" wx:for-item="part" wx:key="id" class="{{part.emphasis ? 'message-body-emphasis' : ''}}">{{part.text}}</text></text>
     <view wx:if="{{item.link}}" class="message-footer">
       <button class="message-record" disabled="{{loading || acting || opening}}" data-id="{{item.id}}" catchtap="openRelated">
         <text>{{item.link}}</text><image src="/assets/icons/next-dark.svg" mode="aspectFit" />

@@ -2,7 +2,7 @@ const env = require('../../../config/env')
 const { listPage, findWaitlistRecord } = require('../../../services/transaction-page')
 const { request } = require('../../../services/request')
 const { subscribe } = require('../../../services/subscriptions')
-const { unreadCount, updateBadge, messageLink } = require('../../../services/notifications')
+const { unreadCount, updateBadge, messageLink, messageBodyParts } = require('../../../services/notifications')
 const { serverNow } = require('../../../services/clock')
 const { shanghaiTime, timestamp, validDeadline } = require('../../../services/transaction-time')
 
@@ -42,7 +42,7 @@ listPage({
     actionError: '', targetError: '', notice: '', acting: false, opening: false, mock: env.USE_MOCK, settings: false },
   query: ({ data }) => ({ type: categories[data.category].type }),
   decorate: (row) => ({ ...row, time: timeLabel(row.createTime), link: links[row.bizType] || '',
-    kind: messageTypes[row.type] || messageTypes[4] }),
+    kind: messageTypes[row.type] || messageTypes[4], bodyParts: messageBodyParts(row.content) }),
   methods: {
     async refresh() {
       await this.fetchPage(1)

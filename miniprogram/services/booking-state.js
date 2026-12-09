@@ -4,6 +4,11 @@ const { pageUrl } = require('./transaction-page')
 
 const bookingStatuses = ['待支付', '已确认', '已取消', '已完成', '已爽约', '退款中', '已退款']
 const paymentStatuses = ['待支付', '已支付', '已关闭', '已退款']
+const waitlistStatuses = ['候补中', '待确认', '已退出', '已过期']
+
+function waitlistStatusLabel(row) {
+  return row.convertedBookingId ? '已转正' : waitlistStatuses[row.status]
+}
 
 function deadlineKey(orderNo) {
   const { userId } = getSession()
@@ -62,4 +67,4 @@ function takeBookingCoupon() {
   return intent?.owner === getSession() ? intent?.id : undefined
 }
 
-module.exports = { openBookingWithCoupon, takeBookingCoupon, openBookingOrders, bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, openPayment, cacheCardOrder, storedCardOrder }
+module.exports = { openBookingWithCoupon, takeBookingCoupon, openBookingOrders, bookingStatuses, paymentStatuses, waitlistStatusLabel, cacheDeadline, quotedDeadline, openPayment, cacheCardOrder, storedCardOrder }

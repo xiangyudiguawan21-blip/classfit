@@ -3,7 +3,7 @@ const { listPage, pageUrl, load, findWaitlistRecord } = require('../../../servic
 const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, timestamp, shanghaiTime } = require('../../../services/transaction-time')
-const { openPayment } = require('../../../services/booking-state')
+const { openPayment, waitlistStatusLabel } = require('../../../services/booking-state')
 const { loadCards, cardChoices, loadCoupons, couponChoices } = require('../../../services/checkout-assets')
 
 function ask(title, content) {
@@ -20,7 +20,7 @@ function view(row, ready) {
   const remaining = locked && ready && valid ? countdown(value, now) : ''
   const date = row.startTime?.slice(0, 10)
   const day = date === shanghaiTime(now).slice(0, 10) ? '今天' : date || ''
-  return { ...row, timeLabel: row.startTime ? day + ' ' + row.startTime.slice(11, 16) : '', label: row.convertedBookingId ? '已转正' : ['候补中', '已递补', '已取消', '已过期'][row.status],
+  return { ...row, timeLabel: row.startTime ? day + ' ' + row.startTime.slice(11, 16) : '', label: waitlistStatusLabel(row),
     active: row.status === 0 || locked, locked, remaining,
     canConfirm: locked && ready && valid && now <= expires && (!Number.isFinite(start) || now < start) }
 }

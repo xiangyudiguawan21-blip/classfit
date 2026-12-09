@@ -1,10 +1,10 @@
 const env = require('../../../config/env')
 const { listPage, pageUrl, measureTabViewport } = require('../../../services/transaction-page')
-const { bookingStatuses, openBookingOrders } = require('../../../services/booking-state')
+const { bookingStatuses, openBookingOrders, waitlistStatusLabel } = require('../../../services/booking-state')
 const { requireRole } = require('../../../services/navigation')
 const { unreadCount } = require('../../../services/notifications')
 const { serverNow } = require('../../../services/clock')
-const { shanghaiTime } = require('../../../services/transaction-time')
+const { shanghaiTime, latestClassFirst } = require('../../../services/transaction-time')
 
 const filters = ['全部', ...bookingStatuses]
 const sections = [
@@ -25,8 +25,8 @@ function record(row, section) {
   const base = { ...row, time, location, photo }
   if (section === 1) {
     const converted = row.convertedBookingId
-    return { ...base, statusLabel: converted ? '已转正' : ['候补中', '已递补', '已退出', '已过期'][row.status],
-      tone: row.status === 1 ? 'good' : row.status === 0 ? 'warn' : '',
+    return { ...base, statusLabel: waitlistStatusLabel(row),
+      tone: converted ? 'good' : row.status === 0 || row.status === 1 ? 'warn' : '',
       summary: row.status === 0 && row.position ? '排位第 ' + row.position + ' 位' : '',
       url: converted ? pageUrl('member/reservation', { id: converted }) : pageUrl('member/waitlist', { id: row.id }) }
   }
@@ -47,6 +47,7 @@ listPage({
   setup: measureTabViewport,
   query: (page) => ({ status: page.data.section === 0 && page.data.filter ? page.data.filter - 1 : undefined }),
   decorate: (row, page) => record(row, page.data.section),
+  compare: latestClassFirst,
   methods: {
     onResize: measureTabViewport,
     async onShow() {

@@ -18,7 +18,7 @@
           <view class="tx-focus-caption">{{item.status === 0 ? '当前候补排位' : (item.locked ? '递补确认倒计时' : '候补结果')}}</view>
           <view class="tx-emphasis {{item.locked && item.remaining ? 'member-countdown-on-dark' : ''}}">{{item.status === 0 ? (item.position ? '第 ' + item.position + ' 位' : '排队中') : (item.locked && item.remaining ? item.remaining : item.label)}}</view>
           <view class="tx-small" wx:if="{{item.status === 0}}">排位随退课实时更新，有空位时将通知你。</view>
-          <view class="tx-small" wx:elif="{{item.locked}}">{{item.remaining ? '请于 ' + item.expireAt + ' 前确认' : '请刷新排位以确认锁位状态'}}。</view>
+          <view class="tx-small" wx:elif="{{item.locked}}">{{item.remaining ? '名额已锁定，请于 ' + item.expireAt + ' 前确认' : '请刷新排位以确认锁位状态'}}。</view>
           <view class="tx-small" wx:elif="{{item.status === 3}}">本次候补已失效。可返回约课查看其他场次。</view>
         </view>
         <view class="tx-card">
