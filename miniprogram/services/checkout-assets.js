@@ -17,8 +17,8 @@ function cardChoices(cards) {
   return ['在线支付', ...cards.map((card) => card.name + (card.type === 1 ? ' · 剩余 ' + card.remainCredits + ' 次' : ' · 不限次'))]
 }
 
-function loadCoupons(scheduleId, cardId) {
-  return request({ path: '/coupon/usable', query: { scheduleId, cardId } })
+function loadCoupons(scheduleId) {
+  return request({ path: '/coupon/usable', query: { scheduleId } })
 }
 
 function couponChoices(coupons) {

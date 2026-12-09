@@ -27,11 +27,11 @@
             <image wx:if="{{choices.length > 1}}" class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
           </view>
         </picker>
-        <picker range="{{couponOptions}}" value="{{couponSelected}}" disabled="{{loading || submitting || retrying || couponOptions.length < 2}}" bindchange="chooseCoupon">
-          <view class="tx-choice {{couponSelected ? 'is-selected' : (couponOptions.length < 2 ? 'is-unavailable' : '')}}">
+        <picker range="{{couponOptions}}" value="{{couponSelected}}" disabled="{{loading || submitting || retrying || selected || couponOptions.length < 2}}" bindchange="chooseCoupon">
+          <view class="tx-choice {{selected ? 'is-unavailable' : (couponSelected ? 'is-selected' : (couponOptions.length < 2 ? 'is-unavailable' : ''))}}">
             <view class="tx-radio"></view><text class="tx-choice-main">优惠券权益</text>
-            <text class="tx-choice-value">{{couponSelected ? couponOptions[couponSelected] : (couponOptions.length > 1 ? '请选择' : '无可用券')}}</text>
-            <image wx:if="{{couponOptions.length > 1}}" class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
+            <text class="tx-choice-value">{{selected ? '已选会员卡，暂不可用' : (couponSelected ? couponOptions[couponSelected] : (couponOptions.length > 1 ? '请选择' : '无可用券'))}}</text>
+            <image wx:if="{{!selected && couponOptions.length > 1}}" class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
           </view>
         </picker>
       </view>
