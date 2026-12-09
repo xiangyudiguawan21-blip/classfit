@@ -8,13 +8,14 @@
   </view>
   <button class="secondary" disabled="{{loading || acting || !total}}" bindtap="markAll">{{type ? '此类型全部已读' : '全部标为已读'}}</button>
   <view class="panel stack" wx:if="{{selected}}">
-    <view class="row-title">{{selected.title}}</view>
-    <view>{{selected.content}}</view>
+    <view class="row-title message-result-title">{{selected.title}}</view>
+    <text class="message-body" wx:if="{{selected.content}}"><text wx:for="{{selected.bodyParts}}" wx:for-item="part" wx:key="id" class="{{part.emphasis ? 'message-body-emphasis' : ''}}">{{part.text}}</text></text>
     <button wx:if="{{selected.bizType === 'booking' || selected.bizType === 'waitlist' || selected.bizType === 'refund'}}" class="secondary" bindtap="openRelated">{{selected.bizType === 'refund' ? '前往我的预约查看退款' : '查看相关记录'}}</button>
   </view>
   <view class="panel stack" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="openMessage" role="button">
-    <view class="row-title">{{item.isRead ? '' : '● '}}{{item.title}}</view>
+    <view class="row-title message-result-title">{{item.isRead ? '' : '● '}}{{item.title}}</view>
     <view class="muted">{{item.label}} · {{item.createTime}}</view>
+    <text class="message-body" wx:if="{{item.content}}"><text wx:for="{{item.bodyParts}}" wx:for-item="part" wx:key="id" class="{{part.emphasis ? 'message-body-emphasis' : ''}}">{{part.text}}</text></text>
   </view>
   <template is="feedback" data="{{loading, error}}" />
   <template is="pagination" data="{{records, more, loading, error}}" />

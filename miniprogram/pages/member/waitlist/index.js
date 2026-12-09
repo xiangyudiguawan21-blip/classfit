@@ -3,7 +3,7 @@ const { listPage, pageUrl } = require('../../../services/transaction-page')
 const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, timestamp, shanghaiTime } = require('../../../services/transaction-time')
-const { openPayment } = require('../../../services/booking-state')
+const { openPayment, waitlistStatusLabel } = require('../../../services/booking-state')
 const { loadCards, cardChoices, loadCoupons, couponChoices } = require('../../../services/checkout-assets')
 
 function ask(title, content) {
@@ -18,7 +18,7 @@ function view(row, ready) {
   const now = serverNow()
   const start = typeof row.startTime === 'string' ? timestamp(row.startTime) : NaN
   const remaining = locked && ready && valid ? countdown(value, now) : ''
-  return { ...row, label: row.convertedBookingId ? '已转正' : ['候补中', '已递补', '已取消', '已过期'][row.status],
+  return { ...row, label: waitlistStatusLabel(row),
     active: row.status === 0 || locked, locked, remaining,
     canConfirm: locked && ready && valid && now <= expires && (!Number.isFinite(start) || now < start) }
 }

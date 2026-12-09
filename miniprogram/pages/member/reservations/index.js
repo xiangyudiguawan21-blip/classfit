@@ -1,5 +1,6 @@
 const { listPage } = require('../../../services/transaction-page')
 const { bookingStatuses } = require('../../../services/booking-state')
+const { latestClassFirst } = require('../../../services/transaction-time')
 
 const filters = ['全部', ...bookingStatuses]
 listPage({
@@ -7,6 +8,7 @@ listPage({
   data: { filters, filter: 0 },
   query: (page) => ({ status: page.data.filter === 0 ? undefined : page.data.filter - 1 }),
   decorate: (row) => ({ ...row, statusLabel: bookingStatuses[row.status] }),
+  compare: latestClassFirst,
   methods: {
     chooseStatus(event) {
       if (this.data.loading) return

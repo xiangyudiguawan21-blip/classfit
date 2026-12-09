@@ -100,6 +100,32 @@ function reply(call, data, code = 0, msg = 'ok') {
   call.success({ statusCode: 200, data: { code, msg, data } })
 }
 
+test('我的预约按开课时间倒序，追加分页后仍按时间排列', async () => {
+  const booking = (id, startTime, createTime = '') => ({ id, startTime, createTime, status: 1 })
+  const first = booking('1', '2026-12-10 11:00:00')
+  const second = booking('2', '2026-12-10 10:00:00', '2026-12-09 20:00:00')
+  const newest = booking('3', '2026-12-11 10:00:00')
+  const sameSlot = booking('4', second.startTime, '2026-12-09 21:00:00')
+  switchToStub((call) => {
+    if (call.path === '/notification/unread-count') return reply(call, { total: 0 })
+    assert.match(call.path, /^\/booking\/my\?/)
+    const page = new URLSearchParams(call.path.split('?')[1]).get('page')
+    reply(call, { records: page === '1' ? [second, first] : [sameSlot, newest], pages: 2, total: 4 })
+  })
+  const list = await mount('member/reservations')
+  assert.deepEqual(list.data.records.map(({ id }) => id), ['1', '2'])
+  await list.loadMore()
+  assert.deepEqual(list.data.records.map(({ id }) => id), ['3', '1', '4', '2'])
+})
+
+test('消息正文只强调结果词，原文和换行照常显示', () => {
+  const { messageBodyParts } = require('../services/notifications')
+  const content = '您已预约 10:00 的团课。\n原场次预约已取消。退款成功。'
+  const parts = messageBodyParts(content)
+  assert.equal(parts.map(({ text }) => text).join(''), content)
+  assert.deepEqual(parts.filter(({ emphasis }) => emphasis).map(({ text }) => text), ['已预约', '预约已取消', '退款成功'])
+})
+
 test('满员场次入口加入候补，进入排位页，递补转预约并从支付单读取独立截止', async () => {
   await signin()
   await syncClock()
@@ -115,11 +141,14 @@ test('满员场次入口加入候补，进入排位页，递补转预约并从�
   now += 45000
   await page.poll()
   const locked = page.data.records[0]
+  assert.equal(locked.label, '待确认')
+  assert.ok(!locked.convertedBookingId)
   assert.equal(locked.remaining, '00:10:00')
   assert.equal(locked.canConfirm, true)
   modalQueue.push(true)
   await page.confirm(event({ id: row.waitlistId }))
   assert.ok(page.data.records[0].convertedBookingId)
+  assert.equal(page.data.records[0].label, '已转正')
   const cashierUrl = navigation.at(-1)
   assert.match(cashierUrl, /\/member\/payment\//)
   const cashier = await mount('member/payment', { orderNo: cashierUrl.split('orderNo=')[1] })

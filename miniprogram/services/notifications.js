@@ -23,4 +23,12 @@ function messageLink({ bizType, bizId }) {
   return ''
 }
 
-module.exports = { unreadCount, updateBadge, messageLink }
+const resultWords = /(预约已取消|预约已确认|预约成功|取消成功|退款成功|退款中|已预约|已确认|已取消|已退款|已转正|已过期|待确认)/
+
+function messageBodyParts(content) {
+  return (content || '').split(resultWords)
+    .map((text, index) => ({ id: index, text, emphasis: index % 2 === 1 }))
+    .filter((part) => part.text)
+}
+
+module.exports = { unreadCount, updateBadge, messageLink, messageBodyParts }

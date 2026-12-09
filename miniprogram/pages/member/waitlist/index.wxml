@@ -8,7 +8,7 @@
     <view class="row-title">{{item.courseName}}</view>
     <view>{{item.startTime}} · {{item.venueName}}</view>
     <view>{{item.label}}<text wx:if="{{item.status === 0}}"> · 第 {{item.position}} 位 / {{item.waitlistCount}} 人</text></view>
-    <view wx:if="{{item.locked}}">锁位截止 {{item.expireAt}} <text wx:if="{{item.remaining}}">· 剩余 {{item.remaining}}</text></view>
+    <view wx:if="{{item.locked}}">名额已锁定，请于 {{item.expireAt}} 前确认 <text wx:if="{{item.remaining}}">· 剩余 {{item.remaining}}</text></view>
     <button wx:if="{{item.canConfirm && assetId !== item.id}}" class="secondary" disabled="{{busy || loading || assetLoading}}" data-id="{{item.id}}" bindtap="chooseAssets">选择结算方式</button>
     <block wx:if="{{item.canConfirm && assetId === item.id}}">
       <view wx:if="{{assetLoading}}" class="muted">正在查询可用卡券…</view>

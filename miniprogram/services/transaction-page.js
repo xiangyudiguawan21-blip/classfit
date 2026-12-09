@@ -23,7 +23,7 @@ async function load(page, action) {
   }
 }
 
-function listPage({ path, role = 0, query = () => ({}), data = {}, setup, decorate = (row) => row, methods = {} }) {
+function listPage({ path, role = 0, query = () => ({}), data = {}, setup, decorate = (row) => row, compare, methods = {} }) {
   Page({
     data: { records: [], more: false, loading: false, error: '', ...data },
     onLoad(options) {
@@ -42,7 +42,9 @@ function listPage({ path, role = 0, query = () => ({}), data = {}, setup, decora
         const result = await request({ path: typeof path === 'function' ? path(this) : path, query: { ...query(this), page } })
         this.pageNumber = page
         const rows = result.records.map((row) => decorate(row, this))
-        this.setData({ records: page === 1 ? rows : this.data.records.concat(rows), more: page < result.pages })
+        const merged = page === 1 ? rows : this.data.records.concat(rows)
+        if (compare) merged.sort(compare)
+        this.setData({ records: merged, more: page < result.pages })
       })
     },
     openPage,

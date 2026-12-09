@@ -1,0 +1,3 @@
+.message-result-title { color:#141414; font-size:36rpx; font-weight:800; }
+.message-body { color:#454542; font-size:27rpx; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+.message-body-emphasis { color:#141414; font-size:31rpx; font-weight:750; }

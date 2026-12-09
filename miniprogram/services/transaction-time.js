@@ -14,4 +14,9 @@ function countdown(deadline, now) {
     .map((part) => String(part).padStart(2, '0')).join(':')
 }
 
-module.exports = { timestamp, shanghaiTime, countdown }
+function latestClassFirst(a, b) {
+  return (b.startTime || '').localeCompare(a.startTime || '') ||
+    (b.createTime || '').localeCompare(a.createTime || '')
+}
+
+module.exports = { timestamp, shanghaiTime, countdown, latestClassFirst }
