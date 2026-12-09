@@ -7,8 +7,8 @@
     </picker>
     <view class="muted" wx:if="{{cardError}}">{{cardError}}</view>
     <button wx:if="{{cardError && !retrying}}" class="secondary" disabled="{{loading || submitting}}" bindtap="refreshCards">重查可用会员卡</button>
-    <picker range="{{couponOptions}}" value="{{couponSelected}}" disabled="{{loading || submitting || retrying}}" bindchange="chooseCoupon">
-      <view class="input">优惠券 · {{couponOptions[couponSelected]}}</view>
+    <picker range="{{couponOptions}}" value="{{couponSelected}}" disabled="{{loading || submitting || retrying || selected || couponOptions.length < 2}}" bindchange="chooseCoupon">
+      <view class="input">优惠券 · {{selected ? '已选会员卡，暂不可用' : couponOptions[couponSelected]}}</view>
     </picker>
     <view class="muted" wx:for="{{unusable}}" wx:key="userCouponId">{{item.name}} · {{item.reason}}</view>
     <view wx:if="{{couponError}}" class="muted">{{couponError}}</view>

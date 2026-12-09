@@ -40,15 +40,20 @@ Page({
     return this.refresh(true)
   },
   chooseCoupon(event) {
-    if (this.operation || this.data.loading || this.data.submitting) return
+    if (this.operation || this.data.loading || this.data.submitting || this.data.selected) return
     this.setData({ couponSelected: Number(event.detail.value), duplicate: false })
     return this.refresh()
   },
   refreshAll() { return this.refresh(true) },
   async fetchCoupons() {
+    if (this.data.selected) {
+      this.coupons = []
+      this.setData({ couponOptions: couponChoices([]), couponSelected: 0, unusable: [], couponError: '' })
+      return
+    }
     const previous = this.coupons[this.data.couponSelected - 1]?.userCouponId
     try {
-      const result = await loadCoupons(this.scheduleId, this.payload().cardId)
+      const result = await loadCoupons(this.scheduleId)
       this.coupons = result.usable
       this.setData({ couponOptions: couponChoices(this.coupons), couponSelected: this.coupons
         .findIndex((coupon) => coupon.userCouponId === previous) + 1, unusable: result.unusable, couponError: '' })
@@ -59,7 +64,7 @@ Page({
   },
   payload() {
     const card = this.cards[this.data.selected - 1]
-    const coupon = this.coupons[this.data.couponSelected - 1]
+    const coupon = card ? null : this.coupons[this.data.couponSelected - 1]
     return { scheduleId: this.scheduleId, ...(card ? { cardId: card.id } : {}),
       ...(coupon ? { userCouponId: coupon.userCouponId } : {}) }
   },

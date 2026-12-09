@@ -110,10 +110,10 @@ listPage({
       }
     },
     async refreshCoupons(row) {
-      const card = this.cards[this.data.cardIndex - 1]
       this.coupons = []
       this.setData({ couponIndex: 0, couponOptions: couponChoices([]), unusable: [] })
-      const result = await loadCoupons(row.scheduleId, card && card.id)
+      if (this.data.cardIndex) return
+      const result = await loadCoupons(row.scheduleId)
       this.coupons = result.usable
       this.setData({ couponOptions: couponChoices(this.coupons), unusable: result.unusable })
     },
@@ -125,7 +125,10 @@ listPage({
       catch (error) { this.setData({ actionError: error.message }) }
       finally { this.setData({ assetLoading: false }) }
     },
-    chooseCoupon(event) { this.setData({ couponIndex: Number(event.detail.value) }) },
+    chooseCoupon(event) {
+      if (this.data.cardIndex || this.data.busy || this.data.assetLoading || this.confirmations.has(this.data.assetId)) return
+      this.setData({ couponIndex: Number(event.detail.value) })
+    },
     async confirm(event) {
       const { id } = event.currentTarget.dataset
       const row = this.data.records.find((item) => item.id === id)
@@ -135,7 +138,7 @@ listPage({
       try {
         if (!operation) {
           const card = this.data.assetId === id && this.cards[this.data.cardIndex - 1]
-          const coupon = this.data.assetId === id && this.coupons[this.data.couponIndex - 1]
+          const coupon = !card && this.data.assetId === id && this.coupons[this.data.couponIndex - 1]
           const agreed = await ask('确认候补名额', row.courseName + ' · 锁位至 ' + row.expireAt +
             '。结算方式：' + (card ? card.name : '在线支付') + (coupon ? ' · ' + coupon.name : '') + '。')
           if (!agreed || !this.active) return
