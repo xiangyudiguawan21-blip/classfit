@@ -30,9 +30,8 @@ function weekDates(now) {
   })
 }
 
-function latestClassFirst(a, b) {
-  return (b.startTime || '').localeCompare(a.startTime || '') ||
-    (b.createTime || '').localeCompare(a.createTime || '')
+function latestOperationFirst(a, b) {
+  return (b.joinedAt || b.createTime || '').localeCompare(a.joinedAt || a.createTime || '')
 }
 
-module.exports = { timestamp, shanghaiTime, countdown, validDeadline, weekDates, latestClassFirst }
+module.exports = { timestamp, shanghaiTime, countdown, validDeadline, weekDates, latestOperationFirst }

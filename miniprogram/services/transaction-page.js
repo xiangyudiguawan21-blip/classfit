@@ -1,5 +1,6 @@
 const { request } = require('./request')
 const { requireRole } = require('./navigation')
+const { getSession } = require('./session')
 
 function openPage(event) {
   wx.navigateTo({ url: event.currentTarget.dataset.url })
@@ -47,13 +48,41 @@ function listPage({ path, role = 0, query = () => ({}), data = {}, setup, prepar
     fetchPage(page) {
       if (!this.data.authorized) return
       return load(this, async () => {
-        const result = await request({ path: typeof path === 'function' ? path(this) : path, query: { ...query(this), page } })
-        this.pageNumber = page
+        const endpoint = typeof path === 'function' ? path(this) : path
+        const filters = query(this)
+        if (compare) {
+          const userId = getSession()?.userId
+          if (this.sortedOwner !== userId) {
+            this.sortedOwner = userId
+            this.sortedRecords = []
+            this.setData({ records: [], more: false, recordTotal: 0 })
+          }
+          if (page === 1) {
+            // 服务端分页顺序可能与页面要求不同，先取齐记录，避免最新操作排在后页。
+            const source = []
+            let current = 1
+            let pages
+            do {
+              const result = await request({ path: endpoint, query: { ...filters, page: current++, pageSize: 100 } })
+              source.push(...result.records)
+              pages = result.pages
+              if (getSession()?.userId !== userId) return
+            } while (current <= pages)
+            const records = prepare ? await prepare(source, this) : source
+            if (getSession()?.userId !== userId) return
+            this.sortedRecords = records.map((row) => decorate(row, this)).sort(compare)
+          }
+          const limit = page * 10
+          const count = this.sortedRecords.length
+          this.pageNumber = page
+          this.setData({ records: this.sortedRecords.slice(0, limit), more: count > limit, recordTotal: count })
+          return
+        }
+        const result = await request({ path: endpoint, query: { ...filters, page } })
         const records = prepare ? await prepare(result.records, this) : result.records
         const rows = records.map((row) => decorate(row, this))
-        const merged = page === 1 ? rows : this.data.records.concat(rows)
-        if (compare) merged.sort(compare)
-        this.setData({ records: merged, more: page < result.pages, recordTotal: result.total })
+        this.pageNumber = page
+        this.setData({ records: page === 1 ? rows : this.data.records.concat(rows), more: page < result.pages, recordTotal: result.total })
       })
     },
     openPage,

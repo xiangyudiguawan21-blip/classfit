@@ -28,7 +28,6 @@
 .message-title { min-width:0; font-size:40rpx; font-weight:850; line-height:1.18; color:#141414; overflow-wrap:anywhere; }
 .message-time { flex:none; color:#595957; font-size:22rpx; }
 .message-body { color:#454542; font-size:27rpx; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
-.message-body-emphasis { color:#141414; font-size:31rpx; font-weight:750; }
 .message-record { display:flex; align-items:center; gap:9rpx; min-height:55rpx; padding:0 14rpx; background:#f2f0ec; font-size:24rpx; line-height:1.2; border-radius:13rpx; font-weight:750; }
 .message-record image { width:18rpx; height:21rpx; }
 .message-settings-title { font-size: 27rpx; font-weight: 750; }

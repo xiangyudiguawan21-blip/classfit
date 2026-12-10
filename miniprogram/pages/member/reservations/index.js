@@ -4,7 +4,9 @@ const { bookingStatuses, openBookingOrders, waitlistStatusLabel } = require('../
 const { requireRole } = require('../../../services/navigation')
 const { unreadCount } = require('../../../services/notifications')
 const { serverNow } = require('../../../services/clock')
-const { shanghaiTime, latestClassFirst } = require('../../../services/transaction-time')
+const { shanghaiTime, latestOperationFirst } = require('../../../services/transaction-time')
+const { request } = require('../../../services/request')
+const { getSession } = require('../../../services/session')
 
 const filters = ['全部', ...bookingStatuses]
 const sections = [
@@ -46,8 +48,29 @@ listPage({
   data: { filters, filter: 0, sections, section: 0, unread: 0 },
   setup: measureTabViewport,
   query: (page) => ({ status: page.data.section === 0 && page.data.filter ? page.data.filter - 1 : undefined }),
+  async prepare(rows, page) {
+    if (page.data.section !== 2) return rows
+    const userId = getSession()?.userId
+    const result = []
+    for (let start = 0; start < rows.length; start += 8) {
+      if (getSession()?.userId !== userId) return []
+      const batch = await Promise.all(rows.slice(start, start + 8).map(async (row) => {
+        if (row.joinedAt) return row
+        try {
+          const id = encodeURIComponent(row.groupBuyId || row.id)
+          const detail = await request({ path: '/group-buy/' + id })
+          const member = detail.members.find((item) => item.userId === userId)
+          return { ...row, joinedAt: member?.joinedAt }
+        } catch (_) {
+          return row
+        }
+      }))
+      result.push(...batch)
+    }
+    return result
+  },
   decorate: (row, page) => record(row, page.data.section),
-  compare: latestClassFirst,
+  compare: latestOperationFirst,
   methods: {
     onResize: measureTabViewport,
     async onShow() {
