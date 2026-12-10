@@ -2,7 +2,7 @@ const env = require('../../../config/env')
 const { listPage } = require('../../../services/transaction-page')
 const { request } = require('../../../services/request')
 const { subscribe } = require('../../../services/subscriptions')
-const { unreadCount, updateBadge, messageLink, messageBodyParts } = require('../../../services/notifications')
+const { unreadCount, updateBadge, messageLink } = require('../../../services/notifications')
 
 const types = ['全部类型', '开课提醒', '候补递补', '取消结果', '系统通知', '预约成功', '退款结果']
 
@@ -11,7 +11,7 @@ listPage({
   data: { types, type: 0, read: 0, readOptions: ['全部消息', '仅未读', '仅已读'], total: null,
     actionError: '', notice: '', acting: false, mock: env.USE_MOCK, selected: null },
   query: ({ data }) => ({ type: data.type || undefined, isRead: data.read ? data.read === 2 : undefined }),
-  decorate: (row) => ({ ...row, label: types[row.type], bodyParts: messageBodyParts(row.content) }),
+  decorate: (row) => ({ ...row, label: types[row.type] }),
   methods: {
     async refresh() {
       await this.fetchPage(1)

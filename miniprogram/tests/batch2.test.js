@@ -100,30 +100,27 @@ function reply(call, data, code = 0, msg = 'ok') {
   call.success({ statusCode: 200, data: { code, msg, data } })
 }
 
-test('我的预约按开课时间倒序，追加分页后仍按时间排列', async () => {
-  const booking = (id, startTime, createTime = '') => ({ id, startTime, createTime, status: 1 })
-  const first = booking('1', '2026-12-10 11:00:00')
-  const second = booking('2', '2026-12-10 10:00:00', '2026-12-09 20:00:00')
-  const newest = booking('3', '2026-12-11 10:00:00')
-  const sameSlot = booking('4', second.startTime, '2026-12-09 21:00:00')
-  switchToStub((call) => {
+test('我的预约按下单时间倒序，服务端后页的最新下单也排到首位', async () => {
+  const newerClass = { id: '1', status: 1, startTime: '2026-12-12 19:30:00', createTime: '2026-12-08 12:00:00' }
+  const newerBooking = { id: '2', status: 1, startTime: '2026-12-10 19:30:00', createTime: '2026-12-09 21:00:00' }
+  const oldBookings = Array.from({ length: 10 }, (_, index) => ({ ...newerClass,
+    id: String(index + 3), createTime: '2026-12-07 12:00:00' }))
+  const calls = switchToStub((call) => {
     if (call.path === '/notification/unread-count') return reply(call, { total: 0 })
     assert.match(call.path, /^\/booking\/my\?/)
-    const page = new URLSearchParams(call.path.split('?')[1]).get('page')
-    reply(call, { records: page === '1' ? [second, first] : [sameSlot, newest], pages: 2, total: 4 })
+    const params = new URLSearchParams(call.path.split('?')[1])
+    assert.equal(params.get('pageSize'), '100')
+    reply(call, { records: params.get('page') === '1' ? [newerClass, ...oldBookings] : [newerBooking], pages: 2, total: 12 })
   })
   const list = await mount('member/reservations')
-  assert.deepEqual(list.data.records.map(({ id }) => id), ['1', '2'])
+  assert.deepEqual(list.data.records.slice(0, 2).map(({ id }) => id), ['2', '1'])
+  assert.equal(list.data.records.length, 10)
+  assert.equal(list.data.more, true)
+  const requests = calls.length
   await list.loadMore()
-  assert.deepEqual(list.data.records.map(({ id }) => id), ['3', '1', '4', '2'])
-})
-
-test('消息正文只强调结果词，原文和换行照常显示', () => {
-  const { messageBodyParts } = require('../services/notifications')
-  const content = '您已预约 10:00 的团课。\n原场次预约已取消。退款成功。'
-  const parts = messageBodyParts(content)
-  assert.equal(parts.map(({ text }) => text).join(''), content)
-  assert.deepEqual(parts.filter(({ emphasis }) => emphasis).map(({ text }) => text), ['已预约', '预约已取消', '退款成功'])
+  assert.equal(list.data.records.length, 12)
+  assert.equal(list.data.more, false)
+  assert.equal(calls.length, requests)
 })
 
 test('满员场次入口加入候补，进入排位页，递补转预约并从支付单读取独立截止', async () => {
