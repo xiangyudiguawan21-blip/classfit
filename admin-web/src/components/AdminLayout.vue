@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { House, User } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { User } from '@element-plus/icons-vue'
 import { ElButton } from 'element-plus'
 import { permissionError } from '../api/client'
-import BrandMark from '../components/BrandMark.vue'
-import DashboardOverview from '../components/DashboardOverview.vue'
+import BrandMark from './BrandMark.vue'
+import { navigation } from '../navigation'
 import { useMock } from '../config'
 import { useSessionStore } from '../stores/session'
 
 const session = useSessionStore()
 const router = useRouter()
+const route = useRoute()
 const signingOut = ref(false)
+const allowed = computed(() => Boolean(route.meta.permission && session.can(route.meta.permission)))
+const groups = computed(() => navigation.filter((group) => session.can(group.permission)))
 
 async function signOut() {
   if (signingOut.value) return
@@ -29,9 +32,13 @@ async function signOut() {
   <div class="admin-shell">
     <aside class="sidebar">
       <BrandMark stacked />
-      <nav v-if="session.can('dashboard')" aria-label="后台导航">
-        <p class="nav-heading"><House aria-hidden="true" />概览</p>
-        <RouterLink :to="{ name: 'dashboard' }">概览看板</RouterLink>
+      <nav v-if="groups.length" aria-label="后台导航">
+        <section v-for="group in groups" :key="group.permission">
+          <p class="nav-heading"><component :is="group.icon" aria-hidden="true" />{{ group.label }}</p>
+          <RouterLink v-for="entry in group.entries" :key="entry.name" :to="{ name: entry.name }">
+            {{ entry.label }}
+          </RouterLink>
+        </section>
       </nav>
     </aside>
 
@@ -39,8 +46,8 @@ async function signOut() {
       <header class="topbar">
         <p class="breadcrumb">
           <span>ClassFit 管理后台</span>
-          <template v-if="session.can('dashboard')">
-            <span aria-hidden="true">/</span><strong>概览 / 概览看板</strong>
+          <template v-if="allowed">
+            <span aria-hidden="true">/</span><strong>{{ route.meta.breadcrumb }}</strong>
           </template>
         </p>
         <div class="account">
@@ -57,7 +64,7 @@ async function signOut() {
         </div>
       </header>
 
-      <DashboardOverview v-if="session.can('dashboard')" />
+      <RouterView v-if="allowed" :key="route.name" />
       <main v-else class="restricted">
         <h1>访问受限</h1>
         <p class="notice" role="alert">{{ permissionError }}</p>
@@ -74,14 +81,15 @@ nav { margin-top: 10px; font-size: 13px; }
 .nav-heading svg, .account-name svg { width: 15px; height: 15px; flex: none; }
 nav a {
   display: block;
-  background: var(--accent);
   padding: 4px 12px;
   border-radius: 8px;
   margin-top: 3px;
   text-decoration: none;
-  font-weight: 750;
 }
-nav a:hover { background: var(--accent-hover); }
+nav section + section { margin-top: 12px; }
+nav a:hover { background: var(--paper); }
+nav a.router-link-exact-active { background: var(--accent); font-weight: 750; }
+nav a.router-link-exact-active:hover { background: var(--accent-hover); }
 .topbar {
   min-height: 64px;
   display: flex;
@@ -105,7 +113,9 @@ nav a:hover { background: var(--accent-hover); }
 @media (max-width: 700px) {
   .admin-shell { display: block; }
   .sidebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border: 0; border-bottom: 1px solid var(--line); }
-  nav { margin: 0; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+  nav section { display: flex; gap: 4px; }
+  nav section + section { margin-top: 0; }
   nav a { margin: 0; }
   .nav-heading, .breadcrumb > span:first-child, .breadcrumb > span[aria-hidden] { display: none; }
   .topbar { padding-inline: 16px; }

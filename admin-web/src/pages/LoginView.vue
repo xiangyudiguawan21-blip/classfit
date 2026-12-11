@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { adminHome } from '../router'
 import { ElButton, ElInput } from 'element-plus'
 import BrandMark from '../components/BrandMark.vue'
 import { errorMessage } from '../api/client'
@@ -30,7 +31,7 @@ async function submit() {
   submitting.value = true
   try {
     await session.login({ phone: account, password: password.value })
-    await router.replace({ name: 'dashboard' })
+    await router.replace(adminHome(session))
   } catch (failure) {
     error.value = errorMessage(failure)
   } finally {

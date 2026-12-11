@@ -13,7 +13,7 @@ const session = useSessionStore(pinia)
 handleSessionExpiry((token) => {
   const expired = session.expire(token)
   // An initial navigation already waiting for /admin/info will use its own guard.
-  if (expired && router.currentRoute.value.name === 'dashboard') {
+  if (expired && router.currentRoute.value.meta.permission) {
     void router.replace({ name: 'login' })
   }
 })

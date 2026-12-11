@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
 import type { AdminInfo, ApiEnvelope, Summary, TopCourses } from '../src/api/types'
+import { mockCourses } from './courses'
 import { todayInShanghai } from '../src/date'
 
 const admin: AdminInfo = {
@@ -10,7 +11,7 @@ const admin: AdminInfo = {
   nickname: 'Mock 管理员',
   avatarUrl: '',
   role: 2,
-  permissions: ['dashboard'],
+  permissions: ['dashboard', 'course'],
   lastLoginTime: '',
 }
 
@@ -59,6 +60,7 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
 }
 
 export function adminMock(): Plugin {
+  const course = mockCourses()
   const sessions = new Map<string, { signedInAt: number; expiry: number }>()
   return {
     name: 'classfit-admin-mock',
@@ -110,6 +112,19 @@ export function adminMock(): Plugin {
         }
         if (pathname === '/dashboard/top-courses' && method === 'GET') {
           return respond(response, 0, 'ok', rankings)
+        }
+        if (method === 'GET' && (pathname === '/course/page' || pathname === '/course/audit/page')) {
+          const result = course.list(searchParams, pathname === '/course/audit/page')
+          return respond(response, result.code, result.msg, result.data)
+        }
+        if (method === 'PUT' && (pathname === '/course/audit' || pathname === '/course/status')) {
+          try {
+            const data = await readBody(request)
+            const result = pathname === '/course/audit' ? course.audit(data) : course.publish(data)
+            return respond(response, result.code, result.msg, result.data)
+          } catch {
+            return respond(response, 1003, '请求参数有误。', null)
+          }
         }
         return respond(response, 1003, 'Mock 未提供该接口。', null)
       })
