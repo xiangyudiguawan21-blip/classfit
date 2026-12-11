@@ -15,6 +15,7 @@ const tools = {
   build_plan_draft: '正在整理训练计划…',
 }
 const starterQuestions = ['搏击和瑜伽课程有什么区别？', '训练后怎么拉伸？', '帮我制定每周三次的减脂训练计划']
+const retrievalPrefix = '知识库中找到以下相关资料：'
 const failures = {
   1001: '登录已过期，请重新登录',
   1003: '请检查问题内容后重试',
@@ -28,6 +29,7 @@ Page({
     sessions: [], listOpen: false, sessionMore: false, historyMore: false, sessionLoading: false,
     loading: false, busy: false, failed: false, notice: '', status: '', error: '', suggestions: [],
     live: null, scrollTarget: '', starterQuestions, keyboardHeight: 0,
+    sourceMessageId: '', inputFocused: false, hasInput: false,
   },
   onShow() {
     const owner = requireRole(0)
@@ -52,7 +54,8 @@ Page({
     this.cancel()
     this.turn = null
     this.setData({ sessionId: '', title: '新会话', messages: [], draft: null, historyMore: false,
-      input: '', suggestions: [], live: null, failed: false, busy: false, status: '', notice: '', error: '', listOpen: false })
+      input: '', hasInput: false, suggestions: [], sourceMessageId: '', live: null,
+      failed: false, busy: false, status: '', notice: '', error: '', listOpen: false })
   },
   newSession() {
     if (!this.data.busy && !this.data.loading) this.reset()
@@ -84,7 +87,7 @@ Page({
   },
   async toggleSessions() {
     const listOpen = !this.data.listOpen
-    this.setData({ listOpen, keyboardHeight: 0 })
+    this.setData({ listOpen, keyboardHeight: 0, inputFocused: false })
     if (listOpen) wx.hideKeyboard?.()
     if (listOpen) return this.fetchSessions(1)
   },
@@ -131,15 +134,29 @@ Page({
       if (this.unloaded || getSession()?.userId !== owner) return
       const draft = cursor ? this.data.draft : readDraft(owner, id)
       if (!cursor) this.reset()
+      const messages = mergeMessages(result.messages, cursor ? this.data.messages : [])
       this.setData({ sessionId: id, title, draft, historyMore: result.hasMore,
-        messages: mergeMessages(result.messages, cursor ? this.data.messages : []), scrollTarget: cursor ? '' : 'latest' })
+        messages: renderMessages(messages), scrollTarget: cursor ? '' : 'latest',
+        suggestions: cursor ? this.data.suggestions : followUps(messages) })
     } catch (error) {
       if (!this.unloaded) this.setData({ error: error.message })
     } finally {
       if (!this.unloaded) this.setData({ loading: false })
     }
   },
-  changeInput(event) { this.setData({ input: event.detail.value }) },
+  changeInput(event) {
+    const input = event.detail.value
+    this.setData({ input, hasInput: Boolean(input.trim()) })
+  },
+  focusInput() { this.setData({ inputFocused: true }) },
+  blurInput() { this.setData({ inputFocused: false }) },
+  toggleSources({ currentTarget: { dataset: { id } } }) {
+    this.setData({ sourceMessageId: this.data.sourceMessageId === id ? '' : id })
+  },
+  copyAnswer({ currentTarget: { dataset: { id } } }) {
+    const row = this.data.messages.find((message) => message.messageId === id && message.role === 'assistant')
+    if (row?.answerText) wx.setClipboardData({ data: row.answerText })
+  },
   send() { return this.begin(this.data.input.trim()) },
   suggest(event) { return this.begin(event.currentTarget.dataset.text) },
   retry() { if (this.data.failed && this.turn) return this.begin(this.turn.message) },
@@ -150,7 +167,7 @@ Page({
       anchor: this.data.messages[this.data.messages.length - 1]?.messageId }
     this.turn = turn
     this.scope = scope
-    this.setData({ busy: true, failed: false, input: '', live: { message }, status: '正在生成…',
+    this.setData({ busy: true, failed: false, input: '', hasInput: false, live: { message }, status: '正在生成…',
       notice: '', error: '', suggestions: [], listOpen: false, scrollTarget: '' })
     const payload = { message, ...(this.data.sessionId ? { sessionId: this.data.sessionId } : {}) }
     return chat.startChat(payload, uuidV4(), scope, (event) => this.receive(scope, event),
@@ -179,7 +196,8 @@ Page({
         break
       case 'answer':
         if (typeof data.delta === 'string') turn.text += data.delta
-        this.setData({ live: { message: turn.message, text: turn.text }, scrollTarget: this.data.scrollTarget === 'latest' ? 'latest-end' : 'latest' })
+        this.setData({ live: { message: turn.message, text: turn.text, ...answerView(turn.text) },
+          scrollTarget: this.data.scrollTarget === 'latest' ? 'latest-end' : 'latest' })
         break
       case 'plan':
         if (typeof data.draftId === 'string' && validDeadline(data.expireAt) && Array.isArray(data.items) &&
@@ -208,9 +226,10 @@ Page({
     ])
     this.cancel()
     this.turn = null
-    this.setData({ messages, sessionId, title: this.data.sessionId ? this.data.title : message.slice(0, 24),
-      draft: draft || this.data.draft, suggestions: Array.isArray(suggestions) ? suggestions : [],
-      busy: false, failed: false, status: '', live: null, scrollTarget: 'latest' })
+    this.setData({ messages: renderMessages(messages), sessionId, title: this.data.sessionId ? this.data.title : message.slice(0, 24),
+      draft: draft || this.data.draft, suggestions: followUps(messages, suggestions),
+      busy: false, failed: false, status: '', live: null,
+      scrollTarget: this.data.scrollTarget === 'latest' ? 'latest-end' : 'latest' })
   },
   async interrupted(scope, detail, transport) {
     if (!this.isCurrent(scope)) return
@@ -275,4 +294,30 @@ Page({
 function mergeBy(current, next, field) {
   const rows = Array.isArray(next) ? next.filter((row) => typeof row?.[field] === 'string') : []
   return [...new Map(current.concat(rows).map((row) => [row[field], row])).values()]
+}
+
+function answerView(content) {
+  const text = typeof content === 'string' ? content : ''
+  const fromKnowledge = text.startsWith(retrievalPrefix) && Boolean(text.slice(retrievalPrefix.length).trim())
+  return { fromKnowledge, answerText: fromKnowledge ? text.slice(retrievalPrefix.length).trimStart() : text }
+}
+
+function renderMessages(messages) {
+  return messages.map((row) => row.role === 'assistant' ? { ...row, ...answerView(row.content) } : row)
+}
+
+function followUps(messages, supplied) {
+  const latest = messages[messages.length - 1]
+  if (latest?.role !== 'assistant' || !latest.content?.trim()) return []
+  const prompt = messages[messages.length - 2]?.content || ''
+  const topic = prompt + latest.content
+  let defaults = ['可以给一个简单的例子吗？', '有哪些需要注意的地方？', '初学者可以从哪里开始？']
+  if (/拉伸/.test(topic)) defaults = ['具体拉伸动作有哪些？', '每个动作保持多久？', '拉伸时有哪些动作要避免？']
+  else if (/计划|草稿/.test(topic)) defaults = ['怎样安排训练和休息？', '每次训练多久比较合适？', '如何循序渐进地增加训练强度？']
+  else if (latest.schedules?.length) defaults = ['这些课程适合新手吗？', '上课前需要准备什么？', '有哪些强度较低的课程？']
+  const suggestions = Array.isArray(supplied) ? supplied : []
+  const unique = [...new Set(suggestions.concat(defaults)
+    .filter((item) => typeof item === 'string' && item.trim() && item.trim() !== prompt)
+    .map((item) => item.trim()))]
+  return unique.slice(0, Math.max(2, Math.min(3, suggestions.length)))
 }

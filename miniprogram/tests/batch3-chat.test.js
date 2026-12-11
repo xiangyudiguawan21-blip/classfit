@@ -103,7 +103,7 @@ test('WS 使用一次性票据与鉴权，断线重连补历史且不重发消�
   assert.deepEqual(connections.map(({ url }) => new URL(url).searchParams.get('ticket')), ['ticket-1', 'ticket-2'])
   assert.equal(connections[0].header.Authorization, 'Bearer test-token')
   assert.equal(sent.length, 1)
-  assert.deepEqual(assistant.data.messages, remote)
+  assert.deepEqual(assistant.data.messages.map(({ answerText, fromKnowledge, ...row }) => row), remote)
   assert.equal(assistant.data.failed, false)
 })
 
@@ -233,12 +233,52 @@ test('Mock 从正式入口收到 plan，预览采用后返回训练列表，并�
   assert.equal(assistant.data.draft, null)
   saveDraft(userId, sessionId, { ...draft, draftId: 'another_draft' })
   let cleared
+  wx.showModal = ({ success }) => { cleared = success({ confirm: false }) }
+  assistant.clearSession()
+  await cleared
+  assert.equal((await chat.history(sessionId)).messages.length, 2)
   wx.showModal = ({ success }) => { cleared = success({ confirm: true }) }
   assistant.clearSession()
   await cleared
   await assert.rejects(chat.history(sessionId), { code: 1003 })
   assert.equal(readDraft(userId, sessionId), null)
   assert.equal((await read('/plan/list')).records[0].name, draft.name)
+})
+
+test('助手保留原文与来源，复制正文并提供可发送的追问', async () => {
+  await login({ phone: '13800000003', password: 'ClassFit@123' })
+  const assistant = page('assistant')
+  assistant.onShow()
+  const question = '训练后怎么拉伸？'
+  const answerText = '每个动作缓慢进入拉伸位置。'
+  const content = '知识库中找到以下相关资料：' + answerText
+  const sources = [{ docId: 'doc_1', title: '训练说明' }]
+  assistant.turn = { message: question, text: content, sources, schedules: [] }
+  assistant.complete({ sessionId: 'sess_1', messageId: 'msg_reply', suggestions: ['每个动作保持多久？'] })
+  const answer = assistant.data.messages[1]
+  assert.equal(answer.content, content)
+  assert.equal(answer.answerText, answerText)
+  assert.equal(answer.fromKnowledge, true)
+  assert.deepEqual(answer.sources, sources)
+  assert.deepEqual(assistant.data.suggestions, ['每个动作保持多久？', '具体拉伸动作有哪些？'])
+
+  const action = (dataset) => ({ currentTarget: { dataset } })
+  const citation = action({ id: answer.messageId })
+  assistant.toggleSources(citation)
+  assert.equal(assistant.data.sourceMessageId, answer.messageId)
+  assistant.toggleSources(citation)
+  assert.equal(assistant.data.sourceMessageId, '')
+  let copied
+  wx.setClipboardData = ({ data }) => { copied = data }
+  assistant.copyAnswer(citation)
+  assert.equal(copied, answerText)
+
+  assistant.changeInput({ detail: { value: '　 ' } })
+  assert.equal(assistant.data.hasInput, false)
+  assistant.changeInput({ detail: { value: ' 每个动作保持多久？ ' } })
+  assert.equal(assistant.data.hasInput, true)
+  assistant.begin = (text) => text
+  assert.equal(assistant.suggest(action({ text: assistant.data.suggestions[0] })), '每个动作保持多久？')
 })
 
 test('中断后保留原问题和部分回答，手动重新生成只保留一轮', async () => {
