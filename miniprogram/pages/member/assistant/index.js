@@ -151,6 +151,8 @@ Page({
   focusInput() { this.setData({ inputFocused: true }) },
   blurInput() { this.setData({ inputFocused: false }) },
   toggleSources({ currentTarget: { dataset: { id } } }) {
+    const row = this.data.messages.find((message) => message.messageId === id)
+    if (!(row?.sources?.length > 1)) return
     this.setData({ sourceMessageId: this.data.sourceMessageId === id ? '' : id })
   },
   copyAnswer({ currentTarget: { dataset: { id } } }) {

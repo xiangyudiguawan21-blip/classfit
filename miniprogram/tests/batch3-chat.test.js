@@ -265,6 +265,11 @@ test('助手保留原文与来源，复制正文并提供可发送的追问', as
   const action = (dataset) => ({ currentTarget: { dataset } })
   const citation = action({ id: answer.messageId })
   assistant.toggleSources(citation)
+  assert.equal(assistant.data.sourceMessageId, '')
+  assistant.setData({ messages: [
+    assistant.data.messages[0], { ...answer, sources: [...sources, { docId: 'doc_2', title: '拉伸参考' }] },
+  ] })
+  assistant.toggleSources(citation)
   assert.equal(assistant.data.sourceMessageId, answer.messageId)
   assistant.toggleSources(citation)
   assert.equal(assistant.data.sourceMessageId, '')

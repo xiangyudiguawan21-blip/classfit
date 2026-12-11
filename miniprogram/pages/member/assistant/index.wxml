@@ -5,6 +5,14 @@
   </view>
 </template>
 
+<template name="citation-heading">
+  <view class="citation-icon"><image src="/assets/icons/order-dark.svg" mode="aspectFit" /></view>
+  <view class="citation-summary">
+    <text class="citation-label">{{count > 1 ? '参考资料 · ' + count + ' 条' : '参考资料'}}</text>
+    <text wx:if="{{title}}" class="citation-title">{{title}}</text>
+  </view>
+</template>
+
 <template name="assistant-message">
   <view class="bubble-row assistant">
     <view class="avatar assistant-avatar"><view class="slash" /></view>
@@ -12,15 +20,14 @@
       <view class="answer-brand">{{row.fromKnowledge ? '已检索训练知识库' : '课程助手'}}</view>
       <view wx:if="{{row.answerText}}" class="answer-text">{{row.answerText}}</view>
       <view wx:if="{{row.sources.length}}" class="citation">
-        <button class="citation-toggle" hover-class="control-pressed" aria-expanded="{{expanded}}" data-id="{{row.messageId}}" bindtap="toggleSources">
-          <image class="citation-icon" src="/assets/icons/order-dark.svg" mode="aspectFit" />
-          <view class="citation-summary">
-            <text class="citation-label">参考资料 · {{row.sources.length}} 条</text>
-            <text wx:if="{{!expanded}}" class="citation-title">{{row.sources[0].title}}</text>
-          </view>
+        <view wx:if="{{row.sources.length === 1}}" class="citation-heading">
+          <template is="citation-heading" data="{{count: 1, title: row.sources[0].title}}" />
+        </view>
+        <button wx:else class="citation-heading citation-toggle" hover-class="control-pressed" aria-expanded="{{expanded}}" data-id="{{row.messageId}}" bindtap="toggleSources">
+          <template is="citation-heading" data="{{count: row.sources.length, title: expanded ? '' : row.sources[0].title}}" />
           <image class="citation-arrow {{expanded ? 'expanded' : ''}}" src="/assets/icons/next-dark.svg" mode="aspectFit" />
         </button>
-        <view wx:if="{{expanded}}" class="citation-list">
+        <view wx:if="{{row.sources.length > 1 && expanded}}" class="citation-list">
           <view wx:for="{{row.sources}}" wx:for-item="source" wx:key="docId" class="citation-item"><text>{{index + 1}}.</text><text>{{source.title}}</text></view>
         </view>
       </view>
@@ -35,10 +42,12 @@
   <view class="session-bar">
     <button class="session-current {{listOpen ? 'is-open' : ''}}" hover-class="control-pressed" aria-label="查看会话列表" aria-expanded="{{listOpen}}" bindtap="toggleSessions">
       <image class="session-icon" src="/assets/icons/chat-dark.svg" mode="aspectFit" />
-      <text>{{title}}</text>
-      <image class="picker-chevron {{listOpen ? 'expanded' : ''}}" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
+      <text class="session-title">{{title}}</text>
+      <image class="session-chevron {{listOpen ? 'expanded' : ''}}" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" />
     </button>
-    <button class="session-action" hover-class="control-pressed" disabled="{{busy || loading}}" bindtap="newSession"><text class="session-plus">+</text> 新会话</button>
+    <button class="session-action" hover-class="control-pressed" disabled="{{busy || loading}}" bindtap="newSession">
+      <view class="session-plus" aria-hidden="true"></view><text>新会话</text>
+    </button>
   </view>
 
   <scroll-view wx:if="{{listOpen}}" class="feed" scroll-y>
