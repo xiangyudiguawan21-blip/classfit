@@ -14,8 +14,7 @@
 .create-goal { margin:0; padding:0 6rpx; min-height:64rpx; border:1rpx solid #dedcd6; border-radius:14rpx; background:#f2f0ec; font-size:26rpx; line-height:62rpx; }
 .create-goal::after { border:0; }
 .create-goal.selected { background:#ccff00; border-color:#ccff00; font-weight:750; }
-.create-frequency { display:flex; align-items:baseline; gap:9rpx; flex-wrap:wrap; background:#f2f0ec; }
-.create-frequency .activity-note { font-size:22rpx; }
+.create-frequency { background:#f2f0ec; }
 .create-empty { display:flex; flex-direction:column; align-items:center; gap:14rpx; padding:24rpx 16rpx; background:#f2f0ec; border-radius:16rpx; }
 .create-empty .activity-button { min-height:60rpx; font-size:26rpx; }
 .create-day { display:flex; flex-direction:column; gap:9rpx; }

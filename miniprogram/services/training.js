@@ -3,7 +3,7 @@ const { shanghaiTime } = require('./transaction-time')
 const { pageUrl } = require('./transaction-page')
 
 const planStatuses = [
-  { label: '待执行', tone: '' }, { label: '执行中', tone: 'good' },
+  { label: '待执行', tone: 'info' }, { label: '执行中', tone: 'good' },
   { label: '已完成', tone: 'good' }, { label: '已放弃', tone: '' },
 ]
 const bookingStatuses = [

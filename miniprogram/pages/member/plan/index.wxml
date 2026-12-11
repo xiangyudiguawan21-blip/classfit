@@ -8,10 +8,15 @@
       <text wx:if="{{badge}}" class="activity-badge {{badge.tone}}">{{badge.label}}</text>
     </view>
     <view class="activity-note plan-summary">正式计划 · 目标：{{plan.goal}} · 共 {{items.length}} 次</view>
-    <view class="plan-counts" wx:if="{{result && plan.status !== 3}}">本次执行：{{result.successCount}} 项已预约 · {{result.waitlistCount}} 项转候补</view>
+    <view class="plan-counts" wx:if="{{allSkipped}}">{{items.length}} 项未匹配到场次</view>
+    <view class="plan-counts" wx:elif="{{result && plan.status !== 3}}">本次执行：{{result.successCount}} 项已预约 · {{result.waitlistCount}} 项转候补</view>
     <view class="plan-counts" wx:else>已预约 {{booked}} 次 · 候补 {{waiting}} 次 · 待执行 {{pending}} 次</view>
   </view>
-  <view wx:if="{{partial && plan.status !== 3}}" class="activity-card plan-partial">
+  <view wx:if="{{allSkipped}}" class="activity-card plan-no-match">
+    <view class="activity-title">暂无符合计划的场次</view>
+    <view class="activity-note">这次没有生成预约或候补。可以先看课表直接约课，也可以按开课日期和课型新建计划。</view>
+  </view>
+  <view wx:elif="{{partial && plan.status !== 3}}" class="activity-card plan-partial">
     <view class="activity-title">本次批量执行存在部分结果</view>
     <view>{{result.successCount}} 项已预约，{{result.waitlistCount}} 项候补，{{result.skippedCount || 0}} 项跳过，{{result.failedCount || 0}} 项失败。</view>
   </view>
@@ -23,7 +28,8 @@
     <image wx:if="{{item.url}}" src="/assets/icons/next-dark.svg" class="activity-arrow" mode="aspectFit" />
   </view>
   <view wx:if="{{plan}}" class="activity-fixed">
-    <button wx:if="{{canExecute}}" class="activity-button" disabled="{{loading || busy}}" data-action="execute" bindtap="ask">执行计划</button>
+    <button wx:if="{{allSkipped}}" class="activity-button" disabled="{{loading || busy}}" bindtap="goSchedule">查看课表</button>
+    <button wx:elif="{{canExecute}}" class="activity-button" disabled="{{loading || busy}}" data-action="execute" bindtap="ask">执行计划</button>
     <button wx:else class="activity-button" disabled="{{loading || busy}}" bindtap="refresh">刷新计划结果</button>
     <button wx:if="{{canAbandon}}" class="activity-button outline" disabled="{{loading || busy}}" data-action="abandon" bindtap="ask">放弃计划</button>
     <button wx:else class="activity-button outline" bindtap="goTraining">返回训练</button>

@@ -128,17 +128,65 @@ test('AI 草稿确认才落库，可重放且过期草稿被拒绝', async () =>
   await assert.rejects(post('/plan', { draftId: expired.draftId }), { code: 1003 })
 })
 
+function planPage() {
+  let definition
+  global.Page = (page) => { definition = page }
+  delete require.cache[require.resolve('../pages/member/plan/index')]
+  require('../pages/member/plan/index')
+  return { ...definition, data: structuredClone(definition.data), setData(patch) { Object.assign(this.data, patch) } }
+}
+
 test('部分结果截图预设和放弃确认文案', async () => {
   env.MOCK_TRAINING_SCENARIO = 'partial'
   const { records: [plan] } = await read('/plan/list')
-  let definition
-  global.Page = (page) => { definition = page }
-  require('../pages/member/plan/index')
-  const page = { ...definition, data: structuredClone(definition.data), setData(patch) { Object.assign(this.data, patch) } }
+  const page = planPage()
   page.onLoad({ id: plan.id })
   await page.onShow()
   assert.equal(page.data.partial, true)
   assert.equal(page.data.waiting, 1)
   page.ask({ currentTarget: { dataset: { action: 'abandon' } } })
   assert.equal(page.data.dialog.message, '已有预约和候补保留。')
+})
+
+test('训练计划全跳过后提供课表入口，重进仍能识别未匹配状态', async (t) => {
+  const url = env.BASE_URL
+  t.after(() => { env.BASE_URL = url })
+  env.BASE_URL = 'https://classfit.invalid'
+  env.USE_MOCK = false
+  const planId = '1847362910283747401'
+  const itemId = '1847362910283748401'
+  let executed = false
+  wx.request = ({ method, url, success }) => {
+    assert.equal(new URL(url).pathname, '/plan/' + planId + (method === 'POST' ? '/execute' : ''))
+    let data
+    if (method === 'POST') {
+      executed = true
+      data = { planId, totalCount: 1, skippedCount: 1, waitlistCount: 0, successCount: 0, failedCount: 0,
+        items: [{ itemId, result: 'SKIPPED', reason: '当天无可约场次' }] }
+    } else {
+      data = { status: executed ? 1 : 0,
+        items: [{ id: itemId, dayIndex: 1, courseType: '瑜伽', status: executed ? 3 : 0 }] }
+    }
+    success({ statusCode: 200, data: { code: 0, data } })
+  }
+  const page = planPage()
+  page.onLoad({ id: planId })
+  await page.onShow()
+  page.ask({ currentTarget: { dataset: { action: 'execute' } } })
+  assert.equal(page.data.dialog.message, '从明天起按计划匹配课型。')
+  await page.confirm()
+  assert.equal(page.data.allSkipped, true)
+  assert.equal(page.data.partial, false)
+  assert.equal(page.data.canExecute, false)
+  assert.equal(page.data.canAbandon, true)
+
+  const reopened = planPage()
+  reopened.onLoad({ id: planId })
+  await reopened.onShow()
+  assert.equal(reopened.data.result, null)
+  assert.equal(reopened.data.badge.label, '未匹配')
+  let destination
+  wx.navigateTo = ({ url }) => { destination = url }
+  reopened.goSchedule()
+  assert.equal(destination, '/pages/member/schedule/index')
 })

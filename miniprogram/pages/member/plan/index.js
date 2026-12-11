@@ -1,10 +1,10 @@
 const { requireRole } = require('../../../services/navigation')
 const { request, createRequest } = require('../../../services/request')
-const { load, openPage } = require('../../../services/transaction-page')
+const { load, openPage, pageUrl } = require('../../../services/transaction-page')
 const { planStatuses, planItem } = require('../../../services/training')
 
 const dialogs = {
-  execute: { title: '确认执行训练计划', message: '从明天起按计划匹配课型。有余位时创建预约，付费课需完成支付。满额时尝试加入候补。', confirm: '确认执行' },
+  execute: { title: '确认执行训练计划', message: '从明天起按计划匹配课型。', confirm: '确认执行' },
   abandon: { title: '确认放弃训练计划', message: '已有预约和候补保留。', cancel: '暂不放弃', confirm: '确认放弃', danger: true },
 }
 
@@ -25,9 +25,13 @@ Page({
       const pending = items.filter((item) => item.label === '待执行').length
       const booked = items.filter((item) => ['已预约', '已完成'].includes(item.label)).length
       const waiting = items.filter((item) => item.label === '候补中').length
-      const partial = Boolean(result && (result.failedCount || result.skippedCount || result.waitlistCount))
-      const badge = partial && plan.status === 1 ? { label: '部分完成', tone: 'warn' } : planStatuses[plan.status]
-      this.setData({ plan, result, items, pending, booked, waiting, badge, partial,
+      // Real plan details return saved item statuses without the execution summary.
+      const allSkipped = plan.status === 1 && items.length > 0 &&
+        (result ? result.skippedCount === items.length : items.every((item) => item.status === 3 && !item.bookingId && !item.waitlistId))
+      const partial = Boolean(!allSkipped && result && (result.failedCount || result.skippedCount || result.waitlistCount))
+      const badge = allSkipped ? { label: '未匹配', tone: 'warn' } :
+        partial && plan.status === 1 ? { label: '部分完成', tone: 'warn' } : planStatuses[plan.status]
+      this.setData({ plan, result, items, pending, booked, waiting, badge, partial, allSkipped,
         canExecute: (plan.status === 0 || plan.status === 1) && pending > 0 && !result,
         canAbandon: plan.status === 0 || plan.status === 1 })
     })
@@ -64,5 +68,6 @@ Page({
     }
   },
   openItem(event) { if (event.currentTarget.dataset.url) openPage(event) },
+  goSchedule() { wx.navigateTo({ url: pageUrl('member/schedule', {}) }) },
   goTraining() { wx.switchTab({ url: '/pages/member/training/index' }) },
 })
