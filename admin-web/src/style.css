@@ -1,0 +1,98 @@
+@import 'element-plus/theme-chalk/base.css';
+@import 'element-plus/theme-chalk/el-button.css';
+@import 'element-plus/theme-chalk/el-input.css';
+@import 'element-plus/theme-chalk/el-popper.css';
+@import 'element-plus/theme-chalk/el-scrollbar.css';
+@import 'element-plus/theme-chalk/el-date-picker-panel.css';
+
+:root {
+  font-family: "Inter", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  color: #151515;
+  background: #f2f0ec;
+  font-synthesis: none;
+  font-weight: 400;
+  line-height: 1.5;
+  --ink: #151515;
+  --muted: #5e5e5e;
+  --paper: #f2f0ec;
+  --surface: #fdfdfd;
+  --line: #d5d5cf;
+  --accent: #c5ff00;
+  --accent-hover: #b6ec00;
+  --focus: #496500;
+  --danger: #a42b24;
+  --radius: 12px;
+}
+
+html:root {
+  --el-color-primary: var(--focus);
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink);
+  --el-text-color-placeholder: var(--muted);
+  --el-border-color: var(--line);
+  --el-border-radius-base: 8px;
+  --el-font-family: inherit;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+h1, h2, p, dl, dd { margin: 0; }
+a { color: inherit; }
+button, input { font: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+.slash {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 22px;
+  background: var(--accent);
+  clip-path: polygon(42% 0, 100% 0, 58% 100%, 0 100%);
+}
+
+.el-button.action {
+  min-height: 34px;
+  padding: 0 13px;
+  --el-button-hover-bg-color: #f7f8ed;
+  --el-button-hover-text-color: var(--ink);
+  --el-button-hover-border-color: var(--focus);
+}
+
+.el-button.action--primary {
+  --el-button-bg-color: var(--accent);
+  --el-button-border-color: var(--accent);
+  --el-button-text-color: var(--ink);
+  --el-button-hover-bg-color: var(--accent-hover);
+  --el-button-hover-border-color: var(--accent-hover);
+  --el-button-active-bg-color: var(--accent-hover);
+  --el-button-active-border-color: var(--accent-hover);
+  --el-button-active-text-color: var(--ink);
+  --el-button-disabled-bg-color: #e1e6ce;
+  --el-button-disabled-border-color: #e1e6ce;
+  --el-button-disabled-text-color: #505647;
+}
+
+.mock-label {
+  display: inline-block;
+  background: #e9eee0;
+  color: #38452d;
+  font-weight: 650;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.notice {
+  color: var(--danger);
+  background: #fdf1ee;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
