@@ -4,7 +4,7 @@ const { load, openPage } = require('../../../services/transaction-page')
 const { planStatuses, planItem } = require('../../../services/training')
 
 const dialogs = {
-  execute: { title: '确认执行训练计划', message: '约满时自动转入候补。', confirm: '确认执行' },
+  execute: { title: '确认执行训练计划', message: '从明天起按计划匹配课型。有余位时创建预约，付费课需完成支付。满额时尝试加入候补。', confirm: '确认执行' },
   abandon: { title: '确认放弃训练计划', message: '已有预约和候补保留。', cancel: '暂不放弃', confirm: '确认放弃', danger: true },
 }
 

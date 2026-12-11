@@ -77,7 +77,7 @@ test('手动计划按训练日展示，移除同步更新频次，按原契约�
   page.add(input(['4', '1', '2']))
   page.add(input(['1', '0', '1']))
   page.add(input(['1', '3', '0']))
-  assert.deepEqual(page.data.trainingDays.map(({ day, items }) => [day, items.length]), [['周二', 2], ['周五', 1]])
+  assert.deepEqual(page.data.trainingDays.map(({ day, items }) => [day, items.length]), [['第 2 天', 2], ['第 5 天', 1]])
   page.remove({ currentTarget: { dataset: { key: page.data.items[1].key } } })
   assert.equal(page.data.items.length, 2)
   await page.submit()

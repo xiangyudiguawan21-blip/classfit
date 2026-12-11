@@ -28,6 +28,7 @@
         <view class="activity-heading">训练安排</view>
         <picker wx:if="{{items.length && items.length < 28}}" mode="multiSelector" range="{{choices}}" value="{{[0,0,1]}}" bindchange="add"><view class="create-add">＋ 添加课程</view></picker>
       </view>
+      <view class="activity-note">按计划开始后的第几天安排课型。保存计划后，可在详情页确认执行。</view>
       <view wx:if="{{!items.length}}" class="create-empty">
         <picker mode="multiSelector" range="{{choices}}" value="{{[0,0,1]}}" bindchange="add"><view class="activity-button">＋ 添加课程</view></picker>
       </view>

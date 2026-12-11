@@ -7,7 +7,7 @@ const { goals, types } = require('../../../services/training')
 const { serverNow } = require('../../../services/clock')
 const { timestamp } = require('../../../services/transaction-time')
 
-const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+const days = Array.from({ length: 7 }, (_, index) => `第 ${index + 1} 天`)
 const intensities = ['低', '中', '高']
 const periods = Array.from({ length: 12 }, (_, index) => index + 1)
 const choices = [days, types, intensities]
