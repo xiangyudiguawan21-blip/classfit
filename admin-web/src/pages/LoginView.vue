@@ -48,8 +48,6 @@ async function submit() {
   <main class="login-main">
     <section class="login-card" aria-labelledby="login-title">
       <h1 id="login-title"><span class="slash" aria-hidden="true"></span>管理员登录</h1>
-      <p class="intro">请使用已授权的管理员账号登录。</p>
-
       <form class="login-form" novalidate @submit.prevent="submit">
         <div class="field">
           <label for="admin-phone">管理员账号</label>
@@ -70,9 +68,6 @@ async function submit() {
           登录管理后台
         </ElButton>
       </form>
-
-      <p class="login-note" v-if="useMock">Mock 管理员 18800000001，密码 MockFit123。所有数据均为示例。</p>
-      <p class="login-note" v-else>后台与小程序使用独立会话。登录后按管理员权限展示可用菜单。</p>
     </section>
   </main>
 </template>
@@ -96,23 +91,10 @@ async function submit() {
   background: var(--surface);
 }
 h1 { display: flex; align-items: center; gap: 5px; font-size: 23px; font-weight: 900; line-height: 1.35; }
-.intro { margin-top: 15px; color: var(--muted); font-size: 13px; }
-.login-form { display: grid; gap: 15px; margin-top: 13px; }
+.login-form { display: grid; gap: 15px; margin-top: 20px; }
 .field { display: grid; gap: 5px; }
 .field label { font-size: 13px; font-weight: 750; }
 .field :deep(.el-input) { font-size: 16px; }
 .field :deep(.el-input__wrapper) { padding: 0 13px; min-height: 44px; }
 .submit.el-button { width: 100%; height: 46px; margin: 1px 0 0; font-size: 16px; }
-.login-note {
-  margin-top: 16px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  border-radius: 8px;
-  background: var(--paper);
-  padding: 8px 12px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
 </style>

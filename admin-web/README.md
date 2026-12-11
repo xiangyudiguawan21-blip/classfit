@@ -4,12 +4,11 @@ Web Batch 0 包含管理员登录（ADM-P001）与概览看板（ADM-P002）。�
 
 ## 本机开发
 
-需要 Node.js 20.19+（20.x）或 22.12+。从 Web 分支的仓库根目录运行以下 PowerShell 命令。
+需要 Node.js 20.19+（20.x）或 22.12+。在本文件所在目录运行以下 PowerShell 命令。
 
 ```powershell
-cd admin-web
 npm ci
-Copy-Item .env.example .env.local
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 
@@ -21,6 +20,8 @@ VITE_USE_MOCK=false
 ```
 
 浏览器请求 `/dev-api/admin/…`，开发代理剥离 `/dev-api` 后转发到 `/admin/…`。`.env.local` 由仓库忽略。
+
+使用本机已初始化的真实后端时，登录手机号为 `13800000001`，密码使用[项目进度中的联调初始密码](../STATUS.md)。
 
 ## Mock 验收
 
