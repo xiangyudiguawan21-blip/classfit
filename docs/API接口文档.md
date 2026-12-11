@@ -24,7 +24,8 @@
 | v2.1 | 2026-10-30 | 项目定名 **约课健身 ClassFit（团课名额分配与流转平台）**：服务域名 `api.classfit.example.com`、扫码协议 `classfit://checkin`、新建账号默认密码 `ClassFit@123`；**接口数量、路径、参数、返回结构与错误码均不变**                                                                                                     |
 | **v2.0-r1** | 2026-11-05 | 新增**课程编辑—审核—发布**流程：接口 113→121（小程序端 70→76、管理端 43→45）；新增 3.17 教练课程管理 6 个接口、4.15 课程审核 2 个接口；错误码 24→27（新增 `1601`/`1602`/`1603`）；枚举新增 `course.audit_status`；修订 3.2.3/3.2.4、4.3.1~4.3.4 与 5.1~5.4 |
 | v2.0-r2 | 2026-11-08 | 与《软件需求规格说明书 V1.1》同步核对：33 条功能需求、30 个用例、30 张表覆盖核验 |
-| **当前开发基线** | 2026-12-02 | **收敛 D1–D9 全部业务规则与最终参数，对齐全新单库 `classfit_init.sql`**：接口总数定格 **122 个**（新增 `4.13.6 POST /admin/knowledge/{id}/retry-index`）；全面统一普通待支付截止 `MIN(createTime+15m, startTime)`、拼团先付后团双时钟（`paymentOrderId`/`payExpireTime`）、取消阶梯三档（`0%/30%/50%`）与规则快照免责（`cancelRuleSnapshot`/`liabilityType`）、常规核销 `±30m` 与 `24h` 教练补核销（`checkinType`/`checkinReason`/`checkinBy`）、课程审核与独立上下架解耦、知识库发布态/索引四态解耦（`publishStatus`/`indexStatus`），以及 AI 助手只读工具白名单 + `build_plan_draft` 30 分钟 Redis 草稿确认落库机制 |
+| **当前开发基线** | 2026-12-02 | **收敛 D1–D9 全部业务规则与最终参数，对齐全新单库 `classfit_init.sql`**：接口总数定格 **122 个**（新增 `4.13.6 POST /admin/knowledge/{id}/retry-index`）；全面统一普通待支付截止 `MIN(createTime+15m, startTime)`（v2.0-r3 起改为下单事务内固化落库 `booking.pay_expire_time`）、拼团先付后团双时钟（`paymentOrderId`/`payExpireTime`）、取消阶梯三档（`0%/30%/50%`）与规则快照免责（`cancelRuleSnapshot`/`liabilityType`）、常规核销 `±30m` 与 `24h` 教练补核销（`checkinType`/`checkinReason`/`checkinBy`）、课程审核与独立上下架解耦、知识库发布态/索引四态解耦（`publishStatus`/`indexStatus`），以及 AI 助手只读工具白名单 + `build_plan_draft` 30 分钟 Redis 草稿确认落库机制 |
+| v2.0-r3 | 2026-12-05 | **支付截止时间口径收敛（Batch 1 契约澄清）**：普通约课待支付截止由“按场次开课时间实时重算”改为**下单事务内固化落库 `booking.pay_expire_time`**，3.4.2 下单响应、3.5.1 支付截止守卫、3.5.2 查询支付单、超时关单任务四处统一读取该字段；明确**场次改期不延长已有订单截止时间，仅在开课时间提前时收紧**，4.5.3 新增「改期对待支付订单的处理」与改期示例；3.5.2 明确 `expireTime` 返回条件为支付单 `status=0` **且** `bookingStatus=0` |
 
 **阅读约定**：
 
@@ -220,6 +221,7 @@
 8. **软删除**：所有业务表 `deleted=0/1`，删除接口为逻辑删除；已删除数据不出现在任何查询中，ID 不可复用。
 9. **扩展字段**：后端可能追加新字段，前端必须忽略未知字段；不得因新增字段导致解析失败。
 10. **金额与积分展示**：`payAmount` 为实际支付金额；`originAmount` 为原价；`discountAmount` 为优惠合计；`cancelPenalty` 为取消费用；均以服务端计算为准，前端不得自行计算后提交。
+11. **截止时间类字段**：`expireTime`（普通约课待支付）、`payExpireTime`（拼团成员支付）、`expireAt`（候补递补锁位）均由服务端生成，一律以接口返回为准；前端不得用本地时间加固定时长推算，也不得因场次信息变化自行改写倒计时终点。
 
 ### 2.7 幂等与并发
 
@@ -742,7 +744,7 @@
 | source         | string | 否   | 来源：`miniapp` / `web` / `agent`，默认 `miniapp`；从 AI 会话推荐卡片跳转确认下单时传 `agent`（D9：AI 自身不直接代下单） |
 | agentSessionId | string | 否   | AI 会话 ID，`source=agent` 时**必传**（缺省返回 `1003`），用于会话推荐引流追溯 |
 
-> **字段说明**：`source`/`agentSessionId` 落库为 `booking.source`/`booking.agent_session_id`（用于审计与 Agent 工具追溯）；响应中的 `couponDiscount`、`deductCredits`、`needPay`、`expireTime`、`remain` 为派生字段，不单独落库。
+> **字段说明**：`source`/`agentSessionId` 落库为 `booking.source`/`booking.agent_session_id`（用于审计与 Agent 工具追溯）；响应中的 `couponDiscount`、`deductCredits`、`needPay`、`remain` 为派生字段，不单独落库；**`expireTime` 为唯一例外，取值来自下单事务内固化落库的 `booking.pay_expire_time`**（见业务说明第 4 条），不接受前端传入或重算。
 > 
 > **`source` 字符串 → `booking.source` 枚举映射（唯一口径，后端统一转换，前端不传数字）**：
 > 
@@ -785,12 +787,24 @@
 
 **业务说明（事务与幂等）**：
 
-1. 幂等：`Idempotency-Key` 必填，服务端 `SET NX` 占位 `idem:booking:{userId}:{key}`（10 分钟）；处理中重复请求返回 1208，已完成请求原样返回首次结果。
+1. 幂等：`Idempotency-Key` 必填，服务端 `SET NX` 占位 `idem:booking:{userId}:{key}`（10 分钟）；处理中重复请求返回 1208，已完成请求原样返回首次结果。普通约课改期后，继续支付以 3.5.2 查询返回的当前截止时间为准。
 2. 库存：先 `EVAL` Lua 判断 `schedule:stock:{id}` 并扣减；DB 事务内执行 `UPDATE course_schedule SET booked_count=booked_count+1, version=version+1 WHERE id=? AND booked_count<capacity`，影响行数为 0 则事务回滚并向 Redis 归还库存（补偿）。
 3. 本地事务边界：`booking` 插入 → `user_coupon` 置已用 → `membership_card` 扣次（乐观锁）→ `deduction_record` 流水 → `payment_order`（`pay_amount>0` 时）→ `booked_count+1`；全部成功才提交。
-4. 状态与支付截止窗口：下单事务同步固化当前生效的 `cancel_rule` 列表至 `booking.cancel_rule_snapshot`（D5）。若 `payAmount>0` → `booking.status=0` 待支付，响应 `expireTime` 严格取 **`MIN(createTime + 15min, schedule.startTime)`**（前端倒计时以服务端返回值为准），超时未付由定时任务原子关单并释放名额触发候补；若 `payAmount=0`（次卡全额抵扣）→ 直接置 `status=1` 已确认。
+4. 状态与支付截止窗口：下单事务同步固化当前生效的 `cancel_rule` 列表至 `booking.cancel_rule_snapshot`（D5）。若 `payAmount>0` → `booking.status=0` 待支付，同一事务内计算并落库 **`booking.pay_expire_time = MIN(booking.create_time + 15min, 下单当时的 course_schedule.start_time)`**（开课时间落在 15 分钟窗口内时直接以开课时间为截止），响应 `expireTime` 原值返回该字段（前端倒计时以服务端返回值为准）；若 `payAmount=0`（次卡全额抵扣）→ 直接置 `status=1` 已确认，此时 `paymentOrderNo`、`expireTime` 为 `null`、`pay_expire_time` 为空。
+
 5. 通知与积分：预约确认后通过 outbox 异步发送“预约成功”通知；积分在课程完成核销后 +10，不在下单时发放。
 6. 风控：下单前经过设备/IP 滑动窗口（60 秒 10 次）；超阈值返回 1202 并写 `risk_log(level=2)`。
+
+> **支付截止时间唯一口径（`booking.pay_expire_time` 落库）**：`expireTime` 为**下单时一次性固化的值**，不再按 `course_schedule.start_time` 实时重算。以下四处必须统一读取 `booking.pay_expire_time`，任何一处都不得自行用 `create_time + 15min` 或场次开课时间复算：
+>
+> | 位置 | 取值与行为 |
+> | --- | --- |
+> | 3.4.2 下单响应 | 事务内写入后原值返回；`payAmount=0` 时为 `null` |
+> | 3.5.2 查询支付单 | 读取 `booking.pay_expire_time`；仅 `payment_order.status=0` **且** `bookingStatus=0` 时返回，其余为 `null` |
+> | 3.5.1 模拟支付截止守卫 | 校验 `now <= booking.pay_expire_time`，逾时拒绝推进并返回 `1404` |
+> | 超时关单任务 | 每分钟扫描 `booking.status=0 AND pay_expire_time < now()`，原子置 `booking.status=2`（系统取消）、`pay_expire_time` 保留、关支付单置 `status=2`、释放名额并按 3.6 规则触发候补；券与卡次按 3.4.5 取消口径原路退回 |
+>
+> 场次改期（4.5.3）**不回写**已有订单的 `pay_expire_time`，唯一例外是改期把开课时间提前到早于该订单原截止时间，此时按 4.5.3「改期对待支付订单的处理」收紧为新的 `start_time`（只收紧、不延长）。上线需先补齐已有普通约课待支付订单的 `pay_expire_time`。优先恢复可核验的原截止时间；无法恢复时按 `MIN(booking.create_time + 15min, 迁移时的 course_schedule.start_time)` 一次性回填。回填后按同一落库值处理查询、支付校验、改期和超时关单；已经过期的订单进入正常关单流程。验收须覆盖原字段为空且回填后已过期的订单，确认支付返回 `1404`、关单释放名额。
 
 #### 3.4.3 我的预约列表
 
@@ -911,7 +925,7 @@
 
 > **事务、截止守卫与关单竞态控制**：必须在同一数据库事务内先对业务单与 `payment_order` 加锁校验状态守卫——仅当 `payment_order.status = 0` 且服务端当前时间未超过截止窗口时允许推进为 `1 已支付`：
 > - `biz_type=1`（购卡）：联动 `membership_card.status 0→1`；
-> - `biz_type=2`（普通约课）：校验 `booking.status = 0` 且 `now <= MIN(booking.create_time + 15min, schedule.start_time)`，通过后原子推进 `booking.status 0→1`；若已被超时关单置为 `2 已取消` 或已逾截止时间，拒绝支付推进并返回 `1404`，保证同一订单绝不同时发生关单与支付成功；
+> - `biz_type=2`（普通约课）：校验 `booking.status = 0`（即响应中 `bookingStatus=0`）且 `now <= booking.pay_expire_time`（下单时固化值，**不随场次改期变化**，仅可能在改期提前时被收紧），通过后在同一事务内原子推进 `payment_order.status 0→1` 与 `booking.status 0→1`；若已被超时关单置为 `2 已取消`、预约已取消或已逾 `pay_expire_time`，拒绝支付推进并返回 `1404`，保证同一订单绝不同时发生关单与支付成功；
 > - `biz_type=3`（拼团先付后团 · D1/D2）：按 `L1(course_schedule) → L2(group_buy) → L5(payment_order)` 顺序加锁，校验 `group_buy.status = 0`、`member.status = 0` 且 `now <= member.pay_expire_time`（`MIN(joined_at + 15min, group.expire_time, schedule.start_time)`）；支付确认后统计本团已付齐成员数（`pay_amount=0` 或关联 `payment_order.status=1`），**当已付齐人数达到 `min_members` 时在同一事务内触发成团**：`group_buy.status 0→1`，批量为全体成员创建 `booking(status=1)`、回填 `member.booking_id` 并同步 `booked_count += min_members`。
 
 #### 3.5.2 查询支付单
@@ -922,15 +936,49 @@
 | ------- | ------ | --- | ---------- |
 | orderNo | string | 是   | 支付单号（路径参数） |
 
-返回示例：
+**成功返回字段**：
+
+| 字段名           | 类型             | 说明                                                                 |
+| ------------- | -------------- | ------------------------------------------------------------------ |
+| orderNo       | string         | 支付单号                                                               |
+| bizType       | integer        | 业务类型：1 购卡 2 约课补差 3 拼团                                                |
+| bizId         | string         | 业务对象 ID（`bizType=2` 时为 `bookingId`）                                 |
+| amount        | number         | 应付金额（元，两位小数）                                                       |
+| channel       | integer        | 支付渠道：1 模拟支付 2 微信支付（预留）                                             |
+| status        | integer        | 支付状态：0 待支付 1 已支付 2 已关闭 3 已退款                                       |
+| payTime       | string / null  | 支付成功时间 `yyyy-MM-dd HH:mm:ss`，未支付为 `null`                           |
+| createTime    | string         | 支付单创建时间 `yyyy-MM-dd HH:mm:ss`                                      |
+| bookingStatus | integer / null | 业务联动后的预约状态（`bizType=2` 时返回，其余为 `null`）                             |
+| cardStatus    | integer / null | 业务联动后的会员卡状态（`bizType=1` 时返回，其余为 `null`）                            |
+| refundAmount  | number         | 已退款金额（元）                                                           |
+| refundStatus  | integer / null | 最近一笔退款单状态：0 处理中 1 成功 2 失败；无退款记录为 `null`                             |
+| expireTime    | string / null  | **普通约课待支付截止时间**（北京时间 `yyyy-MM-dd HH:mm:ss`）：仅 `bizType=2` 且支付单 `status=0`、预约 `bookingStatus=0` **同时成立**时返回；取 `booking.pay_expire_time`（下单事务内固化值），首次取值与下单响应一致，改期提前时可按 4.5.3 收紧，查询本身不会修改此值；支付单或预约任一不为 `status=0`/`bookingStatus=0`（已支付、已关闭、已取消等）返回 `null` |
+
+**返回示例（普通约课·待支付，含 expireTime）**：
 
 ```json
-{"code":0,"msg":"ok","data":{"orderNo":"P20261030193000001","bizType":2,"bizId":"1847362910283746801","amount":29.00,"channel":1,"status":1,"payTime":"2026-10-30 19:31:00","createTime":"2026-10-30 19:30:00","bookingStatus":1,"cardStatus":null,"refundAmount":0.00,"refundStatus":null}}
+{"code":0,"msg":"ok","data":{"orderNo":"P20261030193000001","bizType":2,"bizId":"1847362910283746801","amount":29.00,"channel":1,"status":0,"payTime":null,"createTime":"2026-10-30 19:30:00","bookingStatus":0,"cardStatus":null,"refundAmount":0.00,"refundStatus":null,"expireTime":"2026-10-30 19:45:00"}}
+```
+
+**返回示例（普通约课·场次改期后，截止时间仍为下单时固化值）**：
+
+```json
+{"code":0,"msg":"ok","data":{"orderNo":"P20261030193000001","bizType":2,"bizId":"1847362910283746801","amount":29.00,"channel":1,"status":0,"payTime":null,"createTime":"2026-10-30 19:30:00","bookingStatus":0,"cardStatus":null,"refundAmount":0.00,"refundStatus":null,"expireTime":"2026-10-30 19:45:00"}}
+```
+
+> 该订单对应场次已由 `2026-10-31 19:30:00` 改期至 `2026-11-01 19:30:00`，`expireTime` 仍为下单时固化的 `2026-10-30 19:45:00`，未被延长。
+
+**返回示例（普通约课·已关闭，expireTime 为 null）**：
+
+```json
+{"code":0,"msg":"ok","data":{"orderNo":"P20261030193000002","bizType":2,"bizId":"1847362910283746802","amount":49.00,"channel":1,"status":2,"payTime":null,"createTime":"2026-10-30 19:30:00","bookingStatus":2,"cardStatus":null,"refundAmount":0.00,"refundStatus":null,"expireTime":null}}
 ```
 
 **失败分支**：`1002`（查询他人支付单，msg「无权查看该支付单」）；`1003`（支付单不存在）；`1001`。
 
-> 业务说明：仅支付单所属用户可查；`status` 取值 0 待支付 1 已支付 2 已关闭 3 已退款；`bookingStatus`/`cardStatus` 为业务联动后的最新状态，方便前端一次刷新。接口只读、幂等。
+> 业务说明：仅支付单所属用户可查；`status` 取值 0 待支付 1 已支付 2 已关闭 3 已退款；`bookingStatus`/`cardStatus` 为业务联动后的最新状态，方便前端一次刷新；`refundStatus` 取该支付单最近一笔退款单状态，无记录返回 `null`。接口只读、幂等。
+>
+> `expireTime` 计算口径：直接读取 `booking.pay_expire_time`——下单事务内按 `MIN(booking.create_time + 15 分钟, 下单当时的 course_schedule.start_time)` 计算并落库的**固化值**，首次取值与 3.4.2 下单响应一致；查询始终返回当前落库值，包括按 4.5.3 收紧后的值。返回条件为 `payment_order.status=0` **且** `booking.status=0` 同时满足，任一不满足（已支付、已关闭、已取消等）返回 `null`。历史待支付订单按 3.4.2 的上线规则回填。
 
 ### 3.6 候补（5 个）
 
@@ -2559,7 +2607,7 @@ data: {"code":1501,"message":"AI 模型响应超时，已为您切换基础课�
 
 #### 4.5.3 编辑场次
 
-**地址**：`PUT /admin/schedule`　**请求头**：`Authorization: Bearer {token}`，角色 `role=2`　**说明**：修改场次容量、价格、时间等；容量调整需 `version` 乐观锁并同步 Redis 库存。
+**地址**：`PUT /admin/schedule`　**请求头**：`Authorization: Bearer {token}`，角色 `role=2`　**说明**：修改场次容量、价格、时间等；容量调整需 `version` 乐观锁并同步 Redis 库存。**改期不影响已生成订单的成交价格，普通约课待支付截止时间按下文规则只收紧、不延长**（处理规则见下方「改期对待支付订单的处理」）。
 
 | 参数名                 | 类型      | 必填  | 说明                     |
 | ------------------- | ------- | --- | ---------------------- |
@@ -2567,11 +2615,17 @@ data: {"code":1501,"message":"AI 模型响应超时，已为您切换基础课�
 | version             | integer | 是   | 乐观锁版本号，取自 4.5.1 列表     |
 | capacity            | integer | 否   | 新容量，不得小于 `bookedCount` |
 | price               | number  | 否   | 新单价，不影响已生成订单           |
-| startTime / endTime | string  | 否   | 调整时间，须满足先后关系且未开始       |
+| startTime / endTime | string  | 否   | 调整时间，须满足先后关系且未开始；成交价格保持不变；普通约课待支付截止时间按下文处理 |
 | saleTime            | string  | 否   | 调整开售时间                 |
 | coachId             | string  | 否   | 更换教练，须在岗且无时间冲突         |
 
-返回示例：`{"code":0,"msg":"ok","data":{"id":"1847362910283746701","version":4,"capacity":24,"remain":10,"redisStockSynced":true}}`
+返回示例：
+
+```json
+{"code":0,"msg":"ok","data":{"id":"1847362910283746701","version":4,"capacity":24,"remain":10,"redisStockSynced":true,"rescheduled":true,"oldStartTime":"2026-10-31 19:30:00","newStartTime":"2026-11-01 19:30:00","affectedPendingBookings":1,"tightenedBookings":0}}
+```
+
+> `rescheduled` / `oldStartTime` / `newStartTime` / `affectedPendingBookings` / `tightenedBookings` 中，`rescheduled` 始终返回；仅实际修改 `startTime` 时返回其余四个字段，未修改时返回 `"rescheduled":false`，其余四个字段不出现。`affectedPendingBookings` 为受影响场次下 `status=0` 的普通约课待支付订单数，`tightenedBookings` 为其中被下方规则收紧截止时间的订单数。
 
 **失败分支**：
 
@@ -2583,6 +2637,26 @@ data: {"code":1501,"message":"AI 模型响应超时，已为您切换基础课�
 | 教练冲突     | 1003 | 该教练在此时间段已有排课       |
 
 > **并发与库存**：`UPDATE course_schedule SET ..., version=version+1 WHERE id=? AND version=?`，影响行数 0 返回 1208；容量变更后同步 `schedule:stock:{id}`（`newCapacity-bookedCount`）并写对账日志；已售出订单价格不回溯。写 `operation_log(action=SCHEDULE_UPDATE)`。接口以 `version` 保证幂等语义。
+
+> **改期对待支付订单的处理（与 3.4.2 / 3.5.1 / 3.5.2 同一口径）**：
+>
+> 1. 成交价格快照和 `cancel_rule_snapshot` 保持原值。以下截止时间收紧规则仅适用于普通约课（`bizType=2`）。拼团活动 `expireTime` 和成员 `payExpireTime` 仍按 3.14 的独立规则处理，本节不改写这两个字段。
+> 2. 常态（开课时间不变或推后）：待支付订单按原 `pay_expire_time` 关单，支付窗口既不被延长也不被提前；已支付订单按新时间正常上课，不产生退款、不重签。
+> 3. 唯一例外（本次改期把开课时间提前到早于某笔待支付订单的原截止时间）：在同一事务内将受影响 `status=0` 订单的 `pay_expire_time` **截断为新的 `schedule.start_time`**，即「只收紧、不延长」。截断后 3.5.2 查询返回新值、3.5.1 校验按新值拒绝逾时支付（返回 `1404`）、关单任务按新值扫描，三处同步生效；并向用户推送「课程时间调整，支付截止提前至 {新截止时间}」通知。
+> 4. 已过 `pay_expire_time` 但尚未被关单任务处理的待支付订单，不因改期而复活；关单任务仍按落库值正常关单。
+> 5. 改期事务结束时写 `operation_log(action=SCHEDULE_RESCHEDULE)`，记录改期前后 `start_time`、`affectedPendingBookings`、`tightenedBookings`，便于事后核对。
+>
+> **改期示例**：
+>
+> 场景 A（推后，截止时间不变）：场次 `1847362910283746701` 由 `2026-10-31 19:30:00` 改为 `2026-11-01 19:30:00`，用户 2026-10-30 19:30 下单的待支付订单截止时间仍为 `2026-10-30 19:45:00`：
+>
+> ```json
+> {"code":0,"msg":"ok","data":{"id":"1847362910283746701","version":4,"capacity":24,"remain":10,"redisStockSynced":true,"rescheduled":true,"oldStartTime":"2026-10-31 19:30:00","newStartTime":"2026-11-01 19:30:00","affectedPendingBookings":1,"tightenedBookings":0}}
+> ```
+>
+> 改期后调用 `GET /payment/P20261030193000001`，`expireTime` 仍返回 `2026-10-30 19:45:00`。
+>
+> 场景 B（提前，截止时间收紧）：同一场次改为 `2026-10-30 19:40:00`（早于原截止 19:45），响应 `tightenedBookings=1`，该订单 `pay_expire_time` 落库为 `2026-10-30 19:40:00`；此后支付单查询返回 `"expireTime":"2026-10-30 19:40:00"`，19:40 之后调用 `POST /payment/mock-pay` 返回 `1404`（支付单状态异常，请刷新后重试），由关单任务置 `booking.status=2` 并释放名额。
 
 #### 4.5.4 场次状态变更
 
@@ -3433,6 +3507,7 @@ data: {"code":1501,"message":"AI 模型响应超时，已为您切换基础课�
 13. **管理端权限**：`/admin/*` 需要 `role=2`，越权返回 1002；管理端 token 有效期 8 小时，过期跳登录页。所有写操作后端会写 `operation_log`，前端提交原因字段（退款/下架/审核）不可为空。
 14. **错误兜底**：`1500` 展示统一兜底文案并带 `X-Request-Id` 上报；`1501` 展示降级提示（AI 切基础检索、地图隐藏距离）；`1502` 提示格式/大小限制并允许重选文件。
 15. **课程审核与上下架解耦**：会员端仅可见 `status=1` **且** `auditStatus=2` 的课程与课表；管理端审核通过（`4.15.2`）仅置 `auditStatus=2`，不自动置 `status=1`，须由管理员调用 `4.3.4 PUT /admin/course/status` 显式上架并写入 `publishTime`；驳回必填 `remark`；审核中不可编辑（`1601`）但可撤回；全链路带 `version` 乐观锁（冲突返 `1208`）。
+16. **支付截止时间**：普通约课首次支付使用下单响应的 `expireTime`，继续支付及刷新使用 3.5.2 返回的当前值（落库 `booking.pay_expire_time`），前端不自行按 `createTime + 15min` 或场次开课时间推算；倒计时归零后仅收起支付入口，最终以 `POST /payment/mock-pay` 的 `1404` 或支付单 `status=2` 为准。场次改期不会延长已下单订单的截止时间，仅当改期把开课时间提前时才可能收紧，前端按 3.5.2 返回的最新 `expireTime` 刷新倒计时。
 
 ### 5.4 Mock 数据约定
 
