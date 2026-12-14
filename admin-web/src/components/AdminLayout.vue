@@ -14,7 +14,10 @@ const router = useRouter()
 const route = useRoute()
 const signingOut = ref(false)
 const allowed = computed(() => Boolean(route.meta.permission && session.can(route.meta.permission)))
-const groups = computed(() => navigation.filter((group) => session.can(group.permission)))
+const groups = computed(() => navigation.map((group) => ({
+  ...group,
+  entries: group.entries.filter((entry) => session.can(entry.permission)),
+})).filter((group) => group.entries.length > 0))
 
 async function signOut() {
   if (signingOut.value) return
@@ -33,7 +36,7 @@ async function signOut() {
     <aside class="sidebar">
       <BrandMark stacked />
       <nav v-if="groups.length" aria-label="后台导航">
-        <section v-for="group in groups" :key="group.permission">
+        <section v-for="group in groups" :key="group.label">
           <p class="nav-heading"><component :is="group.icon" aria-hidden="true" />{{ group.label }}</p>
           <RouterLink v-for="entry in group.entries" :key="entry.name" :to="{ name: entry.name }">
             {{ entry.label }}

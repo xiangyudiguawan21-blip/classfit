@@ -4,13 +4,11 @@ export const navigation = [
   {
     label: '概览',
     icon: House,
-    permission: 'dashboard',
-    entries: [{ name: 'dashboard', label: '概览看板' }],
+    entries: [{ name: 'dashboard', label: '概览看板', permission: 'dashboard' }],
   },
   {
     label: '教务',
     icon: Calendar,
-    permission: 'course',
-    entries: [{ name: 'courses', label: '课程管理' }, { name: 'course-audit', label: '课程审核' }],
+    entries: [{ name: 'courses', label: '课程管理', permission: 'course' }, { name: 'course-audit', label: '课程审核', permission: 'course' }, { name: 'schedules', label: '场次管理', permission: 'schedule' }],
   },
 ] as const

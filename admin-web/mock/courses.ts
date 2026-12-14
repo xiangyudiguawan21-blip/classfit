@@ -5,6 +5,7 @@ import { todayInShanghai } from '../src/date'
 const createFixture = (index: number, name: string, auditStatus: AuditStatus, published = false): AuditRecord => ({
   id: '1847362910283746' + String(index).padStart(3, '0'),
   name, auditStatus, status: published ? 1 : 0, version: 1,
+  calories: 220, coverUrl: '',
   type: 4, difficulty: 1, durationMinutes: 45,
   coachId: '1847362910283746401', coachName: 'Mock 教练',
   auditRemark: auditStatus === 3 ? '请补充课程的适合人群及训练前注意事项。' : '',
@@ -25,6 +26,8 @@ export function mockCourses() {
     ...Array.from({ length: 8 }, (_, index) => createFixture(106 + index, '基础力量练习 ' + (index + 1), 2, true)),
   ]
 
+  let sequence = 200
+
   function readPage(query: URLSearchParams, audit: boolean): Page<AuditRecord> {
     const term = query.get('keyword')?.toLowerCase() ?? ''
     const auditStatus = query.get('auditStatus') ?? (audit ? '1' : null)
@@ -40,7 +43,40 @@ export function mockCourses() {
   }
 
   return {
-    list: (query: URLSearchParams, audit: boolean) => success(readPage(query, audit)),
+    find: (id: string) => records.find((record) => record.id === id),
+    list(query: URLSearchParams, audit: boolean) {
+      const result = readPage(query, audit)
+      if (audit) return success(result)
+      return success({
+        ...result,
+        records: result.records.map(({ calories: _calories, coverUrl: _cover, description: _description, ...record }) => record),
+      })
+    },
+    save(data: Record<string, unknown>, edit: boolean) {
+      const course = edit ? records.find((record) => record.id === data.id) : createFixture(++sequence, '', 2)
+      if (!course) return failure(1003, '课程不存在。')
+      if (edit && course.version !== data.version) return failure(1208, '课程版本已变化。')
+      const name = typeof data.name === 'string' ? data.name.trim() : course.name
+      if (!name || records.some((record) => record.id !== course.id && record.name === name)) {
+        return failure(1003, '请输入唯一的课程名称。')
+      }
+      course.name = name
+      if (typeof data.type === 'number') course.type = data.type
+      if (typeof data.difficulty === 'number') course.difficulty = data.difficulty
+      if (typeof data.durationMinutes === 'number') course.durationMinutes = data.durationMinutes
+      if (typeof data.calories === 'number') course.calories = data.calories
+      if (typeof data.coverUrl === 'string') course.coverUrl = data.coverUrl
+      if (typeof data.description === 'string') course.description = data.description
+      if (edit) {
+        course.version++
+        return success({ id: course.id, version: course.version })
+      }
+      course.version = 0
+      course.coachId = '0'
+      course.coachName = null
+      records.unshift(course)
+      return success({ id: course.id, status: course.status, auditStatus: course.auditStatus })
+    },
     audit(data: Record<string, unknown>) {
       const course = records.find((record) => record.id === data.courseId)
       if (!course) return failure(1003, '课程不存在。')

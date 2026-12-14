@@ -3,8 +3,9 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { ElButton, ElInput } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { ApiError, errorMessage } from '../api/client'
-import { courseApi, type AuditRecord, type AuditStatus, type CourseRecord, type Page, type PublishStatus } from '../api/courses'
+import { courseApi, type AuditRecord, type AuditStatus, type CourseRecord, type CourseWrite, type Page, type PublishStatus } from '../api/courses'
 import CourseActionDialog, { type CourseAction } from '../components/CourseActionDialog.vue'
+import CourseEditor from '../components/CourseEditor.vue'
 import CourseTag from '../components/CourseTag.vue'
 import PanelState from '../components/PanelState.vue'
 import { useSessionStore } from '../stores/session'
@@ -30,6 +31,7 @@ const results = shallowRef<Page<CourseRecord>>()
 const loading = ref(true)
 const queryError = ref('')
 const action = shallowRef<CourseAction>()
+const editor = shallowRef<{ course?: CourseRecord }>()
 const saving = ref(false)
 const actionError = ref('')
 const feedback = shallowRef<{ tone: 'success' | 'error'; message: string }>()
@@ -105,6 +107,54 @@ function openPublication(course: CourseRecord) {
   action.value = { kind: course.status === 0 ? 'publish' : 'unpublish', course }
 }
 
+function openCourseEditor(course?: CourseRecord) {
+  editor.value = { course }
+  actionError.value = ''
+}
+
+async function staleCourse() {
+  editor.value = undefined
+  feedback.value = { tone: 'error', message: '课程版本已变化。请核对刷新后的资料，再重新编辑。' }
+  await loadPage()
+}
+
+async function saveCourse(draft: Partial<CourseWrite>) {
+  const current = editor.value
+  const token = session.token
+  if (!current || !token || saving.value) return
+  if (draft.name === '') {
+    actionError.value = '请输入课程名称。'
+    return
+  }
+  if (current.course && Object.keys(draft).length === 0) {
+    editor.value = undefined
+    return
+  }
+  saving.value = true
+  actionError.value = ''
+  feedback.value = undefined
+  try {
+    const result = current.course
+      ? await courseApi.edit(token, { ...draft, id: current.course.id, version: current.course.version })
+      : await courseApi.create(token, draft as CourseWrite)
+    editor.value = undefined
+    feedback.value = { tone: 'success', message: current.course ? '课程已更新。' : '已新建课程 ' + result.id + '，当前未上架。' }
+    await loadPage()
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 1208) {
+      await staleCourse()
+    } else if (!(error instanceof ApiError) || error.code === -1) {
+      editor.value = undefined
+      feedback.value = { tone: 'error', message: '保存结果待确认。请核对课程列表后再操作。' }
+      await loadPage()
+    } else {
+      actionError.value = errorMessage(error)
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
 function closeAction() {
   if (!saving.value) action.value = undefined
 }
@@ -164,7 +214,10 @@ onUnmounted(() => {
 
 <template>
   <main class="courses">
-    <h1><span class="slash" aria-hidden="true"></span>{{ title }}</h1>
+    <div class="course-heading">
+      <h1><span class="slash" aria-hidden="true"></span>{{ title }}</h1>
+      <ElButton v-if="!isAudit" class="action action--primary" @click="openCourseEditor()">新建课程</ElButton>
+    </div>
     <form class="filters" @submit.prevent="search">
       <div class="keyword">
         <label for="course-keyword">关键词</label>
@@ -220,6 +273,7 @@ onUnmounted(() => {
                     <ElButton v-else class="action" @click="openAudit(course)">查看</ElButton>
                   </template>
                   <template v-else>
+                    <ElButton class="action" @click="openCourseEditor(course)">编辑</ElButton>
                     <ElButton
                       class="action" :class="{ 'action--primary': course.status === 0 && course.auditStatus === 2 }"
                       :disabled="course.status === 0 && course.auditStatus !== 2"
@@ -243,6 +297,8 @@ onUnmounted(() => {
     </section>
 
     <p v-if="isAudit" class="audit-note">默认查询待审核课程。审核通过后，可在课程管理单独上架。</p>
+    <CourseEditor v-if="editor" :row="editor.course" :saving="saving" :error="actionError"
+      @close="editor = undefined" @stale="staleCourse" @submit="saveCourse" />
     <CourseActionDialog
       v-if="action" :action="action" :saving="saving" :error="actionError"
       @close="closeAction" @submit="confirmAction"
@@ -252,6 +308,7 @@ onUnmounted(() => {
 
 <style scoped>
 .courses { display: grid; gap: 16px; padding: 19px 20px 28px; font-size: 13px; }
+.course-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 h1 { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 900; min-height: 36px; }
 h1 .slash { width: 12px; height: 24px; }
 .filters, .results, .audit-note {
@@ -297,14 +354,14 @@ thead th { padding-block: 13px; }
 .id-cell { width: 18%; }
 .name-cell { width: 25%; }
 .compact-cell { width: 12%; }
-.actions-cell { width: 17%; }
+.actions-cell { width: 19%; }
 .audit-table .name-cell { width: 22%; }
 .audit-table .actions-cell { width: 11%; }
 .version-cell { width: 7%; }
 .remark-cell { overflow-wrap: anywhere; white-space: pre-wrap; }
 .course-id { font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .course-name { overflow-wrap: anywhere; font-weight: 750; }
-.row-actions :deep(.el-button) { min-width: 62px; min-height: 30px; }
+.row-actions :deep(.el-button) { min-width: 56px; min-height: 30px; margin: 1px 5px 1px 0; }
 .blocked-reason { color: var(--muted); font-size: 11px; margin-top: 3px; }
 .results :deep(.panel-status) { padding: 16px; }
 .pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 14px; color: var(--muted); }

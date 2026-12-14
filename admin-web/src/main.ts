@@ -5,6 +5,7 @@ import { handleSessionExpiry } from './api/client'
 import { createAdminRouter } from './router'
 import { useSessionStore } from './stores/session'
 import './style.css'
+import './edit-fields.css'
 
 const pinia = createPinia()
 const router = createAdminRouter(pinia)

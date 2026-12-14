@@ -11,6 +11,7 @@ declare module 'vue-router' {
 }
 
 const pages = {
+  schedules: { path: '/schedules', component: () => import('./pages/SchedulesView.vue') },
   dashboard: { path: '/dashboard', component: () => import('./components/DashboardOverview.vue') },
   courses: { path: '/courses', component: () => import('./pages/CoursesView.vue'), props: { mode: 'manage' } },
   'course-audit': { path: '/courses/audit', component: () => import('./pages/CoursesView.vue'), props: { mode: 'audit' } },
@@ -30,7 +31,7 @@ export function createAdminRouter(pinia: Pinia) {
           ...navigation.flatMap((group) => group.entries.map((entry) => ({
             ...pages[entry.name],
             name: entry.name,
-            meta: { permission: group.permission, breadcrumb: group.label + ' / ' + entry.label },
+            meta: { permission: entry.permission, breadcrumb: group.label + ' / ' + entry.label },
           }))),
         ],
       },
@@ -48,6 +49,9 @@ export function createAdminRouter(pinia: Pinia) {
 }
 
 export function adminHome(session: ReturnType<typeof useSessionStore>) {
-  const first = navigation.find((group) => session.can(group.permission))
-  return { name: first?.entries[0].name ?? 'dashboard' }
+  for (const group of navigation) {
+    const entry = group.entries.find((item) => session.can(item.permission))
+    if (entry) return { name: entry.name }
+  }
+  return { name: 'dashboard' }
 }

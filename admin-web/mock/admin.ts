@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
 import type { AdminInfo, ApiEnvelope, Summary, TopCourses } from '../src/api/types'
 import { mockCourses } from './courses'
+import { mockSchedules, mockScheduleClock } from './schedules'
 import { todayInShanghai } from '../src/date'
 
 const admin: AdminInfo = {
@@ -11,7 +12,7 @@ const admin: AdminInfo = {
   nickname: 'Mock 管理员',
   avatarUrl: '',
   role: 2,
-  permissions: ['dashboard', 'course'],
+  permissions: ['dashboard', 'course', 'schedule'],
   lastLoginTime: '',
 }
 
@@ -61,10 +62,15 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
 
 export function adminMock(): Plugin {
   const course = mockCourses()
+  const schedules = mockSchedules(course.find)
   const sessions = new Map<string, { signedInAt: number; expiry: number }>()
   return {
     name: 'classfit-admin-mock',
     configureServer(server) {
+      server.middlewares.use('/dev-api/common/time', (_request, response) => {
+        const result = mockScheduleClock()
+        respond(response, result.code, result.msg, result.data)
+      })
       server.middlewares.use('/dev-api/admin', async (request, response) => {
         const { pathname, searchParams } = new URL(request.url || '/', 'http://classfit.mock')
         const method = request.method
@@ -121,6 +127,21 @@ export function adminMock(): Plugin {
           try {
             const data = await readBody(request)
             const result = pathname === '/course/audit' ? course.audit(data) : course.publish(data)
+            return respond(response, result.code, result.msg, result.data)
+          } catch {
+            return respond(response, 1003, '请求参数有误。', null)
+          }
+        }
+        if (method === 'GET' && (pathname === '/venue/page' || pathname === '/coach/page' || pathname === '/schedule/page')) {
+          const list = pathname === '/venue/page' ? schedules.venues : pathname === '/coach/page' ? schedules.coaches : schedules.list
+          const result = list(searchParams)
+          return respond(response, result.code, result.msg, result.data)
+        }
+        if ((method === 'POST' || method === 'PUT') && (pathname === '/course' || pathname === '/schedule' || pathname === '/schedule/status')) {
+          try {
+            const data = await readBody(request)
+            const result = pathname === '/course' ? course.save(data, method === 'PUT')
+              : pathname === '/schedule/status' ? schedules.status(data) : schedules.save(data, method === 'PUT')
             return respond(response, result.code, result.msg, result.data)
           } catch {
             return respond(response, 1003, '请求参数有误。', null)
