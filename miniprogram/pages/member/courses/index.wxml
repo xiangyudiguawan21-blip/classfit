@@ -1,6 +1,6 @@
 <import src="../catalog-visual.wxml" />
 <view class="catalog-content" wx:if="{{authorized}}">
-  <template is="catalog-search" data="{{keyword, loading, placeholder: '搜索课程名称'}}" />
+  <template is="catalog-search" data="{{keyword, searchText, loading, placeholder: '搜索课程名称'}}" />
   <scroll-view scroll-x class="catalog-types">
     <view class="catalog-type-row">
       <button wx:for="{{types}}" wx:key="*this" class="catalog-type {{type === index ? 'active' : ''}}" data-type="{{index}}" disabled="{{loading}}" bindtap="chooseType"><text>{{item}}</text></button>

@@ -3,8 +3,8 @@
     <view class="catalog-search">
       <view class="booking-search">
         <image class="search-icon" src="/assets/icons/search.svg" mode="aspectFit" />
-        <input name="keyword" maxlength="50" confirm-type="search" bindconfirm="search" value="{{keyword}}" placeholder="{{placeholder}}" />
-        <button wx:if="{{keyword}}" class="catalog-search-clear" aria-label="清除搜索" disabled="{{loading}}" bindtap="clearSearch">×</button>
+        <input name="keyword" maxlength="50" confirm-type="search" bindinput="changeKeyword" bindconfirm="search" value="{{searchText}}" placeholder="{{placeholder}}" />
+        <button wx:if="{{searchText || keyword}}" class="catalog-search-clear" aria-label="清除搜索" disabled="{{loading}}" bindtap="clearSearch">×</button>
       </view>
       <button class="catalog-search-submit" form-type="submit" disabled="{{loading}}">搜索</button>
     </view>

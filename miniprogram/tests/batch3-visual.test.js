@@ -14,6 +14,26 @@ function mount(route, options) {
   return page
 }
 
+test('课程库从约课首页接收中文关键词，提交搜索保留输入原文', async () => {
+  const { pageUrl } = require('../services/transaction-page')
+  const url = pageUrl('member/courses', { keyword: '燃脂搏击' })
+  const encoded = url.split('keyword=')[1]
+  const page = mount('courses', { keyword: encoded })
+  assert.equal(page.data.keyword, '燃脂搏击')
+  assert.equal(page.data.searchText, '燃脂搏击')
+
+  const submitted = []
+  page.refresh = () => submitted.push(page.data.keyword)
+  page.changeKeyword({ detail: { value: '  流瑜伽  ' } })
+  await page.search({ detail: { value: { keyword: encodeURIComponent('流瑜伽') } } })
+  assert.equal(page.data.searchText, '流瑜伽')
+  page.changeKeyword({ detail: { value: '100% 体能' } })
+  await page.search({ detail: { value: '100%25%20%E4%BD%93%E8%83%BD' } })
+  await page.clearSearch()
+  assert.deepEqual(submitted, ['流瑜伽', '100% 体能', ''])
+  assert.equal(page.data.searchText, '')
+})
+
 test('三段记录使用原端点并保留详情、支付及候补入口，空账户三段均为空', async () => {
   env.USE_MOCK = true
   env.MOCK_RESERVATIONS_SCENARIO = 'demo'

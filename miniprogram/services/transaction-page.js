@@ -142,15 +142,21 @@ function hideDetailPhoto(event) {
 function catalogList({ path, decorate, types }) {
   listPage({
     path, decorate,
-    data: { keyword: '', type: 0, ...(types ? { types } : {}) },
-    setup({ keyword }) { if (keyword) this.setData({ keyword }) },
+    data: { keyword: '', searchText: '', type: 0, ...(types ? { types } : {}) },
+    setup({ keyword }) {
+      if (typeof keyword !== 'string' || !keyword) return
+      let searchText = keyword
+      try { searchText = decodeURIComponent(keyword) } catch (_) { /* 保留无效转义中的原文。 */ }
+      this.setData({ keyword: searchText, searchText })
+    },
     query: ({ data }) => ({ keyword: data.keyword || undefined, type: data.type || undefined }),
     methods: {
-      search(event) {
-        const { value } = event.detail
-        return this.changeSearch({ keyword: (typeof value === 'string' ? value : value.keyword || '').trim() })
+      changeKeyword({ detail }) { this.setData({ searchText: detail.value }) },
+      search() {
+        const keyword = this.data.searchText.trim()
+        return this.changeSearch({ keyword, searchText: keyword })
       },
-      clearSearch() { return this.changeSearch({ keyword: '' }) },
+      clearSearch() { return this.changeSearch({ keyword: '', searchText: '' }) },
       chooseType(event) { return this.changeSearch({ type: event.currentTarget.dataset.type }) },
       changeSearch(filters) {
         if (this.data.loading) return
