@@ -5,10 +5,13 @@ page { background:#f4f2ee; color:#141414; }
 .auth-mark { width:14rpx; height:26rpx; margin-left:5rpx; transform:skew(-20deg); background:#141414; }
 .auth-title { font-size:94rpx; line-height:1; font-weight:900; }
 .auth-brand { font-size:91rpx; font-style:italic; font-weight:900; line-height:1.08; }
-.auth-note { margin-top:13rpx; color:#54544d; font-size:27rpx; }
 .auth-panel { display:grid; gap:20rpx; padding:32rpx 38rpx; border-radius:30rpx; background:#fff; }
 .auth-heading { font-size:35rpx; line-height:1.2; font-weight:850; }
 .auth-form { display:grid; gap:19rpx; }
+.auth-login { display:block; }
+.auth-login .field + .field { margin-top:19rpx; }
+.auth-login .auth-error { margin-top:19rpx; }
+.auth-login .auth-primary { margin-top:24rpx; }
 .field label { display:block; margin-bottom:8rpx; font-size:27rpx; font-weight:650; }
 .field input { height:80rpx; padding:0 18rpx; border:1rpx solid #d6d5ce; border-radius:13rpx; font-size:28rpx; }
 .auth-primary, .auth-outline, .auth-link { display:flex; align-items:center; justify-content:center; gap:12rpx; margin:0; min-height:84rpx; border-radius:16rpx; color:#141414; font-size:30rpx; font-weight:650; line-height:1.2; }
