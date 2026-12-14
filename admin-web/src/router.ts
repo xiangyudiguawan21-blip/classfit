@@ -11,6 +11,7 @@ declare module 'vue-router' {
 }
 
 const pages = {
+  bookings: { path: '/bookings', component: () => import('./pages/BookingsView.vue') },
   schedules: { path: '/schedules', component: () => import('./pages/SchedulesView.vue') },
   dashboard: { path: '/dashboard', component: () => import('./components/DashboardOverview.vue') },
   courses: { path: '/courses', component: () => import('./pages/CoursesView.vue'), props: { mode: 'manage' } },
@@ -28,6 +29,12 @@ export function createAdminRouter(pinia: Pinia) {
         component: () => import('./components/AdminLayout.vue'),
         children: [
           { path: '', redirect: { name: 'dashboard' } },
+          {
+            path: '/bookings/:id(\\d+)',
+            name: 'booking-detail',
+            component: () => import('./pages/BookingDetail.vue'),
+            meta: { permission: 'booking', breadcrumb: '交易售后 / 预约查询 / 预约与退款详情' },
+          },
           ...navigation.flatMap((group) => group.entries.map((entry) => ({
             ...pages[entry.name],
             name: entry.name,

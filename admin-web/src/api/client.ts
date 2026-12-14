@@ -47,7 +47,7 @@ client.interceptors.response.use((response) => {
 export async function request<T>(config: AxiosRequestConfig, token?: string): Promise<T> {
   const response = await client.request<ApiEnvelope<T>>({
     ...config,
-    headers: token ? { Authorization: 'Bearer ' + token } : undefined,
+    headers: token ? { ...config.headers, Authorization: 'Bearer ' + token } : config.headers,
   })
   return response.data.data
 }

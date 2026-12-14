@@ -1,3 +1,4 @@
+import { mockBookings } from './bookings'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
@@ -12,7 +13,7 @@ const admin: AdminInfo = {
   nickname: 'Mock 管理员',
   avatarUrl: '',
   role: 2,
-  permissions: ['dashboard', 'course', 'schedule'],
+  permissions: ['dashboard', 'course', 'schedule', 'booking'],
   lastLoginTime: '',
 }
 
@@ -61,6 +62,7 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
 }
 
 export function adminMock(): Plugin {
+  const bookings = mockBookings()
   const course = mockCourses()
   const schedules = mockSchedules(course.find)
   const sessions = new Map<string, { signedInAt: number; expiry: number }>()
@@ -104,6 +106,19 @@ export function adminMock(): Plugin {
         if (!session || session.expiry <= Date.now()) {
           sessions.delete(token)
           return respond(response, 1001, '登录已过期，请重新登录。', null)
+        }
+        if (pathname === '/booking/page' && method === 'GET') {
+          return respond(response, 0, 'ok', bookings.page(searchParams))
+        }
+        const match = pathname.match(/^\/booking\/(\d+)(\/refund)?$/)
+        if (match) {
+          const order = bookings.find(match[1])
+          if (!order) return respond(response, 1003, '预约不存在', null)
+          if (method === 'GET' && !match[2]) return respond(response, 0, 'ok', order)
+          if (method === 'POST' && match[2]) {
+            const result = bookings.refund(order, String(request.headers['idempotency-key'] || ''), await readBody(request))
+            return respond(response, result.code, result.msg, result.data)
+          }
         }
         if (pathname === '/info' && method === 'GET') {
           return respond(response, 0, 'ok', { ...admin, lastLoginTime: shanghaiDateTime(session.signedInAt) })

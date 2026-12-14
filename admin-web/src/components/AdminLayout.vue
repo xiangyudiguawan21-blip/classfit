@@ -38,7 +38,8 @@ async function signOut() {
       <nav v-if="groups.length" aria-label="后台导航">
         <section v-for="group in groups" :key="group.label">
           <p class="nav-heading"><component :is="group.icon" aria-hidden="true" />{{ group.label }}</p>
-          <RouterLink v-for="entry in group.entries" :key="entry.name" :to="{ name: entry.name }">
+          <RouterLink v-for="entry in group.entries" :key="entry.name" :to="{ name: entry.name }"
+            :class="{ 'router-link-exact-active': entry.name === 'bookings' && route.name === 'booking-detail' }">
             {{ entry.label }}
           </RouterLink>
         </section>
@@ -67,7 +68,7 @@ async function signOut() {
         </div>
       </header>
 
-      <RouterView v-if="allowed" :key="route.name" />
+      <RouterView v-if="allowed" :key="route.path" />
       <main v-else class="restricted">
         <h1>访问受限</h1>
         <p class="notice" role="alert">{{ permissionError }}</p>
