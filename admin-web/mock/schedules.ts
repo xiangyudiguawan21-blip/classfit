@@ -8,14 +8,8 @@ const timezone = new Intl.DateTimeFormat('sv-SE', {
 })
 const timeString = (value: number) => timezone.format(value).replace('T', ' ')
 const epoch = (value: string) => Date.parse(value.replace(' ', 'T') + '+08:00')
-const venues = [
-  { id: '1847362910283746501', name: '滨江场馆', status: 1 },
-  { id: '1847362910283746502', name: '城西场馆（停业）', status: 0 },
-]
-const coaches = [
-  { id: '1847362910283746401', realName: 'Mock 教练', status: 1 },
-  { id: '1847362910283746402', realName: 'Mock 停用教练', status: 0 },
-]
+type Venue = { id: string; name: string; city: string; address: string; status: number; courseCount: number }
+type Coach = { id: string; realName: string; userId: string; status: number; rating: number; phone?: string }
 
 export function mockScheduleClock() {
   const timestamp = Date.now()
@@ -29,6 +23,18 @@ function page<T>(all: T[], qs: URLSearchParams) {
 }
 
 export function mockSchedules(findCourse: (id: string) => { name: string; status: number; auditStatus: number } | undefined) {
+  const venues: Venue[] = [
+    { id: '1847362910283746501', name: '滨江场馆', city: '杭州', address: '滨江路 20 号', status: 1, courseCount: 1 },
+    ...Array.from({ length: 11 }, (_, index) => ({
+      id: '18473629102837465' + (index + 2).toString().padStart(2, '0'),
+      name: index === 0 ? '城西场馆（停业）' : 'ClassFit 城市综合训练示范场馆 ' + index,
+      city: index % 2 ? '宁波' : '杭州', address: '演示地址', status: index === 0 ? 0 : 1, courseCount: 0,
+    })),
+  ]
+  const coaches: Coach[] = [
+    { id: '1847362910283746401', realName: 'Mock 教练', userId: '1847362910283746301', phone: '18800001234', status: 1, rating: 4.9 },
+    { id: '1847362910283746402', realName: 'Mock 停用教练', userId: '1847362910283746302', phone: '18800001235', status: 0, rating: 5 },
+  ]
   const hour = 3_600_000
   const now = Date.now()
   const idPrefix = '1847362910283746'
@@ -47,9 +53,64 @@ export function mockSchedules(findCourse: (id: string) => { name: string; status
   const pending = new Map([[fixtures[3].id, now + 15 * 60_000]])
   let lastId = 705
 
-  function lookup<T extends { status: number }>(items: T[], query: URLSearchParams) {
+  function lookup(kind: 'venue' | 'coach', query: URLSearchParams) {
+    const keyword = (query.get('keyword') || '').toLowerCase()
     const status = query.get('status')
-    return page(status === null ? items : items.filter((item) => String(item.status) === status), query)
+    const city = query.get('city')
+    const items = kind === 'venue'
+      ? venues.filter(row => (!city || row.city === city) && [row.name, row.address].some(value => value.toLowerCase().includes(keyword)))
+      : coaches.filter(row => [row.realName, row.phone || ''].some(value => value.toLowerCase().includes(keyword)))
+    const records = items.filter(item => status == null || String(item.status) === status).map(item => {
+      const id = item.id
+      const scheduleCount = fixtures.filter(row => row.status < 3 && (kind === 'venue' ? row.venueId : row.coachId) === id
+        && epoch(row.startTime) > Date.now() && epoch(row.startTime) <= Date.now() + 7 * 24 * hour).length
+      const { password, initialPassword, phone, ...record } = item as typeof item & { password?: string; initialPassword?: string; phone?: string }
+      const shownPhone = kind === 'coach' && phone ? phone.slice(0, 3) + '****' + phone.slice(-4) : phone
+      const { longitude, latitude, coverUrl, description, intro, ...summary } = record as typeof record & {
+        longitude?: number; latitude?: number; coverUrl?: string; description?: string; intro?: string
+      }
+      return { ...summary, ...(shownPhone ? { phone: shownPhone } : {}), scheduleCount }
+    })
+    return page(records, query)
+  }
+
+  let resourceId = 0
+
+  function saveResource(kind: 'venue' | 'coach', data: Record<string, unknown>, method: string) {
+    const items = kind === 'venue' ? venues : coaches
+    const existing = items.find(row => row.id === data.id)
+    if (method === 'PUT' && !existing) return bad(1003, '记录不存在。')
+    const name = kind === 'venue' ? data.name : data.realName
+    if (kind === 'venue' && name && venues.some(row => row !== existing && row.name === name)) return bad(1003, '场馆名称已存在。')
+    if (kind === 'coach' && !existing && coaches.some(row =>
+      (data.phone && row.phone === data.phone) || (data.userId && row.userId === data.userId))) return bad(1003, '账号已关联教练。')
+
+    const { password, ...details } = data
+    if (existing) {
+      Object.assign(existing, details)
+      return good(null)
+    }
+
+    const id = '1847362910283800' + String(++resourceId).padStart(3, '0')
+    if (kind === 'venue') venues.unshift({ courseCount: 0, ...details, id } as Venue)
+    else coaches.unshift({ rating: 5, userId: '1847362910283810' + String(resourceId).padStart(3, '0'), ...details, id } as Coach)
+    return good({ id, ...(kind === 'coach' && !data.userId ? { initialPassword: password || 'MockExample123' } : {}) })
+  }
+
+  function resourceStatus(kind: 'venue' | 'coach', data: Record<string, unknown>) {
+    const item = (kind === 'venue' ? venues : coaches).find(row => row.id === data.id)
+    if (!item || (data.status !== 0 && data.status !== 1)) return bad(1003, '记录或状态无效。')
+    let affectedSchedules = 0
+    if (item.status !== data.status && data.status === 0) {
+      for (const row of fixtures) {
+        const resourceId = kind === 'venue' ? row.venueId : row.coachId
+        if (resourceId !== item.id || row.status > 1) continue
+        row.status = 4
+        affectedSchedules++
+      }
+    }
+    item.status = data.status
+    return good({ id: item.id, status: item.status, affectedSchedules })
   }
 
   function save(data: Record<string, unknown>, edit: boolean) {
@@ -94,8 +155,9 @@ export function mockSchedules(findCourse: (id: string) => { name: string; status
   }
 
   return {
-    venues: (query: URLSearchParams) => lookup(venues, query),
-    coaches: (query: URLSearchParams) => lookup(coaches, query),
+    venues: (query: URLSearchParams) => lookup('venue', query),
+    coaches: (query: URLSearchParams) => lookup('coach', query),
+    saveResource, resourceStatus,
     list(query: URLSearchParams) {
       const fields = ['venueId', 'coachId', 'courseId', 'status'] as const
       const date = query.get('date')

@@ -118,9 +118,9 @@ nav a.router-link-exact-active:hover { background: var(--accent-hover); }
   .admin-shell { display: block; }
   .sidebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border: 0; border-bottom: 1px solid var(--line); }
   nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
-  nav section { display: flex; gap: 4px; }
+  nav section { display: flex; flex-wrap: wrap; gap: 4px; }
   nav section + section { margin-top: 0; }
-  nav a { margin: 0; }
+  nav a { margin: 0; white-space: nowrap; }
   .nav-heading, .breadcrumb > span:first-child, .breadcrumb > span[aria-hidden] { display: none; }
   .topbar { padding-inline: 16px; }
 }

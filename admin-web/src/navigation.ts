@@ -9,7 +9,11 @@ export const navigation = [
   {
     label: '教务',
     icon: Calendar,
-    entries: [{ name: 'courses', label: '课程管理', permission: 'course' }, { name: 'course-audit', label: '课程审核', permission: 'course' }, { name: 'schedules', label: '场次管理', permission: 'schedule' }],
+    entries: [
+      { name: 'venues', label: '场馆管理', permission: 'venue' },
+      { name: 'coaches', label: '教练管理', permission: 'coach' },
+      { name: 'courses', label: '课程管理', permission: 'course' }, { name: 'course-audit', label: '课程审核', permission: 'course' }, { name: 'schedules', label: '场次管理', permission: 'schedule' },
+    ],
   },
   {
     label: '交易售后',

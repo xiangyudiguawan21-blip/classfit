@@ -13,7 +13,7 @@ const admin: AdminInfo = {
   nickname: 'Mock 管理员',
   avatarUrl: '',
   role: 2,
-  permissions: ['dashboard', 'course', 'schedule', 'booking'],
+  permissions: ['dashboard', 'course', 'schedule', 'booking', 'venue', 'coach'],
   lastLoginTime: '',
 }
 
@@ -151,6 +151,17 @@ export function adminMock(): Plugin {
           const list = pathname === '/venue/page' ? schedules.venues : pathname === '/coach/page' ? schedules.coaches : schedules.list
           const result = list(searchParams)
           return respond(response, result.code, result.msg, result.data)
+        }
+        const resourceRoute = pathname.match(/^\/(venue|coach)(\/status)?$/)
+        if (resourceRoute && (method === 'PUT' || (method === 'POST' && !resourceRoute[2]))) {
+          try {
+            const kind = resourceRoute[1] === 'venue' ? 'venue' : 'coach'
+            const data = await readBody(request)
+            const result = resourceRoute[2] ? schedules.resourceStatus(kind, data) : schedules.saveResource(kind, data, method)
+            return respond(response, result.code, result.msg, result.data)
+          } catch {
+            return respond(response, 1003, '请求参数有误。', null)
+          }
         }
         if ((method === 'POST' || method === 'PUT') && (pathname === '/course' || pathname === '/schedule' || pathname === '/schedule/status')) {
           try {

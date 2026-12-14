@@ -10,7 +10,10 @@ declare module 'vue-router' {
   }
 }
 
+const resourceView = () => import('./pages/ResourcesView.vue')
 const pages = {
+  venues: { path: '/venues', component: resourceView, props: { resource: 'venue' } },
+  coaches: { path: '/coaches', component: resourceView, props: { resource: 'coach' } },
   bookings: { path: '/bookings', component: () => import('./pages/BookingsView.vue') },
   schedules: { path: '/schedules', component: () => import('./pages/SchedulesView.vue') },
   dashboard: { path: '/dashboard', component: () => import('./components/DashboardOverview.vue') },
