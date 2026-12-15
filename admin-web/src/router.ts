@@ -12,6 +12,8 @@ declare module 'vue-router' {
 
 const resourceView = () => import('./pages/ResourcesView.vue')
 const pages = {
+  knowledge: { path: '/knowledge', component: () => import('./pages/KnowledgeView.vue') },
+  risk: { path: '/risk', component: () => import('./pages/RiskView.vue') },
   coupons: { path: '/coupons', component: () => import('./pages/CouponsView.vue') },
   'points-goods': { path: '/points-goods', component: () => import('./pages/PointsGoodsView.vue') },
   reviews: { path: '/reviews', component: () => import('./pages/ReviewsView.vue') },
@@ -42,6 +44,18 @@ export function createAdminRouter(pinia: Pinia) {
             name: 'booking-detail',
             component: () => import('./pages/BookingDetail.vue'),
             meta: { permission: 'booking', breadcrumb: '交易售后 / 预约查询 / 预约与退款详情' },
+          },
+          {
+            path: '/knowledge/new',
+            name: 'knowledge-new',
+            component: () => import('./pages/KnowledgeEditor.vue'),
+            meta: { permission: 'knowledge', breadcrumb: '内容 / 知识库 / 知识编辑与导入' },
+          },
+          {
+            path: '/knowledge/:id(\\d+)/edit',
+            name: 'knowledge-edit',
+            component: () => import('./pages/KnowledgeEditor.vue'),
+            meta: { permission: 'knowledge', breadcrumb: '内容 / 知识库 / 知识编辑与导入' },
           },
           ...navigation.flatMap((group) => group.entries.map((entry) => ({
             ...pages[entry.name],

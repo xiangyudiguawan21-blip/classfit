@@ -1,3 +1,4 @@
+import { mockKnowledge } from './knowledge'
 import { mockBookings } from './bookings'
 import { mockGovernance } from './governance'
 import { mockOperations } from './operations'
@@ -15,7 +16,7 @@ const admin: AdminInfo = {
   nickname: 'Mock 管理员',
   avatarUrl: '',
   role: 2,
-  permissions: ['dashboard', 'course', 'schedule', 'booking', 'venue', 'coach', 'cancel-rule', 'user', 'coupon', 'points', 'review'],
+  permissions: ['dashboard', 'course', 'schedule', 'booking', 'venue', 'coach', 'cancel-rule', 'user', 'coupon', 'points', 'review', 'knowledge', 'risk'],
   lastLoginTime: '',
 }
 
@@ -67,10 +68,13 @@ export function adminMock(): Plugin {
   const bookings = mockBookings()
   const governance = mockGovernance()
   const operations = mockOperations()
+  const knowledge = mockKnowledge()
   const operationPages = new Map<string, (query: URLSearchParams) => ApiEnvelope<unknown>>([
+    ['/knowledge/page', knowledge.page], ['/risk/list', knowledge.risk],
     ['/coupon/page', operations.couponPage], ['/points-goods/page', operations.goodsPage], ['/review/page', operations.reviewPage],
   ])
   const operationWrites = new Map<string, (input: Record<string, unknown>) => ApiEnvelope<unknown>>([
+    ['POST /knowledge', knowledge.create], ['PUT /knowledge', knowledge.edit], ['PUT /knowledge/status', knowledge.status],
     ['POST /coupon', operations.couponCreate], ['PUT /coupon/status', operations.couponStatus],
     ['POST /points-goods', operations.goodsCreate], ['PUT /points-goods', operations.goodsUpdate],
     ['PUT /review/status', operations.reviewStatus],
@@ -118,6 +122,19 @@ export function adminMock(): Plugin {
         if (!session || session.expiry <= Date.now()) {
           sessions.delete(token)
           return respond(response, 1001, '登录已过期，请重新登录。', null)
+        }
+        if (method === 'POST' && pathname === '/knowledge/import') {
+          try {
+            const result = await knowledge.import(request)
+            return respond<unknown>(response, result.code, result.msg, result.data)
+          } catch {
+            return respond(response, 1003, '无法读取导入参数。', null)
+          }
+        }
+        const retryKnowledge = pathname.match(/^\/knowledge\/(\d+)\/retry-index$/)
+        if (method === 'POST' && retryKnowledge) {
+          const result = knowledge.retry(retryKnowledge[1])
+          return respond(response, result.code, result.msg, result.data)
         }
         const readOperation = method === 'GET' ? operationPages.get(pathname) : undefined
         if (readOperation) {

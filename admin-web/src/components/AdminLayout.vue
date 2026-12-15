@@ -39,7 +39,7 @@ async function signOut() {
         <section v-for="group in groups" :key="group.label">
           <p class="nav-heading"><component :is="group.icon" aria-hidden="true" />{{ group.label }}</p>
           <RouterLink v-for="entry in group.entries" :key="entry.name" :to="{ name: entry.name }"
-            :class="{ 'router-link-exact-active': entry.name === 'bookings' && route.name === 'booking-detail' }">
+            :class="{ 'router-link-exact-active': (entry.name === 'bookings' && route.name === 'booking-detail') || (entry.name === 'knowledge' && route.path.startsWith('/knowledge/')) }">
             {{ entry.label }}
           </RouterLink>
         </section>

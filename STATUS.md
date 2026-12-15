@@ -99,3 +99,12 @@
 - [x] 商品 `2132734190961373185` 验证上架可见、兑换 `2132734195247951874` 实扣 5 积分、可兑换库存 1→0、补库存后下架不可见。评价 `2132734323182612481` 从待审到发布再隐藏，公开列表依次不可见、可见、不可见，本人评价显示隐藏原因。会员端结果由真实接口核对。
 - [x] `npm run typecheck`、`npm run build`、`git diff --check` 通过。
 - [x] 2026-12-15 开发者确认 Batch 6 测试通过，并授权将 codex/web-batch6 推送到 Gitee 和 GitHub。步骤见 [Web 验收说明](admin-web/README.md)。
+
+## Web Batch 7 · 知识库、知识编辑与导入、风险记录
+
+- [x] ADM-P015 /knowledge 接入 GET /admin/knowledge/page、PUT /admin/knowledge/status、POST /admin/knowledge/{id}/retry-index，独立展示发布与索引状态。
+- [x] ADM-P016 /knowledge/new 与 /knowledge/:id/edit 接入 POST、PUT /admin/knowledge 和 POST /admin/knowledge/import。分页没有正文或标签，编辑按需提交替换。单文件 Markdown/TXT 或 1–20 条公开 URL，逐条任务以真实 docId、indexStatus 和 failures 为准。
+- [x] ADM-P017 /risk 接入 GET /admin/risk/list，按实际字段筛选，只读显示。响应含原始昵称、设备指纹及 IP，界面额外脱敏。
+- [x] Mock Chrome 验证登录、Batch 6 三页、索引失败重试、编辑直达、上传导入、风险筛选与分页、错误重试、空态、窄屏及无权限直达。
+- [x] 隔离后端用专用文档 2132750285546008578 验证导入、成功索引、元数据编辑、发布及下线。Redis 向量由本地确定性 Embedding 测试替身生成。会员助手真实 /chat 以 1501 基础检索返回，验证发布前无来源、发布后有来源、下线后无来源。隔离风险日志 12 条，按 10 + 2 分页，结合设备、动作、IP 和等级筛选。PDF 返回 1502，不可达远端 URL 返回 1501。真实 Chrome 验证登录、Batch 6 入口、编辑回显、文件导入、风险脱敏和窄视口。
+- [ ] 人工验收待确认。真实环境的公共 URL 部分成功、外部 Embedding/模型、索引失败重试以及微信模拟器点按待复验。步骤见 [Web README](admin-web/README.md)。
