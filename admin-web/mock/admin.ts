@@ -1,5 +1,6 @@
 import { mockBookings } from './bookings'
 import { mockGovernance } from './governance'
+import { mockOperations } from './operations'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
@@ -14,7 +15,7 @@ const admin: AdminInfo = {
   nickname: 'Mock 管理员',
   avatarUrl: '',
   role: 2,
-  permissions: ['dashboard', 'course', 'schedule', 'booking', 'venue', 'coach', 'cancel-rule', 'user'],
+  permissions: ['dashboard', 'course', 'schedule', 'booking', 'venue', 'coach', 'cancel-rule', 'user', 'coupon', 'points', 'review'],
   lastLoginTime: '',
 }
 
@@ -65,6 +66,15 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
 export function adminMock(): Plugin {
   const bookings = mockBookings()
   const governance = mockGovernance()
+  const operations = mockOperations()
+  const operationPages = new Map<string, (query: URLSearchParams) => ApiEnvelope<unknown>>([
+    ['/coupon/page', operations.couponPage], ['/points-goods/page', operations.goodsPage], ['/review/page', operations.reviewPage],
+  ])
+  const operationWrites = new Map<string, (input: Record<string, unknown>) => ApiEnvelope<unknown>>([
+    ['POST /coupon', operations.couponCreate], ['PUT /coupon/status', operations.couponStatus],
+    ['POST /points-goods', operations.goodsCreate], ['PUT /points-goods', operations.goodsUpdate],
+    ['PUT /review/status', operations.reviewStatus],
+  ])
   const course = mockCourses()
   const schedules = mockSchedules(course.find)
   const sessions = new Map<string, { signedInAt: number; expiry: number }>()
@@ -108,6 +118,20 @@ export function adminMock(): Plugin {
         if (!session || session.expiry <= Date.now()) {
           sessions.delete(token)
           return respond(response, 1001, '登录已过期，请重新登录。', null)
+        }
+        const readOperation = method === 'GET' ? operationPages.get(pathname) : undefined
+        if (readOperation) {
+          const result = readOperation(searchParams)
+          return respond<unknown>(response, result.code, result.msg, result.data)
+        }
+        const writeOperation = operationWrites.get(method + ' ' + pathname)
+        if (writeOperation) {
+          try {
+            const result = writeOperation(await readBody(request))
+            return respond(response, result.code, result.msg, result.data)
+          } catch {
+            return respond(response, 1003, '请求参数有误。', null)
+          }
         }
         if (method === 'GET' && (pathname === '/cancel-rule/list' || pathname === '/user/page')) {
           const result = pathname === '/cancel-rule/list' ? governance.rules() : governance.page(searchParams)

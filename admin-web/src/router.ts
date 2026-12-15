@@ -12,6 +12,9 @@ declare module 'vue-router' {
 
 const resourceView = () => import('./pages/ResourcesView.vue')
 const pages = {
+  coupons: { path: '/coupons', component: () => import('./pages/CouponsView.vue') },
+  'points-goods': { path: '/points-goods', component: () => import('./pages/PointsGoodsView.vue') },
+  reviews: { path: '/reviews', component: () => import('./pages/ReviewsView.vue') },
   'cancel-rules': { path: '/cancel-rules', component: () => import('./pages/CancelRulesView.vue') },
   members: { path: '/members', component: () => import('./pages/MembersView.vue') },
   venues: { path: '/venues', component: resourceView, props: { resource: 'venue' } },

@@ -1,4 +1,4 @@
-import { Calendar, House, User, Wallet } from '@element-plus/icons-vue'
+import { Calendar, Document, House, User, Wallet } from '@element-plus/icons-vue'
 
 export const navigation = [
   {
@@ -26,6 +26,15 @@ export const navigation = [
   {
     label: '会员运营',
     icon: User,
-    entries: [{ name: 'members', label: '会员治理', permission: 'user' }],
+    entries: [
+      { name: 'members', label: '会员治理', permission: 'user' },
+      { name: 'coupons', label: '优惠券运营', permission: 'coupon' },
+      { name: 'points-goods', label: '积分商品', permission: 'points' },
+    ],
+  },
+  {
+    label: '内容',
+    icon: Document,
+    entries: [{ name: 'reviews', label: '评价审核', permission: 'review' }],
   },
 ] as const
