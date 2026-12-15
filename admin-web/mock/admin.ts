@@ -1,4 +1,5 @@
 import { mockBookings } from './bookings'
+import { mockGovernance } from './governance'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
@@ -13,7 +14,7 @@ const admin: AdminInfo = {
   nickname: 'Mock 管理员',
   avatarUrl: '',
   role: 2,
-  permissions: ['dashboard', 'course', 'schedule', 'booking', 'venue', 'coach'],
+  permissions: ['dashboard', 'course', 'schedule', 'booking', 'venue', 'coach', 'cancel-rule', 'user'],
   lastLoginTime: '',
 }
 
@@ -56,13 +57,14 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
   let body = ''
   for await (const chunk of request) {
     body += chunk
-    if (body.length > 4096) throw new Error('Invalid body')
+    if (body.length > 16384) throw new Error('Invalid body')
   }
   return JSON.parse(body)
 }
 
 export function adminMock(): Plugin {
   const bookings = mockBookings()
+  const governance = mockGovernance()
   const course = mockCourses()
   const schedules = mockSchedules(course.find)
   const sessions = new Map<string, { signedInAt: number; expiry: number }>()
@@ -106,6 +108,19 @@ export function adminMock(): Plugin {
         if (!session || session.expiry <= Date.now()) {
           sessions.delete(token)
           return respond(response, 1001, '登录已过期，请重新登录。', null)
+        }
+        if (method === 'GET' && (pathname === '/cancel-rule/list' || pathname === '/user/page')) {
+          const result = pathname === '/cancel-rule/list' ? governance.rules() : governance.page(searchParams)
+          return respond<unknown>(response, result.code, result.msg, result.data)
+        }
+        if (method === 'PUT' && (pathname === '/cancel-rule' || pathname === '/user/status')) {
+          try {
+            const body = await readBody(request)
+            const result = pathname === '/cancel-rule' ? governance.replace(body) : governance.status(body)
+            return respond<unknown>(response, result.code, result.msg, result.data)
+          } catch {
+            return respond(response, 1003, '请求参数有误。', null)
+          }
         }
         if (pathname === '/booking/page' && method === 'GET') {
           return respond(response, 0, 'ok', bookings.page(searchParams))

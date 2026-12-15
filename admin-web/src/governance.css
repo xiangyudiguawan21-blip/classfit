@@ -1,0 +1,17 @@
+.governance { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px; font-size: 13px; }
+.governance h1 { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 900; }
+.governance-header, .governance-actions, .governance-pagination { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.governance-header, .governance-pagination { justify-content: space-between; }
+.governance-actions .el-button + .el-button { margin-left: 0; }
+.governance-panel, .governance-filters { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 0; }
+.governance-panel .panel-status, .governance-pagination, .governance-filters { padding: 12px 16px; }
+.governance-note { padding: 12px 16px; background: #e8f0f9; color: #225983; border-radius: 8px; }
+.governance-success { background: #e3f1e7; color: #11643e; padding: 10px 16px; border-radius: 8px; }
+.governance-scroll { overflow: auto; border-radius: 8px; }
+.governance table { width: 100%; min-width: 770px; border-collapse: collapse; }
+.governance th, .governance td { padding: 12px; border-bottom: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.governance th { background: var(--paper); color: var(--muted); white-space: nowrap; }
+.governance tr:last-child td { border-bottom: 0; }
+.governance-pagination { border-top: 1px solid var(--line); }
+.governance-dialog .edit-fields textarea { width: 100%; min-height: 76px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; font: inherit; resize: vertical; }
+@media (max-width: 600px) { .governance { padding: 12px; } }
