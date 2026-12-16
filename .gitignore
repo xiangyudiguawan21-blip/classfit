@@ -3,6 +3,8 @@
 *.class
 **/*Test.java
 **/test/
+!classfit-server/src/test/
+!classfit-server/src/test/**
 
 .idea
 *.iml
