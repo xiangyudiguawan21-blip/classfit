@@ -1,11 +1,9 @@
 package com.classfit.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.classfit.constant.RedisConstant;
 import com.classfit.entity.Coach;
 import com.classfit.entity.CourseSchedule;
 import com.classfit.entity.User;
@@ -20,14 +18,15 @@ import com.classfit.mapper.CoachMapper;
 import com.classfit.mapper.CourseScheduleMapper;
 import com.classfit.mapper.UserMapper;
 import com.classfit.service.CoachService;
+import com.classfit.support.ScheduleCancellationSupport;
 import com.classfit.vo.CoachPageVO;
 import com.classfit.vo.CoachSaveVO;
 import com.classfit.vo.StatusChangeVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -40,7 +39,7 @@ public class CoachServiceImpl extends ServiceImpl<CoachMapper, Coach> implements
     private final CoachMapper coachMapper;
     private final UserMapper userMapper;
     private final CourseScheduleMapper scheduleMapper;
-    private final StringRedisTemplate stringRedisTemplate;
+    private final ScheduleCancellationSupport scheduleCancellationSupport;
     private final BCryptPasswordEncoder passwordEncoder;
 
     /**
@@ -122,7 +121,7 @@ public class CoachServiceImpl extends ServiceImpl<CoachMapper, Coach> implements
      * 更新教练信息（4.4.3）：字段可选、未传保持原值；停用（status 1→0）与 4.4.4 保持同一联动语义
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public void updateCoach(CoachUpdateDTO dto) {
         Coach exist = this.getById(dto.getId());
         if (exist == null) throw new BusinessException(1003, "教练不存在");
@@ -139,18 +138,18 @@ public class CoachServiceImpl extends ServiceImpl<CoachMapper, Coach> implements
         BeanUtils.copyProperties(dto, update);
         this.updateById(update);
 
-        // 编辑中停用：未开售/可约场次同步置 4 已取消
+        // 编辑中停用：未开售/可约/已约满场次同步置 4 已取消并触发关联已付预约自动退款
         if (Integer.valueOf(0).equals(dto.getStatus()) && Integer.valueOf(1).equals(exist.getStatus())) {
-            cancelSchedulesByCoach(exist.getId());
+            cancelSchedulesByCoach(exist.getId(), "教练停用自动取消");
         }
     }
 
     /**
-     * 教练在岗状态（4.4.4）：停用后未开售/可约场次置 4 已取消，返回 affectedSchedules
-     * （已确认预约的退款与学员通知在 booking 模块实现后异步接入）
+     * 教练在岗状态（4.4.4）：停用后未开售/可约/已约满场次置 4 已取消，
+     * 同步清理库存、置候补过期并触发关联已付预约自动全额退款（DEF-CF-005）。
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public StatusChangeVO changeStatus(CoachStatusDTO coachStatusDTO) {
         Coach coach = this.getById(coachStatusDTO.getId());
         if (coach == null) throw new BusinessException(1003, "教练不存在");
@@ -173,7 +172,9 @@ public class CoachServiceImpl extends ServiceImpl<CoachMapper, Coach> implements
         }
 
         if (coachStatusDTO.getStatus() == 0) {
-            int affected = cancelSchedulesByCoach(coach.getId());
+            String reason = (coachStatusDTO.getReason() != null && !coachStatusDTO.getReason().isBlank())
+                    ? coachStatusDTO.getReason().trim() : "教练停用自动取消";
+            int affected = cancelSchedulesByCoach(coach.getId(), reason);
             Coach update = new Coach();
             update.setId(coachStatusDTO.getId());
             update.setStatus(0);
@@ -187,25 +188,15 @@ public class CoachServiceImpl extends ServiceImpl<CoachMapper, Coach> implements
     }
 
     /**
-     * 停用联动：未开售/可约场次（status IN (0,1)）置 4 已取消并清空 Redis 库存，返回受影响场次数
+     * 停用联动：未开售/可约/已约满场次（status IN (0,1,2)）置 4 已取消，同步触发预约取消与自动退款。
      */
-    private int cancelSchedulesByCoach(Long coachId) {
+    private int cancelSchedulesByCoach(Long coachId, String reason) {
         List<CourseSchedule> pending = scheduleMapper.selectList(
                 new LambdaQueryWrapper<CourseSchedule>()
                         .eq(CourseSchedule::getCoachId, coachId)
-                        .in(CourseSchedule::getStatus, 0, 1));
-        if (pending.isEmpty()) {
-            return 0;
-        }
-        CourseSchedule update = new CourseSchedule();
-        update.setStatus(4);
-        UpdateWrapper<CourseSchedule> wrapper = new UpdateWrapper<>();
-        wrapper.eq("coach_id", coachId).in("status", 0, 1);
-        int count = scheduleMapper.update(update, wrapper);
-        for (CourseSchedule schedule : pending) {
-            stringRedisTemplate.delete(RedisConstant.SCHEDULE_STOCK_KEY + schedule.getId());
-        }
-        return count;
+                        .in(CourseSchedule::getStatus, 0, 1, 2)
+                        .orderByAsc(CourseSchedule::getId));
+        return scheduleCancellationSupport.cancelActiveSchedules(pending, reason);
     }
 
     /**
