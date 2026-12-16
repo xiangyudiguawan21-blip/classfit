@@ -55,7 +55,7 @@ Page({
 
     const version = course && course.version
     let options = { path: '/coach/course/' + encodeURIComponent(this.id) + '/' + action, method: 'POST' }
-    if (action === 'submit') options.data = { version }
+    if (action === 'submit' || action === 'withdraw') options.data = { version }
     if (action === 'save') {
       const name = form.name.trim()
       const durationMinutes = Number(form.durationMinutes)

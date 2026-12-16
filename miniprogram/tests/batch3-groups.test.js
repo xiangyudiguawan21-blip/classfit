@@ -7,10 +7,12 @@ const { timestamp, shanghaiTime, countdown } = require('../services/transaction-
 const env = require('../config/env')
 
 test('两个成员各自付款后才成团，个人超时和活动结束分别关单', async (t) => {
+  const previousMock = env.USE_MOCK
+  env.USE_MOCK = true
   const original = Date.now
   let now = timestamp('2026-12-05 10:00:00')
   Date.now = () => now
-  t.after(() => { Date.now = original })
+  t.after(() => { Date.now = original; env.USE_MOCK = previousMock })
   const store = new Map()
   global.wx = { getStorageSync: (key) => store.get(key), setStorageSync: (key, value) => store.set(key, value) }
   const leader = await login({ phone: '13800000003', password: 'ClassFit@123' })

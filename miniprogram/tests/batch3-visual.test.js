@@ -14,7 +14,10 @@ function mount(route, options) {
   return page
 }
 
-test('课程库从约课首页接收中文关键词，提交搜索保留输入原文', async () => {
+test('课程库从约课首页接收中文关键词，提交搜索保留输入原文', async (t) => {
+  const previousMock = env.USE_MOCK
+  env.USE_MOCK = true
+  t.after(() => { env.USE_MOCK = previousMock })
   const { pageUrl } = require('../services/transaction-page')
   const url = pageUrl('member/courses', { keyword: '燃脂搏击' })
   const encoded = url.split('keyword=')[1]

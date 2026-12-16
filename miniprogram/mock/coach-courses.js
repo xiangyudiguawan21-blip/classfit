@@ -47,6 +47,8 @@ function coachCourses({ path, method, query, data, owner, response, ok, now }) {
   if (id && !action && method === 'GET') return ok(item)
   if (action === 'withdraw' && method === 'POST') {
     if (item.auditStatus !== 1) return response(1601, '当前课程状态不允许撤回')
+    if (!data || data.version === undefined || data.version === null) return response(1003, '课程版本号不能为空')
+    if (data.version !== item.version) return response(1208, '课程版本已更新')
     item.auditStatus = 0
   } else if ((action === 'submit' && method === 'POST') || (!id && method === 'PUT')) {
     if (![0, 3].includes(item.auditStatus)) return response(1601, '当前课程状态不允许操作')

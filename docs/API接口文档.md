@@ -26,6 +26,7 @@
 | v2.0-r2 | 2026-11-08 | 与《软件需求规格说明书 V1.1》同步核对：33 条功能需求、30 个用例、30 张表覆盖核验 |
 | **当前开发基线** | 2026-12-02 | **收敛 D1–D9 全部业务规则与最终参数，对齐全新单库 `classfit_init.sql`**：接口总数定格 **122 个**（新增 `4.13.6 POST /admin/knowledge/{id}/retry-index`）；全面统一普通待支付截止 `MIN(createTime+15m, startTime)`（v2.0-r3 起改为下单事务内固化落库 `booking.pay_expire_time`）、拼团先付后团双时钟（`paymentOrderId`/`payExpireTime`）、取消阶梯三档（`0%/30%/50%`）与规则快照免责（`cancelRuleSnapshot`/`liabilityType`）、常规核销 `±30m` 与 `24h` 教练补核销（`checkinType`/`checkinReason`/`checkinBy`）、课程审核与独立上下架解耦、知识库发布态/索引四态解耦（`publishStatus`/`indexStatus`），以及 AI 助手只读工具白名单 + `build_plan_draft` 30 分钟 Redis 草稿确认落库机制 |
 | v2.0-r3 | 2026-12-05 | **支付截止时间口径收敛（Batch 1 契约澄清）**：普通约课待支付截止由“按场次开课时间实时重算”改为**下单事务内固化落库 `booking.pay_expire_time`**，3.4.2 下单响应、3.5.1 支付截止守卫、3.5.2 查询支付单、超时关单任务四处统一读取该字段；明确**场次改期不延长已有订单截止时间，仅在开课时间提前时收紧**，4.5.3 新增「改期对待支付订单的处理」与改期示例；3.5.2 明确 `expireTime` 返回条件为支付单 `status=0` **且** `bookingStatus=0` |
+| v2.0-r4 | 2026-12-16 | **教练撤回课程审核契约对齐（DEF-CF-004 收敛）**：3.17.6 `POST /coach/course/{id}/withdraw` 明确 JSON 请求体必填乐观锁版本号 `{"version": 1}`，并补充 `1208` 并发版本冲突分支，与 SRS `BR-29-2` 及后端控制器校验保持一致 |
 
 **阅读约定**：
 
@@ -2196,11 +2197,18 @@ data: {"code":1501,"message":"AI 模型响应超时，已为您切换基础课�
 
 #### 3.17.6 撤回课程审核
 
-**地址**：`POST /coach/course/{id}/withdraw`　**请求头**：`Authorization: Bearer {token}`，角色 `role=1`，`X-Device-Id`　**说明**：将待审核课程撤回为草稿，状态由 1 → 0，撤回后可继续编辑并重新提交。
+**地址**：`POST /coach/course/{id}/withdraw`　**请求头**：`Authorization: Bearer {token}`，角色 `role=1`，`X-Device-Id`　**说明**：将待审核课程撤回为草稿，状态由 1 → 0，撤回后可继续编辑并重新提交。需携带当前乐观锁版本号 `version`，防止与管理员审核并发冲突。
 
-| 参数名 | 类型     | 必填  | 说明          |
-| --- | ------ | --- | ----------- |
-| id  | string | 是   | 课程 ID（路径参数） |
+| 参数名     | 类型      | 必填  | 说明                                       |
+| ------- | ------- | --- | ---------------------------------------- |
+| id      | string  | 是   | 课程 ID（路径参数）                              |
+| version | integer | 是   | 乐观锁版本号（JSON 请求体，取自提审结果或 `3.17.2` 课程详情） |
+
+请求体示例：
+
+```json
+{"version": 1}
+```
 
 返回示例：
 
@@ -2210,13 +2218,14 @@ data: {"code":1501,"message":"AI 模型响应超时，已为您切换基础课�
 
 **失败分支**：
 
-| 场景        | code | msg            |
-| --------- | ---- | -------------- |
-| 非本人课程     | 1603 | 无权操作该课程        |
-| 当前状态非待审核  | 1601 | 当前课程状态不允许撤回    |
-| 课程不存在     | 1003 | 课程不存在          |
+| 场景        | code | msg               |
+| --------- | ---- | ----------------- |
+| 非本人课程     | 1603 | 无权操作该课程           |
+| 当前状态非待审核  | 1601 | 当前课程状态不允许撤回       |
+| 版本号并发冲突   | 1208 | 课程已被修改或审核，请刷新后重试  |
+| 课程不存在/缺版本 | 1003 | 课程不存在或版本号格式错误     |
 
-> 业务说明：仅 `auditStatus=1` 可撤回，撤回后 `auditStatus=0`、`version+1`，写 `course_audit_log(action=4, from_status=1, to_status=0)` 与 `operation_log(action=COURSE_WITHDRAW)`；撤回不改变 `status` 与 `submit_time` 历史值，接口按状态机幂等，重复撤回归 1601。
+> 业务说明：仅 `auditStatus=1` 且 `version` 匹配时可撤回，撤回后 `auditStatus=0`、`version+1`，写 `course_audit_log(action=4, from_status=1, to_status=0)` 与 `operation_log(action=COURSE_WITHDRAW)`；撤回不改变 `status` 与 `submit_time` 历史值，重复撤回归 1601，与管理端审核并发冲突返回 1208。
 
 ## 四、管理端接口（Web 后台，共 45 个）
 

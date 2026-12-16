@@ -408,9 +408,10 @@ test('教练草稿保存、编辑、撤回、驳回和重提，上架前后分�
   await assert.rejects(read('/coach/course/' + id), { code: 1002 })
 })
 
-test('请求替身核对教练乐观锁冲突后重拉详情，提交带新版本，撤回无版本', async () => {
+test('请求替身核对教练乐观锁冲突后重拉详情，提交与撤回均带最新版本号', async () => {
   let version = 3
   let auditStatus = 0
+  let withdrawConflict = true
   const id = courseId
   const details = () => ({ id, name: '力量进阶', type: 4, difficulty: 2, durationMinutes: 60, auditStatus, status: 0, version })
   const calls = switchToStub((call) => {
@@ -427,7 +428,13 @@ test('请求替身核对教练乐观锁冲突后重拉详情，提交带新版�
       auditStatus = 1
     } else {
       assert.ok(call.path.endsWith('/withdraw'))
-      assert.equal(call.data, undefined)
+      if (withdrawConflict) {
+        assert.deepEqual(call.data, { version: 5 })
+        withdrawConflict = false
+        version = 6
+        return reply(call, null, 1208, '系统繁忙')
+      }
+      assert.deepEqual(call.data, { version: 6 })
       auditStatus = 0
     }
     version += 1
@@ -440,8 +447,13 @@ test('请求替身核对教练乐观锁冲突后重拉详情，提交带新版�
   assert.equal(page.data.course.version, 4)
   await page.submit()
   assert.equal(page.data.course.auditStatus, 1)
+  assert.equal(page.data.course.version, 5)
+  await page.withdraw()
+  assert.match(page.data.error, /版本已变化/)
+  assert.equal(page.data.course.version, 6)
   await page.withdraw()
   assert.equal(page.data.course.auditStatus, 0)
+  assert.equal(page.data.course.version, 7)
   assert.ok(calls.every((call) => !call.path.startsWith('/api/')))
 })
 
