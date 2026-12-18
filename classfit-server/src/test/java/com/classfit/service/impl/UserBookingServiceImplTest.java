@@ -21,10 +21,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicReference;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -59,18 +66,25 @@ class UserBookingServiceImplTest {
     @Mock private WaitlistPromotionService waitlistPromotionService;
     @Mock private MemberFreezePolicy freezePolicy;
     @Mock private NotificationOutbox notificationEvents;
+    @Mock private PlatformTransactionManager transactionManager;
+    private final AtomicReference<Instant> testTime = new AtomicReference<>();
 
     private UserBookingServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        Clock clock = Clock.fixed(NOW.atZone(SHANGHAI).toInstant(), SHANGHAI);
+        testTime.set(NOW.atZone(SHANGHAI).toInstant());
+        Clock clock = new Clock() {
+            @Override public ZoneId getZone() { return SHANGHAI; }
+            @Override public Clock withZone(ZoneId zone) { return Clock.fixed(instant(), zone); }
+            @Override public Instant instant() { return testTime.get(); }
+        };
         service = new UserBookingServiceImpl(
                 bookingMapper, scheduleMapper, courseMapper, coachMapper, venueMapper,
                 paymentOrderMapper, membershipCardMapper, deductionRecordMapper,
                 refundRecordMapper, cancelRuleMapper, couponMapper, userCouponMapper,
                 jdbcTemplate, stringRedisTemplate, scheduleStockService, bookingOrderPlacer,
-                waitlistPromotionService, new ObjectMapper(), clock, freezePolicy, notificationEvents
+                waitlistPromotionService, new ObjectMapper(), clock, freezePolicy, notificationEvents, transactionManager
         );
         lenient().when(stringRedisTemplate.opsForValue()).thenReturn(valueOps);
         BaseContext.setUserId(1003L);
@@ -111,7 +125,7 @@ class UserBookingServiceImplTest {
         assertEquals(15, preview.getRemain());
 
         // Create: rate limit ok, lock acquired, delegates to BookingOrderPlacer
-        when(valueOps.increment(anyString())).thenReturn(1L);
+        when(stringRedisTemplate.execute(any(RedisScript.class), anyList(), anyString(), anyString())).thenReturn(1L);
         when(valueOps.setIfAbsent(contains("booking:lock:"), eq("1"), any())).thenReturn(true);
         BookingCreateVO expected = new BookingCreateVO();
         expected.setBookingId("90001");
@@ -133,6 +147,52 @@ class UserBookingServiceImplTest {
         when(freezePolicy.isFrozen(1003L, NOW)).thenReturn(true);
         createDto.setSource("miniapp");
         assertEquals(1205, assertThrows(BusinessException.class, () -> service.create(createDto)).getCode());
+    }
+
+    @Test
+    void rateLimitSpansMinuteBoundaryAndRecoversWithoutExtendingOnRejection() {
+        testTime.set(NOW.plusSeconds(50).atZone(SHANGHAI).toInstant());
+        when(scheduleMapper.selectById(5001L)).thenReturn(futureSchedule(30));
+        when(valueOps.setIfAbsent(anyString(), eq("1"), any())).thenReturn(true);
+        when(bookingOrderPlacer.place(1003L, 5001L, null, null, null, 1, null, true, null))
+                .thenReturn(new BookingCreateVO());
+        List<Long> accepted = new ArrayList<>();
+        List<String> members = new ArrayList<>();
+        when(stringRedisTemplate.execute(any(RedisScript.class), eq(List.of("risk:booking:sw:1003")),
+                anyString(), anyString())).thenAnswer(invocation -> {
+            RedisScript<?> script = invocation.getArgument(0);
+            assertTrue(script.getScriptAsString().contains("ZREMRANGEBYSCORE"));
+            assertTrue(script.getScriptAsString().contains("PEXPIRE"));
+            long now = Long.parseLong(invocation.getArgument(2));
+            assertEquals(testTime.get().toEpochMilli(), now);
+            accepted.removeIf(timestamp -> timestamp <= now - 60000);
+            if (accepted.size() >= 10) return 0L;
+            String member = invocation.getArgument(3);
+            assertFalse(members.contains(member));
+            members.add(member);
+            accepted.add(now);
+            return 1L;
+        });
+        SimpleTransactionStatus auditStatus = new SimpleTransactionStatus();
+        when(transactionManager.getTransaction(any(TransactionDefinition.class))).thenAnswer(invocation -> {
+            TransactionDefinition definition = invocation.getArgument(0);
+            assertEquals(TransactionDefinition.PROPAGATION_REQUIRES_NEW, definition.getPropagationBehavior());
+            return auditStatus;
+        });
+        BookingCreateDTO dto = new BookingCreateDTO();
+        dto.setScheduleId(5001L);
+        dto.setSource("miniapp");
+        for (int i = 0; i < 10; i++) assertNotNull(service.create(dto));
+        testTime.updateAndGet(time -> time.plusSeconds(15));
+        assertEquals(1202, assertThrows(BusinessException.class, () -> service.create(dto)).getCode());
+        assertEquals(10, accepted.size());
+        verify(jdbcTemplate).update(contains("INSERT INTO risk_log"), anyLong(), eq(1003L),
+                eq(""), eq(""), eq("同用户 60 秒内约课超过 10 次"));
+        verify(transactionManager).commit(auditStatus);
+        testTime.updateAndGet(time -> time.plusSeconds(61));
+        assertNotNull(service.create(dto));
+        assertEquals(1, accepted.size());
+        verify(bookingOrderPlacer, times(11)).place(1003L, 5001L, null, null, null, 1, null, true, null);
     }
 
     @Test
@@ -267,7 +327,7 @@ class UserBookingServiceImplTest {
 
         when(freezePolicy.isFrozen(1003L, NOW)).thenReturn(false);
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOps);
-        when(valueOps.increment(anyString())).thenReturn(1L);
+        when(stringRedisTemplate.execute(any(RedisScript.class), anyList(), anyString(), anyString())).thenReturn(1L);
         createDto.setSource("agent");
         assertEquals(1003, assertThrows(BusinessException.class, () -> service.create(createDto)).getCode());
 
