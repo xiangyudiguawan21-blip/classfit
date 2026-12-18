@@ -9,11 +9,13 @@ public final class CardVO {
 
     public record Summary(Long id, String name, Integer type, Integer totalCredits, Integer usedCredits,
                           Integer remainCredits, BigDecimal price, LocalDateTime validFrom, LocalDateTime validUntil,
-                          int status, Integer version, LocalDateTime createTime) {}
+                          int status, Integer version, LocalDateTime createTime,
+                          String paymentOrderNo, LocalDateTime payExpireTime) {}
 
     public record Detail(Long id, String name, Integer type, Integer totalCredits, Integer usedCredits,
                          Integer remainCredits, BigDecimal price, LocalDateTime validFrom, LocalDateTime validUntil,
-                         int status, Integer version, LocalDateTime createTime, List<RecentDeduction> recentDeductions) {}
+                         int status, Integer version, LocalDateTime createTime, List<RecentDeduction> recentDeductions,
+                         String paymentOrderNo, LocalDateTime payExpireTime) {}
 
     public record RecentDeduction(Long id, Integer type, int credits, Long bookingId, String remark,
                                  LocalDateTime createTime) {}

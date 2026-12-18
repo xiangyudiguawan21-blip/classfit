@@ -31,6 +31,8 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -66,9 +68,14 @@ public class UserCardService {
                     """ + parameters + ")", values);
         }
         var result = cards.selectPage(new Page<>(dto.getPage(), dto.getPageSize()), query);
-        return PageUtil.toPageResult(result, card -> new Summary(card.getId(), card.getName(), card.getType(),
-                card.getTotalCredits(), card.getUsedCredits(), remaining(card), card.getPrice(), card.getValidFrom(),
-                card.getValidUntil(), effectiveStatus(card, now), card.getVersion(), card.getCreateTime()));
+        Map<Long, PaymentOrder> pending = pendingPayments(userId, result.getRecords(), now);
+        return PageUtil.toPageResult(result, card -> {
+            PaymentOrder payment = pending.get(card.getId());
+            return new Summary(card.getId(), card.getName(), card.getType(), card.getTotalCredits(),
+                    card.getUsedCredits(), remaining(card), card.getPrice(), card.getValidFrom(),
+                    card.getValidUntil(), effectiveStatus(card, now), card.getVersion(), card.getCreateTime(),
+                    payment == null ? null : payment.getOrderNo(), paymentDeadline(payment));
+        });
     }
 
     public Detail detail(Long cardId) {
@@ -79,9 +86,12 @@ public class UserCardService {
                         .orderByDesc(DeductionRecord::getCreateTime, DeductionRecord::getId).last("LIMIT 5"))
                 .stream().map(row -> new RecentDeduction(row.getId(), row.getType(), signedCredits(row),
                         row.getBookingId(), row.getRemark(), row.getCreateTime())).toList();
+        LocalDateTime now = LocalDateTime.now(clock);
+        PaymentOrder payment = pendingPayments(userId, List.of(card), now).get(cardId);
         return new Detail(card.getId(), card.getName(), card.getType(), card.getTotalCredits(), card.getUsedCredits(),
                 remaining(card), card.getPrice(), card.getValidFrom(), card.getValidUntil(),
-                effectiveStatus(card, LocalDateTime.now(clock)), card.getVersion(), card.getCreateTime(), recent);
+                effectiveStatus(card, now), card.getVersion(), card.getCreateTime(), recent,
+                payment == null ? null : payment.getOrderNo(), paymentDeadline(payment));
     }
 
     @Transactional
@@ -160,6 +170,27 @@ public class UserCardService {
         return PageUtil.toPageResult(result, row -> new Deduction(row.getId(), row.getCardId(), row.getBookingId(),
                 row.getType(), signedCredits(row), row.getAmount(), row.getBalanceCredits(), row.getRemark(),
                 row.getCreateTime()));
+    }
+
+    private Map<Long, PaymentOrder> pendingPayments(Long userId, List<MembershipCard> page, LocalDateTime now) {
+        var ids = page.stream().filter(card -> card.getStatus() == 0).map(MembershipCard::getId).toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        var rows = payments.selectList(Wrappers.<PaymentOrder>lambdaQuery()
+                .eq(PaymentOrder::getUserId, userId).eq(PaymentOrder::getBizType, 1)
+                .eq(PaymentOrder::getStatus, 0).in(PaymentOrder::getBizId, ids)
+                .gt(PaymentOrder::getCreateTime, CardPaymentWindow.cutoff(now))
+                .orderByDesc(PaymentOrder::getCreateTime, PaymentOrder::getId));
+        Map<Long, PaymentOrder> pending = new LinkedHashMap<>();
+        for (PaymentOrder payment : rows) {
+            pending.putIfAbsent(payment.getBizId(), payment);
+        }
+        return pending;
+    }
+
+    private static LocalDateTime paymentDeadline(PaymentOrder payment) {
+        return payment == null ? null : CardPaymentWindow.expiresAt(payment.getCreateTime());
     }
 
     private MembershipCard ownedCard(Long id, Long userId) {
