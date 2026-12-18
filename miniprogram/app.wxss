@@ -1,0 +1,66 @@
+page {
+  background: #f4f2ee;
+  color: #141414;
+  font-size: 30rpx;
+}
+
+.screen {
+  padding: 48rpx 36rpx;
+}
+
+.title {
+  margin-bottom: 24rpx;
+  font-size: 58rpx;
+  font-weight: 700;
+}
+
+.panel {
+  padding: 32rpx;
+  border-radius: 28rpx;
+  background: #fff;
+}
+
+.note {
+  color: #565752;
+  line-height: 1.55;
+}
+
+.primary,
+.secondary {
+  margin: 24rpx 0 0;
+  border-radius: 18rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.primary {
+  background: #ccff00;
+  color: #141414;
+}
+
+.secondary {
+  background: #f4f2ee;
+  color: #141414;
+}
+
+.primary::after,
+.secondary::after {
+  border: 0;
+}
+
+.stack { display: flex; flex-direction: column; gap: 22rpx; }
+.section { margin-top: 32rpx; font-size: 36rpx; font-weight: 700; }
+.row-title { font-size: 34rpx; font-weight: 700; }
+.muted { color: #565752; font-size: 27rpx; line-height: 1.55; }
+.error { color: #9f2c24; line-height: 1.5; }
+.input { background: #fff; border: 2rpx solid #ddd9d2; border-radius: 16rpx; padding: 20rpx; }
+.inline { display: flex; flex-wrap: wrap; align-items: center; gap: 12rpx; }
+.inline button { margin: 0; }
+.hero { background: #141414; color: #fff; }
+.hero .muted { color: #e0e0d8; }
+.money { font-weight: 700; }
+.cover { width: 100%; border-radius: 22rpx; }
+.break-word { word-break: break-all; }
+
+.picker-field { display:flex; align-items:center; justify-content:space-between; gap:10rpx; box-sizing:border-box; }
+.picker-chevron { display:block; flex:none; width:26rpx; height:26rpx; }

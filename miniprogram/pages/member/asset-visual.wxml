@@ -1,0 +1,36 @@
+<template name="card-face">
+  <view class="asset-face {{card.status === 1 ? 'active' : ''}}">
+    <image wx:if="{{card.status === 1}}" class="asset-face-photo" src="/assets/account/membership-card-hero.png" mode="aspectFill" />
+    <view class="asset-face-content">
+      <view class="asset-row">
+        <view class="asset-face-name"><image src="/assets/icons/card-dark.svg" mode="aspectFit" /><text class="account-heading">{{card.name}}</text></view>
+        <text class="account-badge">{{card.statusLabel}}</text>
+      </view>
+      <view class="asset-balance">
+        <text wx:if="{{card.remainCredits != null}}" class="asset-credit">{{card.remainCredits}}</text>
+        <text>{{card.remainCredits == null ? '不限次' : '次剩余'}}</text>
+      </view>
+      <view class="asset-row asset-muted">
+        <text wx:if="{{card.validUntil}}">有效期至 {{card.validDate}}</text>
+        <text wx:elif="{{card.status === 1}}">无固定到期日</text>
+        <text wx:elif="{{!detail}}">{{card.typeLabel}}</text>
+        <text>{{detail ? card.typeLabel : '查看卡次明细 ›'}}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<template name="deductions">
+  <view class="tx-card asset-ledger">
+    <view class="account-heading asset-heading">扣次与退次流水</view>
+    <view wx:for="{{rows}}" wx:key="id" class="asset-row asset-ledger-row">
+      <view class="asset-grow">
+        <view class="asset-ledger-label">{{item.remark || item.typeLabel}}</view>
+        <view class="muted tx-small">{{item.createTime}}</view>
+        <view wx:if="{{item.balanceCredits != null}}" class="muted tx-small">余额 {{item.balanceCredits}} 次</view>
+      </view>
+      <text class="asset-ledger-value {{item.increase ? 'positive' : ''}}">{{item.changeLabel}}</text>
+    </view>
+    <view wx:if="{{!rows.length && !loading && !error}}" class="asset-empty muted">暂无扣退次流水</view>
+  </view>
+</template>

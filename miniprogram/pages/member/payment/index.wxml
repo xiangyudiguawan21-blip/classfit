@@ -1,0 +1,39 @@
+<import src="../../transaction.wxml" />
+<view class="account-hero tx-hero tx-pay-hero">
+  <view class="hero-lime"></view>
+  <view class="hero-copy">
+    <button class="hero-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息</button>
+    <view>{{scope || '订单支付'}}</view>
+  </view>
+</view>
+<view class="tx-content">
+  <template is="feedback" data="{{loading, error}}" />
+  <block wx:if="{{order}}">
+    <view class="tx-card tx-dark">
+      <text class="account-badge {{order.status === 0 ? 'warn' : (order.status === 1 ? 'good' : '')}}">{{label}}</text>
+      <view class="tx-emphasis tx-amount">¥{{amount}}</view>
+      <view>{{subject || scope}}</view>
+    </view>
+    <view class="tx-card">
+      <view class="tx-line"><text>支付单号</text><text>{{order.orderNo}}</text></view>
+      <view class="tx-line tx-rule"><text>支付方式</text><text>{{order.channel === 2 ? '微信支付' : '模拟支付（演示）'}}</text></view>
+      <view class="tx-line tx-rule" wx:if="{{cardLabel || bookingLabel}}"><text>{{cardPurchase ? '会员卡状态' : '预约状态'}}</text><text>{{cardPurchase ? cardLabel : bookingLabel}}</text></view>
+      <view class="tx-line tx-rule" wx:if="{{order.payTime}}"><text>支付时间</text><text>{{order.payTime}}</text></view>
+      <view class="tx-line tx-rule" wx:if="{{groupPurchase && groupDeadline && pending}}"><text>拼团活动截止</text><view class="tx-line-value">{{groupDeadline}}<view wx:if="{{clockReady}}" class="payment-countdown"><text wx:if="{{activityExpired}}">活动已截止</text><block wx:elif="{{groupRemaining}}">活动剩余 <text class="member-countdown-chip">{{groupRemaining}}</text></block></view></view></view>
+      <view class="tx-line tx-rule" wx:if="{{pending && deadline}}">
+        <text>{{groupPurchase ? '个人支付截止' : '支付截止'}}</text>
+        <view class="tx-line-value">{{deadline}}<view wx:if="{{clockReady}}" class="payment-countdown"><text wx:if="{{expired}}">支付已到期，请确认关单状态</text><block wx:elif="{{remaining}}">支付剩余 <text class="member-countdown-chip">{{remaining}}</text></block></view></view>
+      </view>
+    </view>
+    <view class="tx-note muted tx-small" wx:if="{{pending && (!deadline || !clockReady)}}">{{!deadline ? '暂无法确认支付截止时间，请刷新支付单。' : '暂无法校准服务端时间，请刷新支付单。'}}</view>
+  </block>
+</view>
+<view class="tx-actions">
+  <button wx:if="{{pending}}" class="account-primary" loading="{{paying}}" disabled="{{paying || loading || !canSubmit}}" bindtap="pay">{{retrying && canSubmit ? '重试本次支付' : '立即支付'}}</button>
+  <view class="tx-secondary-row">
+    <button class="tx-link" disabled="{{paying || loading}}" bindtap="refresh">刷新支付单</button>
+    <button wx:if="{{groupPurchase}}" class="tx-link" disabled="{{paying}}" bindtap="viewGroup">返回拼团详情</button>
+    <button wx:elif="{{cardPurchase}}" class="tx-link" disabled="{{paying}}" bindtap="viewCard">查看会员卡</button>
+    <button wx:else class="tx-link" disabled="{{paying}}" bindtap="viewBookings">查看我的预约</button>
+  </view>
+</view>

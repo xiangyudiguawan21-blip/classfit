@@ -1,0 +1,44 @@
+<import src="../catalog-visual.wxml" />
+<import src="../../transaction.wxml" />
+<block wx:if="{{detail}}">
+  <template is="catalog-hero" data="{{detail, badgeTone: detail.status === 0 ? 'venue-closed' : ''}}" />
+  <view class="catalog-content">
+    <view class="tx-card">
+      <view class="account-heading catalog-heading">场馆信息</view>
+      <view wx:if="{{!detail.hasInfo}}" class="muted">场馆暂未提供详情资料</view>
+      <view wx:if="{{detail.address}}" class="tx-line"><text>地址</text><text>{{detail.address}}</text></view>
+      <view wx:if="{{detail.businessHours}}" class="tx-line"><text>营业时间</text><text>{{detail.businessHours}}</text></view>
+      <view wx:if="{{detail.phone}}" class="tx-line"><text>联系电话</text><text>{{detail.phone}}</text></view>
+      <view wx:if="{{detail.description}}" class="muted catalog-review">{{detail.description}}</view>
+    </view>
+    <button class="account-primary" data-url="/pages/member/schedule/index?venueId={{detail.id}}" bindtap="openPage">查看场馆课表</button>
+    <view wx:if="{{!loading && !scheduleError && !sessions.length && !detail.courses.length}}" class="tx-card">
+      <view class="account-heading catalog-heading">场次与课程</view>
+      <view class="muted">近期暂无可约场次或在售课程</view>
+    </view>
+    <template wx:if="{{scheduleError}}" is="schedule-retry" data="{{loading}}" />
+    <view wx:elif="{{sessions.length || !loading && detail.courses.length}}" class="tx-card">
+      <view class="account-heading catalog-heading">近期场次</view>
+      <template wx:for="{{sessions}}" wx:key="id" is="catalog-session-row" data="{{row: item, showCourse: true}}" />
+      <view wx:if="{{!loading && !sessions.length}}" class="muted">近期暂无可约场次</view>
+    </view>
+    <view wx:if="{{detail.courses.length || !loading && sessions.length}}" class="tx-card">
+      <view class="account-heading catalog-heading">在售课程</view>
+      <view class="catalog-entry" wx:for="{{detail.courses}}" wx:key="id" data-url="/pages/member/course/index?id={{item.id}}" bindtap="openPage" role="button">
+        <view class="catalog-entry-copy">
+          <view class="catalog-entry-title">{{item.name}}</view>
+          <view wx:if="{{item.durationMinutes}}" class="muted tx-small">{{item.durationMinutes}} 分钟</view>
+        </view>
+        <text class="catalog-chevron">›</text>
+      </view>
+      <view wx:if="{{!detail.courses.length}}" class="muted">暂无在售课程</view>
+    </view>
+    <view wx:if="{{detail.coaches.length}}" class="tx-card">
+      <view class="account-heading catalog-heading">场馆教练</view>
+      <view wx:for="{{detail.coaches}}" wx:key="id" class="catalog-review"><view class="catalog-entry-title">{{item.realName}}</view><view wx:if="{{item.specialties}}" class="muted">{{item.specialties}}</view></view>
+    </view>
+  </view>
+</block>
+<view wx:if="{{!detail || error}}" class="catalog-content">
+  <template is="catalog-feedback" data="{{loading, error}}" />
+</view>

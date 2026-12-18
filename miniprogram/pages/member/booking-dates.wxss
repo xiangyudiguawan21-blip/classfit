@@ -1,0 +1,4 @@
+.date-strip { padding: 19rpx 20rpx; display: flex; justify-content: space-between; background: #141414; color: #fff; clip-path: polygon(2% 0, 100% 0, 100% 84%, 98% 100%, 0 100%, 0 16%); }
+.date-item { width: 74rpx; min-height: 92rpx; text-align: center; display: flex; flex-direction: column; justify-content: center; font-size: 26rpx; }
+.date-number { font-style: italic; font-weight: 900; font-size: 34rpx; }
+.date-active { background: #ccff00; color: #141414; clip-path: polygon(13% 0, 100% 0, 87% 100%, 0 100%); }

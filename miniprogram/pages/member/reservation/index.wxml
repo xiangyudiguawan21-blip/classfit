@@ -1,0 +1,96 @@
+<import src="../../transaction.wxml" />
+<view class="reservation-screen">
+  <view wx:if="{{detail}}" class="account-hero detail-hero">
+    <image wx:if="{{heroPhoto}}" class="detail-photo" src="{{heroPhoto}}" mode="aspectFill" binderror="photoFailed" />
+    <view class="hero-shade"></view><view class="hero-lime"></view>
+    <view class="hero-copy detail-hero-copy">
+      <button class="hero-message detail-message" data-url="/pages/member/messages/index" bindtap="openPage"><image src="/assets/icons/bell-white.svg" mode="aspectFit" />消息</button>
+      <view class="account-heading course-title">{{detail.schedule.courseName}}</view>
+      <text class="account-badge {{statusTone}}">{{heroLabel}}</text>
+    </view>
+    <view class="hero-edge"></view>
+  </view>
+
+  <view class="detail-content">
+    <template is="feedback" data="{{loading, error}}" />
+    <button wx:if="{{error}}" class="secondary" disabled="{{loading || cancelling}}" bindtap="refresh">刷新预约</button>
+    <block wx:if="{{detail}}">
+      <view wx:if="{{qrVisible}}" id="reservation-checkin" class="detail-card">
+        <view class="account-heading">核销二维码</view>
+        <canvas wx:if="{{qr}}" canvas-id="checkin" class="detail-qr" />
+        <view wx:if="{{qr}}" class="detail-qr-text">核销码 {{qr.checkinCode}}<view>有效至 {{qr.expireTime}}</view></view>
+        <view wx:elif="{{!qrError}}" class="muted">正在获取核销码…</view>
+        <view wx:if="{{qrError}}" class="error">{{qrError}}</view>
+        <button wx:if="{{qrError}}" class="secondary" bindtap="fetchQr">重新获取</button>
+      </view>
+
+      <view class="detail-card">
+        <view class="account-heading">预约信息</view>
+        <view class="detail-field"><text>预约单号</text><text>{{detail.orderNo}}</text></view>
+        <view class="detail-field"><text>预约状态</text><text class="{{statusTone === 'good' ? 'detail-good' : ''}}">{{heroLabel}}</text></view>
+        <view wx:if="{{detail.payment}}" class="detail-field"><text>支付状态</text><text>{{paymentLabel}}</text></view>
+        <view wx:if="{{detail.payAmount != null}}" class="detail-field"><text>{{detail.status === 0 ? '应付金额' : (detail.payment.status === 1 || detail.payment.status === 3 ? '实付金额' : '订单金额')}}</text><text>¥{{amountLabel}}</text></view>
+        <view wx:if="{{detail.deductCredits}}" class="detail-field"><text>会员卡扣次</text><text>{{detail.deductCredits}} 次</text></view>
+        <view wx:if="{{detail.payment.orderNo}}" class="detail-field divider"><text>支付单号</text><text>{{detail.payment.orderNo}}</text></view>
+        <button wx:if="{{detail.payment.orderNo && detail.status !== 0}}" class="secondary" data-url="/pages/member/payment/index?orderNo={{detail.payment.orderNo}}" bindtap="openPage">查看支付单</button>
+      </view>
+
+      <view wx:if="{{slotTime || detail.schedule.venueName || detail.schedule.venueAddress || detail.schedule.coachName}}" class="detail-card">
+        <view class="account-heading">上课信息</view>
+        <view wx:if="{{slotTime}}" class="detail-field"><text>上课时间</text><text>{{slotTime}}</text></view>
+        <view wx:if="{{detail.schedule.coachName}}" class="detail-field"><text>教练</text><text>{{detail.schedule.coachName}}</text></view>
+        <view wx:if="{{detail.schedule.venueName || detail.schedule.venueAddress}}" class="detail-field">
+          <text>场馆位置</text>
+          <view class="detail-venue">
+            <view wx:if="{{detail.schedule.venueName}}">{{detail.schedule.venueName}}</view>
+            <view wx:if="{{detail.schedule.venueAddress}}" class="{{detail.schedule.venueName ? 'detail-address' : ''}}">{{detail.schedule.venueAddress}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{checkinLabel || pendingMakeup || detail.checkinTime}}" class="detail-card">
+        <view class="account-heading">核销记录</view>
+        <view wx:if="{{pendingMakeup}}" class="muted">常规核销已结束，等待教练补核销。</view>
+        <view wx:if="{{checkinLabel}}" class="detail-field"><text>核销类型</text><text>{{checkinLabel}}</text></view>
+        <view wx:if="{{detail.checkinTime}}" class="detail-field"><text>核销时间</text><text>{{detail.checkinTime}}</text></view>
+        <view wx:if="{{detail.checkinBy}}" class="detail-field"><text>核销人</text><text>{{detail.checkinBy}}</text></view>
+        <view wx:if="{{detail.checkinReason}}" class="detail-field"><text>补核销原因</text><text>{{detail.checkinReason}}</text></view>
+      </view>
+
+      <view wx:if="{{detail.cancelTime || detail.refund || cancelResult}}" class="detail-card">
+        <view class="account-heading">{{detail.refund ? '退款进度' : '取消结果'}}</view>
+        <view wx:if="{{liability}}" class="detail-field"><text>责任类型</text><text>{{liability}}</text></view>
+        <view wx:if="{{detail.cancelTime}}" class="detail-field"><text>取消时间</text><text>{{detail.cancelTime}}</text></view>
+        <view wx:if="{{detail.cancelPenalty != null}}" class="detail-field"><text>取消费用</text><text>¥{{detail.cancelPenalty}}</text></view>
+        <block wx:if="{{detail.refund}}">
+          <view class="detail-field"><text>退款状态</text><text>{{refundLabel}}</text></view>
+          <view class="detail-field"><text>退款金额</text><text>¥{{detail.refund.refundAmount}}</text></view>
+          <view wx:if="{{detail.refund.refundNo}}" class="detail-field"><text>退款单号</text><text>{{detail.refund.refundNo}}</text></view>
+        </block>
+        <block wx:if="{{cancelResult}}">
+          <view wx:if="{{!detail.refund && cancelResult.refundAmount}}" class="detail-field"><text>现金退款</text><text>¥{{cancelResult.refundAmount}}</text></view>
+          <view wx:if="{{!detail.refund.refundNo && cancelResult.refundNo}}" class="detail-field"><text>退款单号</text><text>{{cancelResult.refundNo}}</text></view>
+          <view class="detail-field"><text>退回卡次</text><text>{{cancelResult.refundCredits}} 次</text></view>
+          <view wx:if="{{cancelResult.ruleName}}" class="muted">{{cancelResult.ruleName}}</view>
+        </block>
+      </view>
+
+      <button wx:if="{{detail.status === 0 || detail.status === 1}}" class="detail-card detail-reminder" data-url="/pages/member/messages/index" bindtap="openPage">
+        <image src="/assets/icons/bell-dark.svg" mode="aspectFit" />
+        <view class="reminder-copy"><view>开课与变动提醒</view><view class="muted">开启微信通知，及时接收开课提醒</view></view>
+        <text>去设置 ›</text>
+      </button>
+    </block>
+  </view>
+
+  <view wx:if="{{detail}}" class="detail-actions">
+    <button wx:if="{{detail.status === 0 && detail.payment.orderNo}}" class="account-primary" bindtap="resumePayment">继续支付</button>
+    <button wx:elif="{{detail.status === 1 && !pendingMakeup && !qrVisible}}" class="account-primary" bindtap="showQr">出示核销码</button>
+    <button wx:elif="{{qrVisible}}" class="account-primary" bindtap="stopQr">关闭核销码</button>
+    <button wx:elif="{{detail.canReview}}" class="account-primary" data-url="/pages/member/review/index?bookingId={{detail.id}}" bindtap="openPage">写课后评价</button>
+    <view class="detail-secondary">
+      <button wx:if="{{detail.canCancel}}" loading="{{cancelling}}" disabled="{{cancelling || loading}}" bindtap="cancel">取消预约</button>
+      <button bindtap="backToReservations">我的预约</button>
+    </view>
+  </view>
+</view>

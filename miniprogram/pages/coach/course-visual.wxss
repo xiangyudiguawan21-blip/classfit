@@ -1,0 +1,4 @@
+.course-badge { flex:none; padding:7rpx 15rpx; border-radius:999rpx; color:#53534c; background:#eeece6; font-size:23rpx; font-weight:650; line-height:1.2; }
+.course-badge.audit-1 { color:#735000; background:#fff1bb; }
+.course-badge.audit-2 { color:#155e3b; background:#e4f1e7; }
+.course-badge.audit-3 { color:#922d22; background:#fae9e5; }

@@ -1,0 +1,17 @@
+@import "./activity.wxss";
+.review-row { gap: 16rpx; }
+.review-stars { display:flex; gap:9rpx; align-items:center; }
+.review-star { color:#b1b0ab; font-size:38rpx; line-height:1.25; }
+.review-star.filled { color:#6b8200; }
+button.review-star { margin:0; padding:8rpx 10rpx; background:transparent; font-size:42rpx; }
+button.review-star.filled { color:#789300; }
+button.review-star::after, .review-chip::after { border:0; }
+.review-tags { display:flex; flex-wrap:wrap; gap:10rpx; }
+.review-chip { margin:0; padding:8rpx 18rpx; border-radius:999rpx; background:#f2f0ec; color:#353531; font-size:25rpx; line-height:1.5; }
+.review-chip.selected { background:#ccff00; color:#141414; font-weight:700; }
+.review-copy { line-height:1.55; overflow-wrap:anywhere; white-space:pre-wrap; }
+.review-pictures { display:flex; flex-wrap:wrap; gap:12rpx; }
+.review-pictures image { width:132rpx; height:132rpx; border-radius:12rpx; }
+.review-empty { text-align:center; }
+.review-empty button { margin-top:18rpx; }
+.review-form-body { width:100%; min-height:176rpx; box-sizing:border-box; }
