@@ -30,6 +30,8 @@ def api(base, path, token=None, data=None):
             code = body.get("code")
             return {"http": response.status, "code": code, "data": body.get("data"),
                     "ms": round((time.monotonic() - started) * 1000, 2)}
+    except urllib.error.HTTPError as error:
+        return {"http": error.code, "code": None, "ms": round((time.monotonic()-started)*1000, 2)}
     except (OSError, ValueError):
         return {"http": 0, "code": None, "ms": round((time.monotonic()-started)*1000, 2)}
 

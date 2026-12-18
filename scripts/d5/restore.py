@@ -92,13 +92,24 @@ def main():
             raise RuntimeError("incremental marker unexpectedly present in full backup")
         restore(dst,a.database,delta)
         recovered=int(mysql(dst,"SELECT marker_us FROM d5_restore_marker WHERE id='"+marker+"'",a.database))
-        source_tables=int(mysql(src,"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='"+a.database+"'"))
-        target_tables=int(mysql(dst,"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='"+a.database+"'"))
+        table_query = ("SELECT table_name FROM information_schema.tables WHERE table_schema='"
+                       + a.database + "' AND table_type='BASE TABLE' ORDER BY table_name")
+        source_names = mysql(src,table_query).splitlines()
+        target_names = mysql(dst,table_query).splitlines()
+        source_tables, target_tables = len(source_names), len(target_names)
+        matching_rows = source_names == target_names
+        mismatches = []
+        for name in source_names:
+            identifier = chr(96) + name.replace(chr(96),chr(96)*2) + chr(96)
+            if name not in target_names or mysql(src,"SELECT COUNT(*) FROM "+identifier,a.database) != mysql(dst,"SELECT COUNT(*) FROM "+identifier,a.database):
+                mismatches.append(name)
+        matching_rows = matching_rows and not mismatches
         result.update({"rpo_seconds":max(0,(marker_us-recovered)/1e6),
                        "rto_seconds":round(time.monotonic()-recovery_start,3),
                        "checkpoint_marker_recovered":recovered==marker_us,
                        "source_table_count":source_tables,"target_table_count":target_tables,
-                       "passed":recovered==marker_us and source_tables==target_tables,
+                       "row_count_mismatches":mismatches,
+                       "passed":recovered==marker_us and matching_rows,
                        "rpo_scope":"dedicated checkpoint marker; no production RPO claim"})
     except Exception as e:
         result["error_type"]=type(e).__name__
