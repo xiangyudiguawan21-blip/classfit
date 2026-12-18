@@ -2,7 +2,7 @@ const { requireRole } = require('../../../services/navigation')
 const { request, createRequest } = require('../../../services/request')
 const { serverNow, syncClock } = require('../../../services/clock')
 const { countdown, timestamp, validDeadline } = require('../../../services/transaction-time')
-const { bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, cacheCardOrder } = require('../../../services/booking-state')
+const { bookingStatuses, paymentStatuses, cacheDeadline, quotedDeadline, cacheCardOrder, syncCardPayment } = require('../../../services/booking-state')
 const { load, pageUrl, openPage } = require('../../../services/transaction-page')
 
 
@@ -74,6 +74,19 @@ Page({
       this.setData({ clockReady })
       this.group = order.bizType === 3 && this.groupBuyId ?
         await request({ path: '/group-buy/' + encodeURIComponent(this.groupBuyId) }) : null
+      if (order.bizType === 1 && order.status === 0 && order.cardStatus === 0 && order.bizId) {
+        try {
+          const card = await request({ path: '/card/' + encodeURIComponent(order.bizId) })
+          const resumable = syncCardPayment(card)
+          if (Object.prototype.hasOwnProperty.call(card, 'paymentOrderNo') && resumable !== this.orderNo) {
+            cacheDeadline(this.orderNo, null)
+          }
+          this.subjectRequested = true
+          this.setData({ subject: card.name || '' })
+        } catch (_) {
+          // Preserve existing local recovery when the detail request is temporarily unavailable.
+        }
+      }
       this.showOrder(order)
       if (this.group?.courseName) this.setData({ subject: this.group.courseName })
       else if (order.bizId && !this.subjectRequested && [1, 2].includes(order.bizType)) {

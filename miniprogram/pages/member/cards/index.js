@@ -1,6 +1,6 @@
 const { listPage, pageUrl } = require('../../../services/transaction-page')
 const { createRequest } = require('../../../services/request')
-const { cacheDeadline, cacheCardOrder, openPayment } = require('../../../services/booking-state')
+const { cacheDeadline, cacheCardOrder, syncCardPayment, openPayment } = require('../../../services/booking-state')
 
 const { cardStatuses, displayCard, money } = require('../../../services/asset-display')
 
@@ -16,7 +16,10 @@ listPage({
   data: { filters: ['全部状态', ...cardStatuses], filter: 0, products, quantities, type: 1, quantity: 0,
     buying: false, retrying: false, purchaseError: '', purchase: null },
   query: ({ data }) => ({ status: data.filter ? data.filter - 1 : undefined }),
-  decorate: displayCard,
+  decorate(card) {
+    syncCardPayment(card)
+    return displayCard(card)
+  },
   methods: {
     choose(event) {
       const { field } = event.currentTarget.dataset

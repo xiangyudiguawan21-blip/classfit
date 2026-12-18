@@ -30,8 +30,11 @@ function memberCards(owner, now) {
   return mine
 }
 
-function cardView({ userId, ...card }) {
-  return { ...card, remainCredits: card.totalCredits ? card.totalCredits - card.usedCredits : null }
+function cardView({ userId, ...card }, now) {
+  const entry = card.status === 0 && [...cardOrders.entries()].find(([, order]) =>
+    order.card.id === card.id && order.userId === userId && order.payment.status === 0 && now < timestamp(order.payExpireTime))
+  return { ...card, remainCredits: card.totalCredits ? card.totalCredits - card.usedCredits : null,
+    paymentOrderNo: entry ? entry[0] : null, payExpireTime: entry ? entry[1].payExpireTime : null }
 }
 
 function couponView({ userId, ...coupon }, now) {
@@ -157,7 +160,7 @@ function assetResponse({ path, method, query, data, owner, header, response, ok,
   }
   const held = coupons.filter((row) => row.userId === owner.userId)
   if (path === '/card/list' && method === 'GET') {
-    return ok(paginate(mine.filter((card) => matches(card.status, query.status)).map(cardView), query))
+    return ok(paginate(mine.filter((card) => matches(card.status, query.status)).map((card) => cardView(card, now)), query))
   }
   if (path === '/card/deductions' && method === 'GET') {
     if (query.cardId && !mine.some((card) => card.id === query.cardId)) return response(1002, '无权查看扣次流水')
@@ -170,7 +173,7 @@ function assetResponse({ path, method, query, data, owner, header, response, ok,
     const card = cards.get(path.slice(6))
     if (!card) return response(1003, '卡不存在')
     if (card.userId !== owner.userId) return response(1002, '无权查看该会员卡')
-    return ok({ ...cardView(card), recentDeductions: deductions.filter((entry) => entry.cardId === card.id).slice(0, 5) })
+    return ok({ ...cardView(card, now), recentDeductions: deductions.filter((entry) => entry.cardId === card.id).slice(0, 5) })
   }
   if (path === '/coupon/my' && method === 'GET') {
     return ok(paginate(held.map((row) => couponView(row, now)).filter((row) => matches(row.status, query.status) &&

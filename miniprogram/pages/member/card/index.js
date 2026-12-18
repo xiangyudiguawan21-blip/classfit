@@ -1,7 +1,7 @@
 const { requireRole } = require('../../../services/navigation')
 const { request } = require('../../../services/request')
 const { load, openPage, pageUrl } = require('../../../services/transaction-page')
-const { storedCardOrder, openPayment } = require('../../../services/booking-state')
+const { storedCardOrder, syncCardPayment, openPayment } = require('../../../services/booking-state')
 
 const { displayCard, displayDeduction } = require('../../../services/asset-display')
 
@@ -12,8 +12,9 @@ Page({
   refresh() {
     return load(this, async () => {
       const card = await request({ path: '/card/' + encodeURIComponent(this.id) })
+      const orderNo = syncCardPayment(card)
       this.setData({ card: { ...displayCard(card), recentDeductions: (card.recentDeductions || []).map(displayDeduction) },
-        canResume: card.status === 0 && Boolean(storedCardOrder(card.id)) })
+        canResume: card.status === 0 && Boolean(orderNo) })
     })
   },
   resume() {

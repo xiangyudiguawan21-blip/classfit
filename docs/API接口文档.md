@@ -1133,6 +1133,8 @@
 **失败分支**：`1002`（非本人卡，msg「无权查看该会员卡」）；`1003`（卡不存在）；`1001`。
 
 > 业务说明：`recentDeductions` 最多 5 条，按 `create_time DESC`；卡状态为 4 已退款时仍可查看历史，但不可用于预约。
+>
+> `3.7.1` 与 `3.7.2` 均增加 `paymentOrderNo`（string|null）及 `payExpireTime`（datetime|null）。仅当前登录会员的未生效卡存在尚未支付、未过期的购卡支付单（bizType=1、status=0）时返回原支付单号与服务端计算的 15 分钟截止时间，其他情况均返回 null。用于跨设备续付，不允许重新生成订单或延长截止。
 
 #### 3.7.3 购买会员卡
 
@@ -3064,12 +3066,12 @@ data: {"code":1501,"message":"AI 模型响应超时，已为您切换基础课�
 返回示例：
 
 ```json
-{"code":0,"msg":"ok","data":{"total":1,"pages":1,"records":[{"id":"1847362910283748001","userId":"1847362910283746305","nickname":"练练","deviceId":"9f2c1a7e-8b3d-4c5f-a6e7-1b2c3d4e5f60","ip":"120.55.16.23","action":"booking","hitRule":"同设备 60 秒内约课 10 次","level":2,"requestPath":"/booking","createTime":"2026-10-30 19:30:00"}]}}
+{"code":0,"msg":"ok","data":{"total":1,"pages":1,"records":[{"id":"1847362910283748001","userId":"1847362910283746305","nickname":"练＊","deviceId":"••••5f60","ip":"120.55.*.*","action":"booking","hitRule":"同设备 60 秒内约课 10 次","level":2,"requestPath":"/booking","createTime":"2026-10-30 19:30:00"}]}}
 ```
 
 **失败分支**：`1002`（非管理员）；`1001`；`1003`（时间范围超过 30 天）。
 
-> 分页与筛选：默认按 `create_time DESC`；支持组合筛选（AND）；`level=3` 拉黑记录会展示关联的账号冻结状态；日志只读，不提供删除接口，保留 90 天后归档。
+> 分页与筛选：默认按 `create_time DESC`；支持组合筛选（AND）；`level=3` 拉黑记录会展示关联的账号冻结状态；日志只读，不提供删除接口，保留 90 天后归档。服务端响应中 nickname 仅保留首个字符（单字符昵称全部遮盖），deviceId 仅保留末四字符（短值全部遮盖），IPv4 仅保留前两段，其他 IP 全部遮盖；requestPath 去除查询参数和片段。筛选条件仍按原字段匹配，分页与 19 位 ID 字符串化保持原约定。
 
 ### 4.13 知识库（6 个）
 

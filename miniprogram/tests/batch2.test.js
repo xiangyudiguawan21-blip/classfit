@@ -587,3 +587,36 @@ test('第二轮截图预设支持三档结算金额和候补列表、三个独�
     env.MOCK_TRANSACTION_SCENARIO = scenario
   }
 })
+
+test('待支付购卡从服务端恢复跨设备续付与截止，过期不再显示入口', async () => {
+  const deadline = shanghaiTime(now + 600000)
+  let active = true
+  const paymentOrderNo = 'P-fixture-cross-device'
+  const card = () => ({ id: demoCard, name: '测试卡', type: 1, status: 0, totalCredits: 10, usedCredits: 0, remainCredits: 10,
+    paymentOrderNo: active ? paymentOrderNo : null, payExpireTime: active ? deadline : null })
+  switchToStub((call) => {
+    if (call.path === '/card/' + demoCard) return reply(call, card())
+    if (call.path === '/payment/' + paymentOrderNo) return reply(call, { bizType: 1, bizId: demoCard, status: active ? 0 : 2, cardStatus: 0, amount: 399 })
+    if (call.path === '/notification/unread-count') return reply(call, { total: 0 })
+    if (call.path.startsWith('/card/list')) return reply(call, { records: [card()], pages: 1, total: 1 })
+    assert.fail('Unexpected request: ' + call.path)
+  })
+  const { storedCardOrder, cacheCardOrder, cacheDeadline, quotedDeadline } = require('../services/booking-state')
+  assert.equal(storedCardOrder(demoCard), undefined)
+  const detail = await mount('member/card', { id: demoCard })
+  assert.equal(detail.data.canResume, true)
+  assert.equal(storedCardOrder(demoCard), paymentOrderNo)
+  assert.equal(quotedDeadline(paymentOrderNo), deadline)
+  detail.resume()
+  assert.equal(navigation.at(-1), '/pages/member/payment/index?orderNo=' + paymentOrderNo)
+  cacheCardOrder(demoCard, null)
+  cacheDeadline(paymentOrderNo, null)
+  const cashier = await mount('member/payment', { orderNo: paymentOrderNo })
+  assert.equal(cashier.data.deadline, deadline)
+  assert.equal(cashier.data.remaining, '00:10:00')
+  assert.equal(cashier.data.canSubmit, true)
+  active = false
+  await detail.refresh()
+  assert.equal(detail.data.canResume, false)
+  assert.equal(quotedDeadline(paymentOrderNo), undefined)
+})
