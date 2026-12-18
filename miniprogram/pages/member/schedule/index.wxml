@@ -1,0 +1,16 @@
+<import src="../catalog-visual.wxml" />
+<view class="catalog-schedule" wx:if="{{authorized}}">
+  <view class="catalog-schedule-filters">
+    <button class="{{date ? 'tx-outline' : 'account-primary'}}" bindtap="clearDate" disabled="{{loading}}">全部日期</button>
+    <picker mode="date" value="{{date}}" bindchange="chooseDate" disabled="{{loading}}"><view class="input picker-field"><text>{{date || '选择日期'}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+  </view>
+  <view class="date-strip">
+    <button wx:for="{{dates}}" wx:key="date" class="date-item catalog-date {{date === item.date ? 'date-active' : ''}}" data-date="{{item.date}}" bindtap="pickDate" disabled="{{loading}}" aria-label="{{item.date}}">
+      <text>{{item.weekday}}</text><text class="date-number">{{item.day}}</text>
+    </button>
+  </view>
+  <view class="catalog-content">
+    <template wx:for="{{records}}" wx:key="id" is="catalog-card" data="{{id: item.id, title: item.courseName, time: item.timeLabel, meta: item.venueName, icon: '/assets/icons/pin-dark.svg', extra: (date ? '' : item.dateLabel + ' · ') + (item.coachName || '教练待定'), price: item.priceLabel, badge: item.statusLabel, tone: item.status === 1 ? 'lime' : item.status === 0 ? 'warn' : '', stock: item.stockLabel, sale: item.saleLabel, photo: item.photo, placeholderIcon: '/assets/icons/tab-booking-default.png', url: '/pages/member/session/index?id=' + item.id}}" />
+    <template is="catalog-feedback" data="{{loading, error, more, hasRecords: records.length, emptyText: date ? '该日期暂无场次' : '暂无场次'}}" />
+  </view>
+</view>

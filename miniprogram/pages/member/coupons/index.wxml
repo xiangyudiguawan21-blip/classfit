@@ -1,0 +1,52 @@
+<import src="../../transaction.wxml" />
+<view class="asset-page" wx:if="{{authorized}}">
+  <view class="asset-tabs">
+    <button class="{{tab === 'available' ? 'account-primary' : 'tx-outline'}}" disabled="{{loading || !!receiving || !!retryId}}" data-tab="available" bindtap="switchList">可使用{{tab === 'available' && recordTotal > 0 ? '（' + recordTotal + '）' : ''}}</button>
+    <button class="{{tab === 'center' ? 'account-primary' : 'tx-outline'}}" disabled="{{loading || !!receiving || !!retryId}}" data-tab="center" bindtap="switchList">领券中心</button>
+    <button class="{{tab === 'inactive' ? 'account-primary' : 'tx-outline'}}" disabled="{{loading || !!receiving || !!retryId}}" data-tab="inactive" bindtap="switchList">已失效</button>
+  </view>
+  <view wx:if="{{tab !== 'available'}}" class="asset-tools">
+    <picker wx:if="{{tab === 'center'}}" disabled="{{loading || !!receiving || !!retryId}}" range="{{types}}" value="{{type}}" data-field="type" bindchange="filter"><view class="input picker-field"><text>{{types[type]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+    <picker wx:else disabled="{{loading}}" range="{{inactiveStatuses}}" value="{{status}}" data-field="status" bindchange="filter"><view class="input picker-field"><text>{{inactiveStatuses[status]}}</text><image class="picker-chevron" src="/assets/icons/chevron-down-dark.svg" mode="aspectFit" /></view></picker>
+  </view>
+  <view wx:if="{{notice && tab !== 'inactive'}}" class="tx-note positive coupon-feedback" role="status">
+    <text>{{notice}}</text>
+    <button wx:if="{{tab === 'center'}}" class="tx-outline asset-button" disabled="{{loading || !!receiving}}" data-tab="available" bindtap="switchList">查看可使用</button>
+  </view>
+  <view wx:if="{{actionError}}" class="tx-note error" role="alert">{{actionError}}</view>
+  <block wx:if="{{mine}}">
+    <view class="coupon-ticket {{item.status !== 0 ? 'inactive' : ''}}" wx:for="{{records}}" wx:key="id">
+      <view class="coupon-value"><text class="asset-price">{{item.valueLabel}}</text><text class="tx-small">{{item.thresholdLabel}}</text></view>
+      <view class="coupon-body">
+        <view class="asset-row"><text class="asset-product-name">{{item.name}}</text><text class="account-badge {{item.status === 0 ? 'good' : ''}}">{{item.statusLabel}}</text></view>
+        <text class="muted tx-small">有效期至 {{item.expiryDate}}</text>
+        <view wx:if="{{item.status === 0}}" class="asset-row"><text class="muted tx-small">{{item.type === 3 ? '次卡结算可选' : '预约结算可选'}}</text><button class="account-primary asset-button" data-id="{{item.id}}" bindtap="useCoupon">去使用</button></view>
+      </view>
+    </view>
+  </block>
+  <block wx:else>
+    <template is="coupon-offer" wx:for="{{records}}" wx:key="id" data="{{item, loading, receiving, retryId}}" />
+  </block>
+  <view wx:if="{{!loading && !error && !records.length}}" class="tx-card asset-empty coupon-empty muted">
+    <text>{{tab === 'available' ? '暂无可使用优惠券' : tab === 'inactive' ? '暂无失效优惠券' : '暂无可领取优惠券'}}</text>
+    <button wx:if="{{tab === 'available'}}" class="{{featured ? 'tx-outline' : 'account-primary'}} asset-button coupon-center-link" disabled="{{!!receiving || !!retryId}}" data-tab="center" bindtap="switchList">前往领券中心</button>
+  </view>
+  <template is="feedback" data="{{loading, error}}" />
+  <button wx:if="{{more}}" class="tx-outline" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
+  <button wx:if="{{error}}" class="tx-outline" disabled="{{loading}}" bindtap="refresh">重试</button>
+  <block wx:if="{{tab === 'available' && featured}}">
+    <view class="account-heading asset-heading">领券中心精选</view>
+    <template is="coupon-offer" data="{{item: featured, loading, receiving, retryId}}" />
+  </block>
+</view>
+
+<template name="coupon-offer">
+  <view class="tx-card asset-row asset-history">
+    <view class="asset-grow">
+      <view class="asset-product-name">{{item.name}}</view>
+      <view class="muted tx-small">{{item.valueLabel}} · {{item.thresholdLabel}}</view>
+      <view class="muted tx-small">剩余 {{item.remainStock}} 张 · 每人限领 {{item.perUserLimit}} 张</view>
+    </view>
+    <button class="account-primary asset-button" loading="{{receiving === item.id}}" disabled="{{loading || !!receiving || (retryId ? retryId !== item.id : !item.canReceive)}}" data-id="{{item.id}}" bindtap="receive">{{retryId === item.id ? '重试领取' : item.canReceive ? '立即领取' : item.receivedCount >= item.perUserLimit ? '已领满' : '暂不可领'}}</button>
+  </view>
+</template>

@@ -1,0 +1,16 @@
+@import "../teaching-visual.wxss";
+@import "../course-visual.wxss";
+
+.course-form { gap:22rpx; }
+.course-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20rpx 16rpx; }
+.course-field { display:grid; gap:8rpx; min-width:0; font-size:25rpx; font-weight:650; }
+.course-field .input { box-sizing:border-box; width:100%; min-height:72rpx; padding:12rpx 16rpx; font-size:27rpx; font-weight:400; }
+.course-field textarea { height:164rpx; }
+.course-field .picker-chevron { width:22rpx; height:22rpx; }
+.course-data { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:14rpx; font-size:26rpx; line-height:1.45; }
+.course-data text:first-child { color:#61615c; }
+.course-data text:last-child { text-align:right; overflow-wrap:anywhere; }
+.course-data .listed { color:#155e3b; }
+.course-description { display:grid; gap:7rpx; padding-top:14rpx; border-top:1rpx solid #e3e1db; font-size:28rpx; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.course-cover { width:100%; height:215rpx; border-radius:16rpx; }
+.course-notice { color:#155e3b; background:#e4f1e7; border-radius:14rpx; padding:13rpx 18rpx; font-size:25rpx; }

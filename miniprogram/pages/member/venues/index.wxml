@@ -1,0 +1,6 @@
+<import src="../catalog-visual.wxml" />
+<view class="catalog-content" wx:if="{{authorized}}">
+  <template is="catalog-search" data="{{keyword, searchText, loading, placeholder: '搜索场馆名或地址'}}" />
+  <template wx:for="{{records}}" wx:key="id" is="catalog-card" data="{{id: item.id, title: item.name, meta: item.fullAddress, icon: '/assets/icons/pin-dark.svg', extra: item.businessHours, badge: item.badge, tone: 'good', photo: item.photo, placeholderIcon: '/assets/icons/pin-dark.svg', url: '/pages/member/venue/index?id=' + item.id}}" />
+  <template is="catalog-feedback" data="{{loading, error, more, hasRecords: records.length, emptyText: keyword ? '没有找到匹配的场馆' : '暂无场馆'}}" />
+</view>

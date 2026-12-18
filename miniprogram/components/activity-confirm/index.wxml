@@ -1,0 +1,10 @@
+<view wx:if="{{dialog}}" class="confirm-overlay" catchtouchmove="stop">
+  <view class="confirm-card" aria-role="dialog" aria-label="{{dialog.title}}">
+    <view class="confirm-title">{{dialog.title}}</view>
+    <view class="confirm-body">{{dialog.message}}</view>
+    <view class="confirm-actions">
+      <button class="confirm-cancel" bindtap="cancel">{{dialog.cancel || '取消'}}</button>
+      <button class="confirm-primary {{dialog.danger ? 'confirm-danger' : ''}}" bindtap="confirm">{{dialog.confirm}}</button>
+    </view>
+  </view>
+</view>

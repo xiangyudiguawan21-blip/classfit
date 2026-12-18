@@ -1,0 +1,77 @@
+{
+  "pages": [
+    "pages/auth/index",
+    "pages/member/groups/index",
+    "pages/member/group/index",
+    "pages/member/booking/index",
+    "pages/member/reservations/index",
+    "pages/member/training/index",
+    "pages/member/profile/index",
+    "pages/member/profile-edit/index",
+    "pages/member/orders/index",
+    "pages/coach/workbench/index",
+    "pages/member/venues/index",
+    "pages/member/courses/index",
+    "pages/member/venue/index",
+    "pages/member/course/index",
+    "pages/member/schedule/index",
+    "pages/member/session/index",
+    "pages/member/checkout/index",
+    "pages/member/payment/index",
+    "pages/member/reservation/index",
+    "pages/coach/students/index",
+    "pages/coach/courses/index",
+    "pages/coach/course/index",
+    "pages/member/waitlist/index",
+    "pages/member/messages/index",
+    "pages/member/cards/index",
+    "pages/member/card/index",
+    "pages/member/card-deductions/index",
+    "pages/member/coupons/index",
+    "pages/member/reviews/index",
+    "pages/member/review/index",
+    "pages/member/points/index",
+    "pages/member/training-calendar/index",
+    "pages/member/plan/index",
+    "pages/member/plan-create/index",
+    "pages/member/assistant/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "ClassFit",
+    "navigationBarBackgroundColor": "#F4F2EE",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F4F2EE"
+  },
+  "tabBar": {
+    "color": "#FFFFFF",
+    "selectedColor": "#CCFF00",
+    "backgroundColor": "#141414",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/member/booking/index",
+        "text": "约课",
+        "iconPath": "assets/icons/tab-booking-default.png",
+        "selectedIconPath": "assets/icons/tab-booking-selected.png"
+      },
+      {
+        "pagePath": "pages/member/reservations/index",
+        "text": "我的预约",
+        "iconPath": "assets/icons/tab-bookings-default.png",
+        "selectedIconPath": "assets/icons/tab-bookings-selected.png"
+      },
+      {
+        "pagePath": "pages/member/training/index",
+        "text": "训练",
+        "iconPath": "assets/icons/tab-training-default.png",
+        "selectedIconPath": "assets/icons/tab-training-selected.png"
+      },
+      {
+        "pagePath": "pages/member/profile/index",
+        "text": "我的",
+        "iconPath": "assets/icons/tab-profile-default.png",
+        "selectedIconPath": "assets/icons/tab-profile-selected.png"
+      }
+    ]
+  }
+}

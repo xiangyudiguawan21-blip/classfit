@@ -1,0 +1,8 @@
+<view wx:if="{{authorized}}" class="screen">
+  <view class="title">{{title}}</view>
+  <view class="panel">
+    <view wx:if="{{showAccount}}" class="account">{{nickname || '会员'}} · 会员端</view>
+    <view wx:if="{{description}}" class="note">{{description}}</view>
+    <button wx:if="{{showAccount}}" class="secondary" bindtap="signOut">退出此设备</button>
+  </view>
+</view>

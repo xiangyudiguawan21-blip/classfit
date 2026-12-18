@@ -1,0 +1,7 @@
+@import "../activity.wxss";
+.points-balance { color:#ccff00; font-size:72rpx; font-weight:900; font-style:italic; line-height:1.15; }
+.point-sign { padding:0 30rpx; border-radius:999rpx; }
+.point-record { padding:21rpx 0; }
+.point-record-title { font-size:28rpx; font-weight:750; }
+.point-change { font-size:30rpx; font-weight:750; }
+.point-change.earned { color:#135c3a; }

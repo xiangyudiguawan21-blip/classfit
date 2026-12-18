@@ -1,0 +1,11 @@
+.confirm-overlay { position:fixed; z-index:10; inset:0; display:flex; align-items:center; justify-content:center; padding:38rpx; background:rgba(20,20,20,.48); }
+.confirm-card { width:100%; max-width:650rpx; box-sizing:border-box; padding:34rpx 30rpx 30rpx; border-radius:32rpx; background:#fff; color:#141414; }
+.confirm-title { display:flex; align-items:center; gap:12rpx; font-size:36rpx; font-weight:800; }
+.confirm-title::before { content:''; flex:none; width:8rpx; height:33rpx; background:#ccff00; transform:skewX(-17deg); }
+.confirm-body { overflow:hidden; margin:26rpx 0 32rpx; color:#686866; font-size:26rpx; line-height:1.5; text-overflow:ellipsis; white-space:nowrap; }
+.confirm-actions { display:grid; grid-template-columns:2fr 3fr; gap:14rpx; }
+.confirm-actions button { display:flex; justify-content:center; align-items:center; width:100%; min-height:80rpx; margin:0; padding:0 12rpx; border:2rpx solid transparent; border-radius:16rpx; font-size:30rpx; line-height:1.25; }
+.confirm-actions button::after { border:0; }
+.confirm-actions .confirm-cancel { border-color:#141414; background:#fff; color:#141414; }
+.confirm-primary { background:#ccff00; color:#141414; }
+.confirm-primary.confirm-danger { background:#a3222a; color:#fff; }

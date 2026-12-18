@@ -1,0 +1,19 @@
+@import "../teaching-visual.wxss";
+@import "../course-visual.wxss";
+
+.course-add { min-height:64rpx; padding:0 22rpx; font-size:26rpx; }
+.course-search { display:flex; align-items:stretch; gap:12rpx; }
+.course-search-field { display:flex; align-items:center; flex:1; gap:12rpx; min-width:0; padding:0 16rpx; border:2rpx solid #d6d5ce; border-radius:14rpx; background:#fff; }
+.course-search-field input { flex:1; min-width:0; font-size:26rpx; }
+.course-search-field image { flex:none; width:29rpx; height:29rpx; }
+.course-search .coach-outline { min-height:65rpx; font-size:24rpx; }
+.course-filters { display:flex; flex-wrap:wrap; gap:12rpx; }
+.course-filter { display:flex; align-items:center; gap:8rpx; padding:12rpx 17rpx; border-radius:999rpx; background:#e8e6df; font-size:24rpx; }
+.course-filter.selected { background:#e9f4ba; }
+.course-record { width:100%; margin:0; color:#141414; line-height:1.22; text-align:left; }
+.course-record::after { border:0; }
+.course-record-head, .course-record-foot, .course-record-foot view { display:flex; justify-content:space-between; align-items:center; gap:12rpx; }
+.course-record-head { align-items:flex-start; }
+.course-record-foot { padding-top:14rpx; border-top:1rpx solid #e3e1db; font-size:24rpx; font-weight:650; }
+.course-record-foot image { width:23rpx; height:23rpx; }
+.course-name { min-width:0; font-size:35rpx; font-weight:850; overflow-wrap:anywhere; }

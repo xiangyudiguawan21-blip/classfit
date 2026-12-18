@@ -1,0 +1,33 @@
+<import src="../../transaction.wxml" />
+<view wx:if="{{authorized}}" class="activity">
+  <template is="feedback" data="{{loading,error}}" />
+  <button wx:if="{{error}}" class="activity-button outline" bindtap="refresh">重试</button>
+  <view wx:if="{{balance}}" class="activity-dark activity-row">
+    <view class="activity-copy">
+      <view class="activity-note">当前可用积分</view>
+      <view class="points-balance">{{balance.points}}</view>
+      <view class="activity-note">连续签到 {{balance.continuousDays}} 天 · 当前积分不过期</view>
+    </view>
+    <button class="activity-button activity-small point-sign" disabled="{{balance.todaySigned || busy || loading}}" bindtap="signIn">{{balance.todaySigned ? '今日已签到' : '今日签到 +5'}}</button>
+  </view>
+  <view wx:if="{{actionError}}" class="error">{{actionError}}</view>
+  <button wx:if="{{retryExchange && actionError}}" class="activity-button outline" disabled="{{busy}}" bindtap="confirmExchange">重试本次兑换</button>
+  <view wx:if="{{exchangeNotice}}" class="activity-note">{{exchangeNotice}}</view>
+  <view class="activity-heading">积分兑换商品</view>
+  <view wx:for="{{goods}}" wx:key="id" class="activity-card activity-row">
+    <view class="activity-copy"><view class="activity-title">{{item.name}}</view><view class="activity-note">{{item.costPoints}} 积分 · 剩余库存 {{item.stock}} 件</view></view>
+    <button class="activity-button activity-small" data-id="{{item.id}}" disabled="{{!item.canExchange || busy || loading}}" bindtap="askExchange">{{!item.stock ? '已兑完' : !item.canExchange ? '积分不足' : '立即兑换'}}</button>
+  </view>
+  <view wx:if="{{!loading && !error && !goods.length}}" class="activity-note">暂无兑换商品。</view>
+  <button wx:if="{{goodsMore}}" data-kind="goods" class="activity-button outline" disabled="{{loading}}" bindtap="more">更多商品</button>
+  <view class="activity-card">
+    <view class="activity-heading">近期积分流水</view>
+    <view wx:if="{{!records.length}}" class="activity-note point-record">暂无积分变动。</view>
+    <view wx:for="{{records}}" wx:key="id" class="activity-row activity-separator point-record">
+      <view class="activity-copy"><view class="point-record-title">{{item.title}}</view><view class="activity-note">{{item.time}}</view></view>
+      <text class="point-change {{item.changePoints > 0 ? 'earned' : ''}}">{{item.changePoints > 0 ? '+' : ''}}{{item.changePoints}}</text>
+    </view>
+    <button wx:if="{{recordsMore}}" data-kind="records" class="activity-button outline" disabled="{{loading}}" bindtap="more">更多流水</button>
+  </view>
+</view>
+<activity-confirm dialog="{{dialog}}" bind:cancel="closeDialog" bind:confirm="confirmExchange" />

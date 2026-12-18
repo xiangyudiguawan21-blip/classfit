@@ -1,0 +1,15 @@
+{
+  "description": "ClassFit 微信小程序",
+  "projectname": "classfit",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "setting": {
+    "es6": true
+  },
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "tests" }
+    ]
+  }
+}

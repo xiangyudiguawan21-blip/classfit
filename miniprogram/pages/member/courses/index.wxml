@@ -1,0 +1,11 @@
+<import src="../catalog-visual.wxml" />
+<view class="catalog-content" wx:if="{{authorized}}">
+  <template is="catalog-search" data="{{keyword, searchText, loading, placeholder: '搜索课程名称'}}" />
+  <scroll-view scroll-x class="catalog-types">
+    <view class="catalog-type-row">
+      <button wx:for="{{types}}" wx:key="*this" class="catalog-type {{type === index ? 'active' : ''}}" data-type="{{index}}" disabled="{{loading}}" bindtap="chooseType"><text>{{item}}</text></button>
+    </view>
+  </scroll-view>
+  <template wx:for="{{records}}" wx:key="id" is="catalog-card" data="{{id: item.id, title: item.name, meta: item.durationLabel, icon: '/assets/icons/clock-white.svg', extra: item.ratingLabel, badge: item.badge, tone: 'neutral', photo: item.photo, placeholderIcon: '/assets/icons/tab-booking-default.png', url: '/pages/member/course/index?id=' + item.id}}" />
+  <template is="catalog-feedback" data="{{loading, error, more, hasRecords: records.length, emptyText: keyword || type ? '没有找到符合条件的课程' : '暂无课程'}}" />
+</view>
