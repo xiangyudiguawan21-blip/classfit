@@ -41,11 +41,13 @@ function reset() {
 
 function suffix(value: string | null, length = 4) {
   if (!value) return '—'
+  if (/^••••.{0,4}$/u.test(value)) return value
   return '••••' + (value.length > length ? value.slice(-length) : '')
 }
 
 function maskedIp(value: string | null) {
   if (!value) return '—'
+  if (/^\d{1,3}\.\d{1,3}\.\*\.\*$/.test(value)) return value
   const groups = value.split('.')
   if (groups.length === 4 && groups.every((group) => /^\d{1,3}$/.test(group))) return groups.slice(0, 2).join('.') + '.*.*'
   return '••••'
@@ -75,7 +77,7 @@ function maskedIp(value: string | null) {
       <td>{{ row.id }}</td>
       <td><strong>{{ row.hitRule }}</strong><small>{{ actions[row.action as keyof typeof actions] || row.action }} · {{ row.requestPath?.split(/[?#]/)[0] || '—' }}</small></td>
       <td><StatusBadge :tone="tones[row.level - 1]">{{ levels[row.level - 1] }}</StatusBadge></td>
-      <td>{{ row.nickname ? Array.from(row.nickname)[0] + '＊' : '—' }}<small>{{ suffix(row.userId) }}</small></td>
+      <td>{{ row.nickname ? (row.nickname === '＊' ? '＊' : Array.from(row.nickname)[0] + '＊') : '—' }}<small>{{ suffix(row.userId) }}</small></td>
       <td>{{ suffix(row.deviceId) }}<small>{{ maskedIp(row.ip) }}</small></td>
       <td>{{ row.createTime }}</td>
       <td>{{ row.frozen == null ? '—' : row.frozen ? '冻结中' : '未冻结' }}<small v-if="row.freezeUntil">截止 {{ row.freezeUntil }}</small></td>
