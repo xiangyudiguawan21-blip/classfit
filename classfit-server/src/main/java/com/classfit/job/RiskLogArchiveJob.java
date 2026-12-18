@@ -20,7 +20,7 @@ public class RiskLogArchiveJob {
 
     @Scheduled(cron = "${classfit.job.risk-log-archive-cron:0 20 3 * * *}", zone = "Asia/Shanghai")
     public void archive() {
-        LocalDateTime cutoff = LocalDateTime.now(clock).minusDays(180);
+        LocalDateTime cutoff = LocalDateTime.now(clock).minusDays(90);
         long total = 0;
         int moved;
         do {

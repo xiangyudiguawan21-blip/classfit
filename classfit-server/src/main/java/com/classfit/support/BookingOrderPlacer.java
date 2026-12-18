@@ -34,6 +34,7 @@ import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -108,14 +109,16 @@ public class BookingOrderPlacer {
             throw new BusinessException(1201, "该场次已约满，可加入候补");
         }
 
-        Booking booking = newBooking(userId, locked, cardId, userCouponId, now);
+        // 统一 MySQL DATETIME 的秒精度，避免落库进位后查询与下单响应相差一秒。
+        LocalDateTime createdAt = now.truncatedTo(ChronoUnit.SECONDS);
+        Booking booking = newBooking(userId, locked, cardId, userCouponId, createdAt);
         booking.setStatus(price.payAmount.signum() > 0 ? 0 : 1);
         booking.setTotalAmount(price.total);
         booking.setDiscountAmount(price.card != null ? BigDecimal.ZERO : price.couponDiscount);
         booking.setPayAmount(price.payAmount);
         LocalDateTime payExpireTime = null;
         if (price.payAmount.signum() > 0) {
-            payExpireTime = now.plusMinutes(15);
+            payExpireTime = createdAt.plusMinutes(15);
             if (locked.getStartTime().isBefore(payExpireTime)) {
                 payExpireTime = locked.getStartTime();
             }
@@ -145,8 +148,8 @@ public class BookingOrderPlacer {
             payment.setAmount(price.payAmount);
             payment.setChannel(1);
             payment.setStatus(0);
-            payment.setCreateTime(now);
-            payment.setUpdateTime(now);
+            payment.setCreateTime(createdAt);
+            payment.setUpdateTime(createdAt);
             paymentOrderMapper.insert(payment);
             paymentOrderNo = payment.getOrderNo();
         }

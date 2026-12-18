@@ -56,9 +56,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -68,18 +72,27 @@ import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class UserBookingServiceImpl implements UserBookingService {
 
     private static final int BOOKING_POINTS = 10;
+    private static final DefaultRedisScript<Long> BOOKING_RATE_LIMIT = new DefaultRedisScript<>("""
+            local now = tonumber(ARGV[1])
+            redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now - 60000)
+            if redis.call('ZCARD', KEYS[1]) >= 10 then
+                return 0
+            end
+            redis.call('ZADD', KEYS[1], now, ARGV[2])
+            redis.call('PEXPIRE', KEYS[1], 61000)
+            return 1
+            """, Long.class);
 
     private final BookingMapper bookingMapper;
     private final CourseScheduleMapper scheduleMapper;
@@ -102,6 +115,7 @@ public class UserBookingServiceImpl implements UserBookingService {
     private final Clock clock;
     private final MemberFreezePolicy freezePolicy;
     private final NotificationOutbox notificationEvents;
+    private final PlatformTransactionManager transactionManager;
 
     // ------------------------------------------------------------------ preview
 
@@ -575,13 +589,10 @@ public class UserBookingServiceImpl implements UserBookingService {
     }
 
     private void checkRateLimit(Long userId) {
-        long minute = Instant.now(clock).getEpochSecond() / 60;
-        String key = "risk:booking:" + userId + ":" + minute;
-        Long count = stringRedisTemplate.opsForValue().increment(key);
-        if (count != null && count == 1L) {
-            stringRedisTemplate.expire(key, 61, TimeUnit.SECONDS);
-        }
-        if (count != null && count > 10) {
+        String key = "risk:booking:sw:" + userId;
+        Long allowed = stringRedisTemplate.execute(BOOKING_RATE_LIMIT, List.of(key),
+                Long.toString(clock.millis()), UUID.randomUUID().toString());
+        if (!Long.valueOf(1L).equals(allowed)) {
             writeRiskLog(userId, "同用户 60 秒内约课超过 10 次");
             throw new BusinessException(1202, "操作过于频繁，请稍后再试");
         }
@@ -599,10 +610,15 @@ public class UserBookingServiceImpl implements UserBookingService {
                 String header = request.getHeader("X-Device-Id");
                 deviceId = header == null ? "" : header;
             }
-            jdbcTemplate.update(
+            // The rejected booking transaction rolls back; persist its audit record separately.
+            TransactionTemplate audit = new TransactionTemplate(transactionManager);
+            audit.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            String requestIp = ip;
+            String requestDeviceId = deviceId;
+            audit.executeWithoutResult(status -> jdbcTemplate.update(
                     "INSERT INTO risk_log (id, user_id, device_id, ip, action, hit_rule, level, request_path, handle_result) " +
                             "VALUES (?, ?, ?, ?, 'booking', ?, 2, '/booking', 2)",
-                    IdWorker.getId(), userId, deviceId, ip, rule);
+                    IdWorker.getId(), userId, requestDeviceId, requestIp, rule));
         } catch (Exception ignored) {
             // 风控日志失败不阻断主流程
         }
