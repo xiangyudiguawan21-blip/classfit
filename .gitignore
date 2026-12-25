@@ -26,3 +26,5 @@ unpackage/
 
 *.sql
 !docker/mysql-init/*.sql
+__pycache__/
+*.pyc
