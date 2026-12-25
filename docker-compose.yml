@@ -1,0 +1,109 @@
+services:
+  mysql:
+    image: mysql:9.0
+    container_name: classfit-mysql
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ClassFit@2026}
+      MYSQL_DATABASE: classfit
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-time-zone=+08:00
+    ports:
+      - "${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: classfit-redis
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis_data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  embedding-stub:
+    build:
+      context: ./docker/embedding-stub
+      dockerfile: Dockerfile
+    container_name: classfit-embedding-stub
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      CLASSFIT_EMBED_STUB_HOST: 0.0.0.0
+      CLASSFIT_EMBED_STUB_PORT: "38089"
+    ports:
+      - "${EMBEDDING_PORT:-38089}:38089"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:38089/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    container_name: classfit-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      embedding-stub:
+        condition: service_started
+    environment:
+      TZ: Asia/Shanghai
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/classfit?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ClassFit@2026}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      CLASSFIT_JWT_ADMIN_SECRET_KEY: ${CLASSFIT_JWT_SECRET:-ClassFitDemoJwtSecretKeyForCourseProject2026!}
+      CLASSFIT_OSS_ENDPOINT: ${CLASSFIT_OSS_ENDPOINT:-http://127.0.0.1:19999}
+      CLASSFIT_OSS_ACCESS_KEY_ID: ${CLASSFIT_OSS_AK:-demo-local-ak}
+      CLASSFIT_OSS_ACCESS_KEY_SECRET: ${CLASSFIT_OSS_SK:-demo-local-sk}
+      CLASSFIT_OSS_BUCKET: ${CLASSFIT_OSS_BUCKET:-classfit-demo}
+      CLASSFIT_KNOWLEDGE_EMBEDDING_ENDPOINT: ${CLASSFIT_EMBEDDING_ENDPOINT:-http://embedding-stub:38089/v1/embeddings}
+      CLASSFIT_KNOWLEDGE_EMBEDDING_API_KEY: ${CLASSFIT_EMBEDDING_API_KEY:-local-demo-stub}
+      CLASSFIT_KNOWLEDGE_EMBEDDING_MODEL: ${CLASSFIT_EMBEDDING_MODEL:-bge-m3}
+      CLASSFIT_AI_CHAT_WS_ORIGINS: "*"
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - ./backend/uploads:/app/uploads
+
+  admin-web:
+    build:
+      context: .
+      dockerfile: docker/admin-web.Dockerfile
+    container_name: classfit-admin-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${ADMIN_WEB_PORT:-5173}:80"
+
+volumes:
+  mysql_data:
+  redis_data:

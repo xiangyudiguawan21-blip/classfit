@@ -133,7 +133,61 @@ classfit/
 
 ## 快速开始
 
-### 1. 环境要求
+### 0. Docker Compose 一键启动（推荐，开箱即演示）
+
+本项目提供完整的本地 Docker 一键编排方案，自动拉起 **MySQL 9.0（自动建 31 表并注入动态相对日期演示数据）+ Redis 7.4 + 本地确定性 Embedding 替身（38089）+ Spring Boot 3.2.0 后端（8080）+ Nginx Web 管理后台（5173）**。
+
+#### （1）准备前后端目录
+
+- 若直接使用已整理好的源码包（目录根下已同时包含 `backend/`、`admin-web/`、`miniprogram/`、`docker/`、`docker-compose.yml`），跳过克隆直接执行第（2）步；
+- 若从 Gitee / GitHub 新拉仓库（前端与部署文件在 `main`，后端在 `zrf`）：
+
+```bash
+git clone https://gitee.com/xiaozebuxixi/classfit.git classfit
+cd classfit
+git clone -b zrf https://gitee.com/xiaozebuxixi/classfit.git backend
+```
+
+#### （2）一键构建并启动
+
+```bash
+# 如需自定义端口或密码，可先复制 .env.docker.example 为 .env
+docker compose up -d --build
+```
+
+启动完成后（首次约 1–3 分钟，等待 `backend` 启动自举加密初始密码并预热 Redis 库存）：
+
+| 服务 | 默认访问地址 | 说明 |
+| --- | --- | --- |
+| Web 管理后台（Nginx） | `http://localhost:5173` | 已内置 SPA 路由防 404 及后端 REST/WS 反向代理 |
+| 后端服务 API / 文档 | `http://localhost:8080` / `http://localhost:8080/doc.html` | 绑定 `0.0.0.0:8080`，支持本机及局域网直连 |
+| 本地 Embedding 替身 | `http://localhost:38089/health` | 无外网大模型密钥时自动支撑知识库索引与助手引用 |
+| MySQL 9.0 / Redis 7.4 | 宿主机映射 `3307` / `6380` | 避开本机默认 `3306` / `6379`，互不冲突 |
+
+常用管理命令：
+
+```bash
+docker compose ps                          # 查看 5 个容器运行状态
+docker compose logs -f backend             # 查看后端启动与自举日志
+docker compose down                        # 停止服务（保留数据卷）
+docker compose down -v && docker compose up -d   # 清空数据卷并重置为全新演示数据
+```
+
+#### （3）小程序联调与教室真机热点投屏演示（无需改 Docker）
+
+- **本机微信开发者工具模拟器**：导入 `miniprogram/`，确认 `miniprogram/config/env.js` 中 `USE_MOCK: false`、`BASE_URL: 'http://127.0.0.1:8080'`、`WS_URL: 'ws://127.0.0.1:8080/ws/chat'`，勾选「不校验合法域名」即可。
+- **教室真机扫码 + USB 投屏演示（最流畅，Docker 与后端零改动）**：
+  1. 手机开启个人热点供笔记本连接，在笔记本终端运行 `ipconfig` 查出无线网卡局域网 IP（例如 `192.168.43.10`）；
+  2. 若 Windows 防火墙拦截外部连入，以管理员身份放行 `8080` 端口：
+     ```powershell
+     netsh advfirewall firewall add rule name="ClassFit-8080" dir=in action=allow protocol=TCP localport=8080
+     ```
+  3. 仅修改 `miniprogram/config/env.js` 中 `BASE_URL` 为 `http://<笔记本热点IP>:8080`、`WS_URL` 为 `ws://<笔记本热点IP>:8080/ws/chat`（Web 管理后台仍在笔记本 Chrome 打开 `http://localhost:5173`，无需任何修改）；
+  4. 微信开发者工具（使用测试号或个人 AppID）点击「预览」用手机扫码进入小程序，点右上角 `...` → **「打开调试」**并重启小程序以放行局域网 HTTP 请求，配合 Scrcpy 或系统投屏将真机画面投至屏幕右侧即可双屏演示。
+
+---
+
+### 1. 手动本地启动环境要求
 
 | 依赖      | 版本       | 说明                         |
 | ------- | -------- | -------------------------- |
@@ -141,10 +195,10 @@ classfit/
 | Maven   | 3.8+     | 构建后端                       |
 | MySQL   | **8.0+** | 5.7 会静默忽略 CHECK 约束，不允许用于开发 |
 | Redis   | 7.x      | 库存、幂等、候补队列、会话、向量           |
-| Node.js | 18+      | 管理后台构建                     |
+| Node.js | 20+      | 管理后台构建                     |
 | 微信开发者工具 | 最新稳定版    | 小程序调试                      |
 
-### 2. 初始化数据库
+### 2. 初始化数据库（手动模式）
 
 ```sql
 CREATE DATABASE IF NOT EXISTS classfit
@@ -152,48 +206,44 @@ CREATE DATABASE IF NOT EXISTS classfit
   COLLATE utf8mb4_general_ci;
 ```
 
-按《数据库表结构设计文档 v2.0》第七章的顺序执行 30 张表的建表 SQL（`user` → `coach` → `venue` → `course` → `course_audit_log` → … → `operation_log`），再执行初始化演示数据。
+依次执行 `docker/mysql-init/` 下的 `01-classfit_init.sql` 至 `05-demo-extra.sql`（含 30 张基础表 + 3 份增量迁移 + 动态相对日期演示数据）。后端启动时 `DataInitializer` 会自动将占位密码 `BCRYPT_INIT_ClassFit@123` 加密回写为 BCrypt 密文并预热 Redis 场次/优惠券库存。
 
-> 初始化数据里的密码是占位符，启动前用 `BCryptPasswordEncoder.encode("ClassFit@123")` 生成真实密文替换；演示场次时间请改为当前日期之后，否则“全部场次已结束”。
-
-### 3. 启动后端
+### 3. 启动后端（手动模式）
 
 ```bash
 cd backend
-# 修改 src/main/resources/application-dev.yml：
-#   datasource.url（含 serverTimezone=Asia/Shanghai）
-#   redis、jwt.secret、wx.appid/secret、oss、llm.api-key
+# 在 classfit-server/src/main/resources/application-dev.yml 配置本地 MySQL/Redis/JWT
 mvn clean package -DskipTests
 mvn spring-boot:run          # 默认 http://localhost:8080
 ```
 
-启动后库存预热任务会按 `capacity - booked_count` 重建所有未来场次的 `schedule:stock:{id}`；发布、重启、演示前建议手动跑一次全量重建。
-
 ### 4. 启动小程序
 
 1. 微信开发者工具导入 `miniprogram/` 目录；
-2. 修改 `utils/config.js` 中的 `baseUrl` 为 `http://localhost:8080`；
-3. 本地调试勾选「不校验合法域名」，真机预览需把后端暴露到 HTTPS 域名并加入小程序合法域名。
+2. 修改 `miniprogram/config/env.js` 中的 `BASE_URL`（如 `http://127.0.0.1:8080`）与 `USE_MOCK` 开关；
+3. 本地调试勾选「不校验合法域名」，真机热点演示按上方步骤开启「打开调试」。
 
-### 5. 启动管理后台
+### 5. 启动管理后台（手动模式）
 
 ```bash
-cd web-admin
+cd admin-web
 npm install
-npm run dev            # 默认 5173，devServer 代理 /admin 到 8080
+npm run dev            # 默认 5173，通过 .env.local 的 VITE_API_TARGET 代理 /dev-api 到 8080
 ```
 
 ---
 
 ## 演示账号
 
-| 角色            | 手机号           | 密码             | 可访问端                   |
+| 角色            | 手机号           | 密码             | 可访问端 / 用途              |
 | ------------- | ------------- | -------------- | ---------------------- |
-| 管理员（`role=2`） | `13800000001` | `ClassFit@123` | Web 管理后台 `/admin/*`    |
-| 教练（`role=1`）  | `13800000002` | `ClassFit@123` | 小程序教练端（今日课表、学员名单、扫码核销） |
-| 会员（`role=0`）  | `13800000003` | `ClassFit@123` | 小程序会员端全部功能             |
+| 管理员（`role=2`） | `13800000001` | `ClassFit@123` | Web 管理后台（全部 6 组菜单）     |
+| 教练 A（`role=1`） | `13800000002` | `ClassFit@123` | 小程序教练端（李教练：今日课表、核销、申报） |
+| 教练 B（`role=1`） | `13800000005` | `ClassFit@123` | 小程序教练端（林教练：普拉提/瑜伽课程）  |
+| 会员 A（`role=0`） | `13800000003` | `ClassFit@123` | 小程序会员端（含 10 次通用团课卡）    |
+| 会员 B（`role=0`） | `13800000004` | `ClassFit@123` | 小程序会员端（双人拼团/候补顺延演示账号） |
 
-> 密码为初始化占位值，需替换为 BCrypt 密文后使用；演示数据中的短 ID（`1001`、`2001`…）仅用于本地环境，生产由雪花算法生成。
+> 后端 `DataInitializer` 启动时自动对 `BCRYPT_INIT_*` 占位密码完成 BCrypt 加密回写，开箱即登；演示数据中的短 ID（`1001`、`2001`…）仅用于初始化演示，新产生记录均由 19 位雪花算法生成。
 
 ---
 

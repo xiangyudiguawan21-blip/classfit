@@ -25,3 +25,4 @@ unpackage/
 .wx/
 
 *.sql
+!docker/mysql-init/*.sql
